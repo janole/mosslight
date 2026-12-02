@@ -69,7 +69,7 @@
         const height = 14;
         function spawnTraveler() {
             return { ...level.spawn, vy: 0, facing: 1, grounded: true, climbing: false,
-                dashTime: 0, dashReady: true };
+                dashTime: 0, dashReady: true, walking: false, stride: 0, idleTime: 0 };
         }
         let traveler = spawnTraveler();
         const bindings = {
@@ -139,6 +139,7 @@
             }
             pressed.clear();
             const dashing = t.dashTime > 0;
+            const lastX = t.x;
             moveAcross((dashing ? t.facing * 290 : direction * 110) * dt);
             t.dashTime = Math.max(0, t.dashTime - dt);
 
@@ -160,6 +161,10 @@
                 t.vy += 800 * dt;
                 moveVertical(t.vy * dt);
             }
+            const distance = Math.abs(t.x - lastX);
+            t.walking = t.grounded && !dashing && distance > 0;
+            t.stride = t.walking ? t.stride + distance : 0;
+            t.idleTime = t.grounded && !t.walking && !dashing ? t.idleTime + dt : 0;
             if (t.grounded && !dashing) t.dashReady = true;
             if (t.y - height > level.height) traveler = spawnTraveler();
             camera.x = Math.max(0, Math.min(level.width - canvas.width, traveler.x - canvas.width * 0.42));
@@ -532,6 +537,56 @@
         const structures = scenery(1, crossing);
         const forestFloor = scenery(1, bankside);
 
+        const cloth = {
+            r: "#b44935", h: "#ee8860", s: "#80383b", d: "#422f39",
+            k: "#302b32", f: "#f1bc86", b: "#9b684b"
+        };
+        // Rows run from crown to sole. Origin is the column over the foot anchor.
+        function pose(origin, rows) {
+            const image = document.createElement("canvas");
+            image.width = Math.max(...rows.map(row => row.length));
+            image.height = rows.length;
+            const brush = image.getContext("2d");
+            rows.forEach((row, y) => Array.from(row).forEach((pixel, x) => {
+                if (pixel === ".") return;
+                brush.fillStyle = cloth[pixel];
+                brush.fillRect(x, y, 1, 1);
+            }));
+            return { image, origin };
+        }
+
+        const hood = ["....hhh", "...hrrrh", "..srrrdd", "..srrdkf", "...ssdkf", "...drrd"];
+        const idleLegs = ["..ssdbb", "...d.dk", "...b..b", "..kk..kk"];
+        const idlePoses = [
+            pose(5, [...hood, "..srhrr", "..srrsr", ".srrrsdf", ".srrssd", ...idleLegs]),
+            pose(5, [...hood, "..srhrr", "..srrsr", ".rrrssdf", "srrrssd", ...idleLegs])
+        ];
+        const runCloak = [".........hhh", "........hrrrh", ".......srrrdd", ".......srrdkf", "........ssdkf",
+            "......rrhrsd", "hrrhhrrrssrr", ".ssssrssrrsdf", ".....rrrssdb"];
+        const runPoses = [
+            pose(9, [...runCloak, "....sssd.bbb", "......db..db", ".....bk....b", "....kk.....kk"]),
+            pose(9, [...runCloak, "......sdbbb", ".......kbd", "........bb", "........kk"]),
+            pose(9, [...runCloak, ".......bbbdb", ".......b..dk", "......bk..k", ".....kk"]),
+            pose(9, [...runCloak, "......sbdbb", ".......db.bk", ".........b", ".........kk"])
+        ];
+        const jumpPose = pose(5, [...hood, ".rrhrrsf", "hrrrssd", ".rssrdbb", "ss.dbb.k", "...bd", "..kk"]);
+        const climbPoses = [
+            pose(5, [...hood, "...rhrr.f", "..srrrdb", "..srrsk", ".srrsdbb", ".ssd.b.k", "...d.b", "...bk", "...kk"]),
+            pose(5, [".......f", "....hhhb", "...hrrrk", "..srrrdd", "..srrdkf", "...ssdkf",
+                "...rhrr", "..srrrd", ".srrrsdf", ".ssdbbb", "...bk.b", "...k..d", "......kk"])
+        ];
+        const dashPose = pose(10, ["..........hhh", ".........hrrrh", "........srrrdd",
+            "hrrr...srrrdkf", "..ssrrhrrrsdkf", "....ssrrrrsrd", "..hrrrrsssrddf",
+            "rrrssssdbbbb", "...dddbb...b", "..kk.......kk"]);
+
+        function travelerPose(t) {
+            if (t.climbing) return climbPoses[Math.floor(t.y / 5) % 2];
+            if (t.dashTime > 0) return dashPose;
+            if (!t.grounded) return jumpPose;
+            if (t.walking) return runPoses[Math.floor(t.stride / 7) % runPoses.length];
+            return idlePoses[Math.floor(t.idleTime * 2) % 2];
+        }
+
         function draw() {
             for (const { image, rate } of backdrop) {
                 ctx.drawImage(image, -Math.round(camera.x * rate), 0);
@@ -548,11 +603,12 @@
             ctx.drawImage(forestFloor.image, -Math.round(camera.x), 0);
 
             fillWorldRect(level.finish.x - 3, level.finish.y - 2, 6, 2, "#efc994");
-            const { x, y, facing } = traveler;
-            fillWorldRect(x - 2, y - height, 5, 5, "#a94248");
-            fillWorldRect(x - 3, y - 9, 6, 7, "#843d49");
-            fillWorldRect(x - 2, y - 2, 4, 2, "#382d38");
-            fillWorldRect(x + (facing > 0 ? 2 : -2), y - 12, 1, 2, "#edba90");
+            const { image, origin } = travelerPose(traveler);
+            ctx.save();
+            ctx.translate(Math.round(traveler.x - camera.x), Math.round(traveler.y));
+            ctx.scale(traveler.facing, 1);
+            ctx.drawImage(image, -origin, -image.height);
+            ctx.restore();
         }
 
         const step = 1 / 60;
