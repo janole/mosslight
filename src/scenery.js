@@ -39,13 +39,38 @@ function sunset(g, width) {
     }
 }
 
+// Each summit has a descending spur separating its two faces.
+function ridge(g, valleys, peaks, colors) {
+    for (let i = 0; i < peaks.length; i++) {
+        const [left, floor] = valleys[i];
+        const [right, nextFloor] = valleys[i + 1];
+        const [peak, top, spur] = peaks[i];
+        for (let x = left; x < right; x++) {
+            const west = x < peak;
+            const t = west ? (peak - x) / (peak - left) : (x - peak) / (right - peak);
+            const relief = Math.sin(t * Math.PI) * (2 * Math.sin(x / 8) + Math.cos(x / 3));
+            const crest = Math.round(top + t * ((west ? floor : nextFloor) - top) + relief);
+            g.fillStyle = colors[0];
+            g.fillRect(x, crest, 1, canvas.height - crest);
+            if (!west) {
+                const fold = x < spur
+                    ? top + (x - peak) / (spur - peak) * (151 - top)
+                    : nextFloor + (151 - nextFloor) * (right - x) / (right - spur);
+                g.fillStyle = colors[1];
+                g.fillRect(x, crest, 1, Math.max(0, Math.round(fold + relief) - crest));
+            }
+        }
+    }
+}
+
 function aqueduct(g, width) {
     const random = seededRandom(1349);
-    for (let x = 0; x < width; x++) {
-        const y = Math.round(141 + 11 * Math.sin(x / 68) + 8 * Math.sin(x / 26) + 2 * Math.cos(x / 7));
-        g.fillStyle = "#bc9f98";
-        g.fillRect(x, y, 1, canvas.height - y);
-    }
+    ridge(g, [[0,124],[85,133],[177,128],[257,140],[332,123],[450,130],[width,120]],
+        [[39,96,60],[139,106,152],[205,118,229],[313,99,322],[399,78,425],[493,101,520]],
+        ["#d9b39d", "#c7a69b"]);
+    ridge(g, [[0,143],[62,131],[152,147],[249,138],[353,133],[432,142],[width,140]],
+        [[28,117,43],[96,110,112],[205,126,217],[311,112,337],[394,97,414],[491,119,508]],
+        ["#c2a295", "#af9591"]);
     const face = "#ac9291";
     g.fillStyle = face;
     for (let x = 98; x < width - 18; x += 23) {
@@ -98,21 +123,33 @@ function woods(g, width, near) {
     const random = seededRandom(near ? 434 : 289);
     const shade = near ? "#52686a" : "#808a83";
     const light = near ? "#667977" : "#989b8d";
-    for (let x = -8; x < width + 8; x += 2 + Math.floor(random() * 4)) {
-        const base = Math.round((near ? 182 : 157) + 6 * Math.sin(x / 49) + 6 * Math.cos(x / 33));
-        const h = 5 + Math.floor(random() * (near ? 23 : 17));
-        const radius = 2 + Math.floor(h / 6);
-        g.fillStyle = shade;
-        g.fillRect(x - 4, base, 9, canvas.height - base);
-        for (let y = 0; y <= h; y++) {
-            const r = Math.floor(radius * y / h * (y % 5 === 0 ? 0.72 : 1));
-            g.fillStyle = shade;
-            g.fillRect(x - r, base - h + y, 2 * r + 1, 1);
-            if (r > 0 && y % 5 === 1) {
-                g.fillStyle = light;
-                g.fillRect(x - r, base - h + y, 1, 1);
+    const ground = x => Math.round((near ? 182 : 159) + 6 * Math.sin(x / 49) + 6 * Math.cos(x / 33));
+    g.fillStyle = shade;
+    for (let x = 0; x < width; x++) {
+        const y = ground(x);
+        g.fillRect(x, y, 1, canvas.height - y);
+    }
+    for (let start = -24; start < width;) {
+        const spread = 12 + random() * 43;
+        const height = (near ? 17 : 10) + random() * 17;
+        for (let x = start; x < start + spread; x += 2 + Math.floor(random() * 5)) {
+            const mass = Math.sin(Math.PI * (x - start) / spread);
+            const h = Math.round(4 + height * (0.25 + 0.75 * mass) * (0.4 + random() * 0.65));
+            const base = ground(x) + 2;
+            const radius = h * (0.16 + random() * 0.12);
+            const tiers = 3 + Math.floor(random() * 3);
+            for (let row = 0; row < h; row++) {
+                const t = row / h;
+                const r = Math.floor(radius * t * (0.52 + 0.48 * ((t * tiers) % 1)));
+                g.fillStyle = shade;
+                g.fillRect(x - r, base - h + row, 2 * r + 1, 1);
+                if (r > 1 && (row + 1) % 3) {
+                    g.fillStyle = light;
+                    g.fillRect(x + r, base - h + row, 1, 1);
+                }
             }
         }
+        start += spread + 3 + Math.floor(random() * 15);
     }
 }
 
@@ -144,31 +181,38 @@ function growTree(g, baseX, baseY, scale, facing, seed) {
     }
     limb([[0,1,29],[-4,-13,17],[-2,-60,14],[-9,-112,11],[1,-154,9],[-6,-197,5]]);
     const crowns = [[-6,-194,45], [-33,-161,46], [14,-146,37]];
-    for (const [side, joint, reach] of [[-1,-40,77],[1,-57,46],[-1,-94,106],
+    for (const [side, anchor, reach] of [[-1,-40,77],[1,-57,46],[-1,-94,106],
         [1,-106,66],[-1,-133,75],[1,-149,49]]) {
-        const tip = side * (reach + Math.floor(random() * 9));
+        const joint = anchor + Math.floor(random() * 17) - 8;
+        const tip = side * reach * (0.78 + random() * 0.41);
         const top = joint - 38 - Math.floor(random() * 18);
-        const elbow = tip * 0.43;
-        const middle = Math.floor((joint + top) / 2);
+        const elbow = tip * (0.32 + random() * 0.23);
+        const middle = Math.floor(joint + (top - joint) * (0.27 + random() * 0.4));
         limb([[-5,joint,9],[elbow,middle,5],[tip,top,2]]);
         limb([[elbow,middle,4],[tip * 0.64,top - 12,1]]);
         crowns.push([tip,top - 2,28 + random() * 11], [tip * 0.64,top - 14,18]);
     }
     function leaves(cx, cy, radius) {
-        for (let i = 0; i < 54; i++) {
-            const angle = random() * Math.PI * 2;
-            const r = Math.sqrt(random());
-            const x = cx + Math.cos(angle) * r * radius;
-            const y = cy + Math.sin(angle) * r * radius * 0.40 - i / 12;
-            const w = 4 + random() * 6;
-            const shade = i < 20 ? "#283638" : i < 38 ? "#364542" : random() < 0.45 ? "#58634a" : "#495744";
-            for (let dy = -3; dy <= 3; dy++) {
-                const edge = w * (1 - 0.13 * Math.abs(dy));
-                span(x - edge, y + dy, edge * 2, shade);
+        // Lobes share an underside, with smaller sprays catching light on top.
+        const count = 4 + Math.floor(random() * 4);
+        for (let i = 0; i < count; i++) {
+            const t = i / (count - 1);
+            const x = cx + (2 * t - 1) * radius * 0.76;
+            const y = cy - 5 * Math.sin(t * Math.PI) + random() * 6;
+            const w = radius * (0.22 + random() * 0.21);
+            const h = 4 + w * (0.22 + random() * 0.28);
+            for (let row = -Math.floor(h); row <= h; row++) {
+                const half = w * Math.sqrt(1 - (row / h) ** 2);
+                const left = x - half + Math.floor(random() * 2);
+                const tone = row > h * 0.32 ? "#283638" : row > -h * 0.35 ? "#394940" : "#4d5c46";
+                span(left, y + row, half * 2 + 1, tone);
             }
-            if (i > 38) {
-                span(x - w + 2, y - 3, 3 + random() * 5, "#65704e");
-                if (random() < 0.4) span(x - w + 3, y - 4, 3, "#98915d");
+            for (let j = 0; j < w; j++) {
+                const dx = (random() * 2 - 1) * w * 0.85;
+                const rim = y - h * Math.sqrt(1 - (dx / w) ** 2);
+                const dy = Math.floor(random() * 5) - 1;
+                span(x + dx, rim + dy, 2 + random() * 4,
+                    dy < 1 && random() < 0.3 ? "#9b9567" : "#637050");
             }
         }
     }
