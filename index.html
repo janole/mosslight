@@ -11,6 +11,24 @@
             place-items: center;
             background: #19171d;
         }
+        main { position: relative; }
+        .instructions {
+            position: absolute;
+            bottom: 3%;
+            inset-inline: 0;
+            text-align: center;
+            color: #fff0d6;
+            font: 500 clamp(10px, 1.8vmin, 16px)/1.5 system-ui, sans-serif;
+            pointer-events: none;
+        }
+        .instructions span, .instructions strong {
+            display: table;
+            margin: 2px auto;
+            padding: 1px 8px;
+            background: rgb(30 28 33 / 86%);
+        }
+        .instructions strong { font-size: 1.25em; }
+        .instructions [hidden] { display: none; }
         canvas {
             display: block;
             image-rendering: pixelated;
@@ -18,7 +36,13 @@
     </style>
 </head>
 <body>
-    <canvas width="480" height="270" aria-label="Mosslight game view">Mosslight requires Canvas 2D.</canvas>
+    <main>
+        <canvas aria-describedby="controls" width="480" height="270" aria-label="Mosslight game view">Mosslight requires Canvas 2D.</canvas>
+        <div class="instructions">
+            <strong id="prompt">Press any key to play</strong>
+            <span id="controls">← → / A D move · Space jump · ↑ / W climb · Shift dash</span>
+        </div>
+    </main>
     <script>
         "use strict";
 
@@ -72,6 +96,9 @@
                 dashTime: 0, dashReady: true, walking: false, stride: 0, idleTime: 0 };
         }
         let traveler = spawnTraveler();
+        let demonstrating = true;
+        let landingTime = 0;
+        const jumpBank = level.solids.find(s => s.x === level.river.x + level.river.width);
         const bindings = {
             ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
             ArrowUp: "climb", KeyW: "climb", Space: "jump",
@@ -81,6 +108,14 @@
         const pressed = new Set();
         window.addEventListener("keydown", event => {
             const action = bindings[event.code];
+            if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+            if (demonstrating && !event.repeat && (action || event.key.length === 1 || event.key === "Enter")) {
+                demonstrating = false;
+                clearInput();
+                traveler = spawnTraveler();
+                camera.x = 0;
+                document.getElementById("prompt").hidden = true;
+            }
             if (!action) return;
             event.preventDefault();
             if (event.repeat || held.has(event.code)) return;
@@ -126,10 +161,31 @@
             t.y = y;
         }
 
+        function guideTraveler(dt) {
+            clearInput();
+            if (traveler.x >= level.finish.x && traveler.grounded) {
+                landingTime += dt;
+                if (landingTime >= 1.5) {
+                    traveler = spawnTraveler();
+                    landingTime = 0;
+                }
+                return;
+            }
+            held.add("ArrowRight");
+            const edge = jumpBank.x + jumpBank.width;
+            if (traveler.grounded && traveler.x >= edge - 6 && traveler.x <= edge) {
+                pressed.add("jump");
+            }
+            if (traveler.x >= level.climbZones[0].x && traveler.y > level.finish.y) {
+                held.add("ArrowUp");
+            }
+        }
+
         let atmosphereTime = 0;
 
         function update(dt) {
             atmosphereTime += dt;
+            if (demonstrating) guideTraveler(dt);
             const t = traveler;
             const left = held.has("ArrowLeft") || held.has("KeyA");
             const right = held.has("ArrowRight") || held.has("KeyD");
