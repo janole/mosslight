@@ -126,7 +126,10 @@
             t.y = y;
         }
 
+        let atmosphereTime = 0;
+
         function update(dt) {
+            atmosphereTime += dt;
             const t = traveler;
             const left = held.has("ArrowLeft") || held.has("KeyA");
             const right = held.has("ArrowRight") || held.has("KeyD");
@@ -587,14 +590,78 @@
             return idlePoses[Math.floor(t.idleTime * 2) % 2];
         }
 
+        const airRandom = seededRandom(7632);
+        const motes = Array.from({ length: 42 }, (_, i) => ({
+            x: airRandom() * level.width,
+            y: 112 + airRandom() * 105,
+            phase: airRandom() * Math.PI * 2,
+            near: i % 3 === 0
+        }));
+
+        function drawMotes(near) {
+            for (const mote of motes) {
+                if (mote.near !== near) continue;
+                const phase = mote.phase + atmosphereTime * (near ? 0.6 : 0.35);
+                const x = mote.x - camera.x * (near ? 0.94 : 0.57) + Math.sin(phase) * 7;
+                const y = mote.y + Math.cos(phase * 0.8) * 4;
+                ctx.fillStyle = near ? "#efd59a" : "#b5b69d";
+                ctx.fillRect(Math.round(x), Math.round(y), near && Math.sin(phase) > 0.8 ? 2 : 1, 1);
+            }
+        }
+
+        const waterRandom = seededRandom(842);
+        const ripples = Array.from({ length: 85 }, () => ({
+            x: waterRandom() * level.river.width,
+            y: Math.floor(waterRandom() * level.river.height),
+            length: 2 + waterRandom() * 15,
+            phase: waterRandom() * Math.PI * 2
+        }));
+
+        const riverMirror = document.createElement("canvas");
+        riverMirror.width = canvas.width;
+        riverMirror.height = level.river.height;
+        const mirrorContext = riverMirror.getContext("2d");
+        mirrorContext.imageSmoothingEnabled = false;
+
+        function drawRiver() {
+            const water = level.river;
+            const left = water.x - Math.round(camera.x);
+            if (left + water.width <= 0 || left >= canvas.width) return;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(left, water.y, water.width, water.height);
+            ctx.clip();
+            ctx.fillStyle = "#486768";
+            ctx.fillRect(left, water.y, water.width, water.height);
+            // Compress the skyline once, then displace pairs of reflected scanlines.
+            mirrorContext.drawImage(canvas, 0, water.y - 25 - 2 * water.height,
+                canvas.width, 2 * water.height, 0, 0, canvas.width, water.height);
+            ctx.globalAlpha = 0.27;
+            for (let row = 0; row < water.height; row += 2) {
+                const shift = Math.round(Math.sin(row * 1.7 + atmosphereTime) * 2);
+                ctx.drawImage(riverMirror, 0, Math.max(0, water.height - row - 2), canvas.width, 2,
+                    shift, water.y + row, canvas.width, 2);
+            }
+            ctx.globalAlpha = 1;
+            const sunX = 280 - Math.round(camera.x * backdrop[0].rate);
+            for (const ripple of ripples) {
+                const phase = ripple.phase + atmosphereTime * 0.8;
+                const x = left + ripple.x + Math.sin(phase) * 3;
+                const lit = Math.abs(x - sunX) < 14 + ripple.y * 0.8;
+                ctx.fillStyle = lit ? "#c4ae8f" : "#799596";
+                ctx.fillRect(Math.round(x), water.y + ripple.y,
+                    Math.round((lit ? 1.65 : 1) * ripple.length * (0.65 + 0.35 * Math.cos(phase))), 1);
+            }
+            ctx.restore();
+        }
+
         function draw() {
             for (const { image, rate } of backdrop) {
                 ctx.drawImage(image, -Math.round(camera.x * rate), 0);
             }
 
-            const water = level.river;
-            fillWorldRect(water.x, water.y, water.width, water.height, "#536f77");
-            fillWorldRect(water.x, water.y, water.width, 2, "#91a4a0");
+            drawRiver();
+            drawMotes(false);
 
             for (const bank of level.solids.filter(s => s.kind === "bank")) {
                 fillWorldRect(bank.x, bank.y, bank.width, bank.height, "#54444b");
@@ -602,6 +669,7 @@
             ctx.drawImage(structures.image, -Math.round(camera.x), 0);
             ctx.drawImage(forestFloor.image, -Math.round(camera.x), 0);
 
+            drawMotes(true);
             fillWorldRect(level.finish.x - 3, level.finish.y - 2, 6, 2, "#efc994");
             const { image, origin } = travelerPose(traveler);
             ctx.save();
