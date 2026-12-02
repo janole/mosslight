@@ -7,9 +7,9 @@ const cloth = {
 
 // Coordinates are relative to the soles. Each contour gives the upper corner,
 // outer tip and lower corner of the cape, from the shoulder down to the hem.
-function pose(headY, legs, contour, reaching = false) {
+function pose(headY, legs, contour, reaching = false, lean = 0, arm = hanging) {
     const image = document.createElement("canvas");
-    image.width = 31;
+    image.width = 33;
     image.height = -headY + Number(reaching);
     const origin = 26;
     const brush = image.getContext("2d");
@@ -36,24 +36,41 @@ function pose(headY, legs, contour, reaching = false) {
     }
 
     rows(-7, -legs.length, legs);
-    const neck = [0, headY + 8];
+    const neck = [lean, headY + 8];
     const chest = [3, Math.max(headY + 17, -legs.length + 1)];
-    const [upper, tip, lower] = contour;
+    const [upper, tip, lower] = contour.map(([x, y]) => [x, Math.round(y)]);
     wedge(neck, upper, tip, "r");
     wedge(neck, tip, lower, "m");
     wedge(neck, lower, chest, "s");
     wedge(neck, [lower[0] + 2, lower[1] - 1], [1, chest[1]], "m");
-    wedge(neck, chest, [3, headY + 10], "r");
-    rows(-5, headY, ["...hhh", "..hrrrh", ".hrrrrrh", ".rrrmddd", "srrmdkff",
+    wedge(neck, chest, [3 + lean, headY + 10], "r");
+    rows(-5 + lean, headY, ["...hhh", "..hrrrh", ".hrrrrrh", ".rrrmddd", "srrmdkff",
         "ssrmdkbf", ".ssmdkft", "..srrmdd", ".rhhrms", "..msssd"]);
     if (reaching) {
         rows(1, headY - 1, ["..ff", "..fb", "..dk", ".sk", ".sk", "ss"]);
     } else {
-        rows(0, headY + 12, [".ms", ".sd", "..tf", "..bb"]);
+        rows(Math.ceil(lean / 2) + arm[0], headY + 12, arm[1]);
     }
     return { image, origin };
 }
 
+// Arms are [x offset, rows] drawn from the shoulder.
+const hanging = [0, [".ms", ".sd", "..tf", "..bb"]];
+// A running arm at swing s, from -1 (back) to 1 (forward): the sleeve hangs
+// from a fixed shoulder, the elbow trails and the hand reaches furthest,
+// rising a pixel at the front of the swing.
+function swungArm(s) {
+    const pixels = [[1, 0, "m"], [2, 0, "s"]];
+    const elbow = 1 + Math.round(s > 0 ? 1.2 * s : 1.5 * s);
+    pixels.push([elbow, 1, "s"], [elbow + 1, 1, "d"]);
+    const hand = 2 + Math.round(s > 0 ? 2 * s : 3 * s);
+    const lift = Math.round(0.6 * Math.max(0, s));
+    pixels.push([hand, 2 - lift, "t"], [hand + 1, 2 - lift, "f"], [hand, 3 - lift, "b"], [hand + 1, 3 - lift, "b"]);
+    const left = Math.min(...pixels.map(([x]) => x));
+    const grid = Array.from({ length: 4 }, () => []);
+    for (const [x, y, color] of pixels) grid[y][x - left] = color;
+    return [left, grid.map(row => Array.from(row, color => color ?? ".").join(""))];
+}
 const planted = ["....dddbbb", "....kb..tb", "....kb..bb", "....bb..bd", "....dk..dk", "...bkk..bkk", "...kkk..kkk"];
 const extended = ["....dddbbb", "...dd...tb", "..bb....bb", ".bd......b", "dk.......d", "kk.......bkk", ".........kkk"];
 const gathered = [".....ddbb", "......dbb", ".....kbd", ".....kkb", ".......b", ".......dk", ".......kkk"];
@@ -70,12 +87,38 @@ const idlePoses = Array.from({ length: 48 }, (_, frame) => {
         [-6 + 1.4 * hem, -3]
     ]);
 });
-const runPoses = [
-    pose(-23, extended, [[-11, -13], [-20, -14], [-10, -5]]),
-    pose(-24, gathered, [[-10, -12], [-18, -10], [-8, -4]]),
-    pose(-23, [".....ddbbb", ".....db..b", "....tb..bd", "...bb...kk", "..bd", "..dk", ".kkk"], [[-11, -14], [-20, -15], [-9, -6]]),
-    pose(-24, gathered, [[-11, -12], [-18, -9], [-8, -4]])
+// While running the cape streams behind on its own slow ripple, decoupled
+// from the four-step leg cycle so it trails the stride instead of flapping.
+// The hood, neck and arm shift ahead of the hips to lean into the run.
+const runLegs = [
+    [-23, extended], [-24, gathered],
+    [-23, [".....ddbbb", ".....db..b", "....tb..bd", "...bb...kk", "..bd", "..dk", ".kkk"]],
+    [-24, gathered]
 ];
+const runLean = 2;
+const rippleLength = 60;
+const rippleFrames = 20;
+const armFrames = 12;
+const runPoses = new Map();
+// The arm swings on a smooth curve over the 28 px leg cycle, forward at the
+// first stride pose and back at the third.
+function runPose(stride) {
+    const leg = Math.floor(stride / 7) % runLegs.length;
+    const ripple = Math.floor(stride / rippleLength * rippleFrames) % rippleFrames;
+    const arm = Math.floor(stride / 28 * armFrames) % armFrames;
+    const key = leg + "," + ripple + "," + arm;
+    if (!runPoses.has(key)) {
+        const [headY, legs] = runLegs[leg];
+        const phase = ripple * 2 * Math.PI / rippleFrames;
+        const swing = Math.cos((arm - 1) * 2 * Math.PI / armFrames);
+        runPoses.set(key, pose(headY, legs, [
+            [-10.5 + 0.4 * Math.sin(phase), -12.5],
+            [-19 + 0.8 * Math.sin(phase - 1), -12 + 1.2 * Math.sin(phase - 1)],
+            [-9 + 0.8 * Math.sin(phase - 2), -5 + 0.5 * Math.sin(phase - 2)]
+        ], false, runLean, swungArm(swing)));
+    }
+    return runPoses.get(key);
+}
 const pushOff = pose(-24, extended, [[-8, -13], [-14, -3], [-6, -2]]);
 const apex = pose(-21, tucked, [[-12, -12], [-20, -13], [-10, -5]]);
 const falling = pose(-23, planted, [[-10, -19], [-18, -22], [-10, -9]]);
@@ -95,6 +138,6 @@ function travelerPose(t) {
         return apex;
     }
     if (t.landingTime > 0) return landing;
-    if (t.walking) return runPoses[Math.floor(t.stride / 7) % runPoses.length];
+    if (t.walking) return runPose(t.stride);
     return idlePoses[Math.floor(t.idleTime / idlePeriod * idlePoses.length) % idlePoses.length];
 }
