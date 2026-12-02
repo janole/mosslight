@@ -6,6 +6,8 @@ function draw() {
     for (const { image, rate } of backdrop) {
         ctx.drawImage(image, -Math.round(camera.x * rate), 0);
     }
+    ctx.drawImage(ruinLayer.image, -Math.round(camera.x), 0);
+    ctx.drawImage(bigTrees.image, -Math.round(camera.x), 0);
 
     drawRiver();
     drawMotes(false);

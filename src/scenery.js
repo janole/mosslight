@@ -321,14 +321,14 @@ const sky = scenery(0.04, sunset);
 const backdrop = [
     scenery(0.16, aqueduct),
     scenery(0.29, (g, w) => woods(g, w, false)),
-    scenery(0.48, (g, w) => woods(g, w, true)),
-    scenery(1, g => {
-        growTree(g, -16, 180, 0.80, -1, 438);
-        growTree(g, 451, 180, 1.05, 1, 811);
-        growTree(g, 734, 170, 0.76, -1, 362);
-        growTree(g, 1031, 170, 0.96, 1, 995);
-    })
+    scenery(0.48, (g, w) => woods(g, w, true))
 ];
+const bigTrees = scenery(1, g => {
+    growTree(g, -16, 180, 0.80, -1, 438);
+    growTree(g, 451, 180, 1.05, 1, 811);
+    growTree(g, 734, 170, 0.76, -1, 362);
+    growTree(g, 1031, 170, 0.96, 1, 995);
+});
 
 const forestFloor = scenery(1, bankside);
 

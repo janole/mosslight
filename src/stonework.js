@@ -63,20 +63,21 @@ function stone(g, x, width, bounds, random) {
     }
 }
 
+function wall(g, x, top, width, height, course, random) {
+    for (let y = top, row = 0; y < top + height; y += course, row++) {
+        for (let i = 0; i < width;) {
+            const w = Math.min(width - i, (row % 2 && !i ? 7 : 12) + Math.floor(random() * 6));
+            stone(g, x + i, w, () => [y, Math.min(top + height, y + course)], random);
+            i += w;
+        }
+    }
+}
+
 function crossing(g) {
     const random = seededRandom(32814);
     timberBridge(g, level.solids.find(s => s.kind === "deck"), random);
     const landing = level.solids.find(s => s.kind === "landing");
-    function wall(x, top, width, height, course) {
-        for (let y = top, row = 0; y < top + height; y += course, row++) {
-            for (let i = 0; i < width;) {
-                const w = Math.min(width - i, (row % 2 && !i ? 7 : 12) + Math.floor(random() * 6));
-                stone(g, x + i, w, () => [y, Math.min(top + height, y + course)], random);
-                i += w;
-            }
-        }
-    }
-    wall(landing.x, landing.y, landing.width, landing.height, 8);
+    wall(g, landing.x, landing.y, landing.width, landing.height, 8, random);
     for (const zone of level.climbZones) {
         for (let y = landing.y + 2; y < zone.y + zone.height; y += 8) {
             const reach = 4 + Math.floor(random() * 4);
@@ -89,14 +90,13 @@ function crossing(g) {
     const spring = a.y + rise;
     const pier = 15;
     for (const x of [a.x, a.x + a.width - pier]) {
-        wall(x, spring, pier, landing.y - spring, 7);
+        wall(g, x, spring, pier, landing.y - spring, 7, random);
     }
     archRing(g, a.x, spring, radius, rise, pier, 17, 0, 17, random);
     for (const angle of [0.35, 0.53, 2.26, 2.38, 2.87]) {
         hangVine(g, Math.round(a.x + radius + Math.cos(angle) * radius),
             Math.round(spring - Math.sin(angle) * rise), random);
     }
-    ruins(g, wall);
 }
 
 // Rasterize voussoirs first to last of a ring split into count stones between concentric half ellipses.
@@ -160,7 +160,7 @@ function brokenPier(g, x, base, width, courses, course, random) {
     }
 }
 
-function ruins(g, wall) {
+function ruins(g) {
     const random = seededRandom(5521);
     const middle = level.solids.find(s => s.kind === "bank" && s.x === jumpBank.x);
     const east = level.solids.find(s => s.kind === "bank" && s.y === 170);
@@ -179,7 +179,7 @@ function ruins(g, wall) {
     const spring = east.y - 44;
     const radius = span.width / 2;
     const rise = 30;
-    wall(span.x, spring, span.pier, east.y - spring, 7);
+    wall(g, span.x, spring, span.pier, east.y - spring, 7, random);
     archRing(g, span.x, spring, radius, rise, 9, 13, 3, 13, random);
     const stump = span.x + span.width - span.pier;
     brokenPier(g, stump, east.y, span.pier, 4, 7, random);
@@ -189,9 +189,9 @@ function ruins(g, wall) {
     }
     // A low run of wall steps down from the stump, then gives way to open ground.
     const run = stump + span.pier;
-    wall(run, east.y - 14, 12, 14, 7);
+    wall(g, run, east.y - 14, 12, 14, 7, random);
     stone(g, run + 12, 10, i => [east.y - 13 + Math.floor(i / 2), east.y - 7], random);
-    wall(run + 12, east.y - 7, 19, 7, 7);
+    wall(g, run + 12, east.y - 7, 19, 7, 7, random);
 
     // Fallen courses lie low and short of the handholds so only the wall reads as a climb.
     const rubble = climb.x - 9;
@@ -204,3 +204,5 @@ function ruins(g, wall) {
 }
 
 const structures = scenery(1, crossing);
+// Ruins sit between the far woods and the big trees, so trunks and crowns always pass in front.
+const ruinLayer = scenery(1, ruins);
