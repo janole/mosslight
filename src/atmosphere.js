@@ -44,8 +44,8 @@ function drawRiver() {
     ctx.fillStyle = "#486768";
     ctx.fillRect(left, water.y, water.width, water.height);
     // Compress the skyline once, then displace pairs of reflected scanlines.
-    mirrorContext.drawImage(canvas, 0, 0,
-        canvas.width, water.y - 25, 0, 0, canvas.width, water.height);
+    mirrorContext.drawImage(canvas, 0, water.y - 25 - 2 * water.height,
+        canvas.width, 2 * water.height, 0, 0, canvas.width, water.height);
     ctx.globalAlpha = 0.27;
     for (let row = 0; row < water.height; row += 2) {
         const shift = Math.round(Math.sin(row * 1.7 + atmosphereTime) * 2);
