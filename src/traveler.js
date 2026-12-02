@@ -9,9 +9,9 @@ const cloth = {
 // outer tip and lower corner of the cape, from the shoulder down to the hem.
 function pose(headY, legs, contour, reaching = false) {
     const image = document.createElement("canvas");
-    image.width = 28;
+    image.width = 31;
     image.height = -headY + Number(reaching);
-    const origin = 23;
+    const origin = 26;
     const brush = image.getContext("2d");
     brush.translate(origin, image.height);
     function rows(x, y, pattern) {
@@ -58,24 +58,32 @@ const planted = ["....dddbbb", "....kb..tb", "....kb..bb", "....bb..bd", "....dk
 const extended = ["....dddbbb", "...dd...tb", "..bb....bb", ".bd......b", "dk.......d", "kk.......bkk", ".........kkk"];
 const gathered = [".....ddbb", "......dbb", ".....kbd", ".....kkb", ".......b", ".......dk", ".......kkk"];
 const tucked = ["...dddbbbb", "...dbb..tb", "..dk...bb", ".kk...bd", "......kkk"];
-const idlePoses = [
-    pose(-25, planted, [[-7, -14], [-10, -6], [-5, -5]]),
-    pose(-25, planted, [[-8, -14], [-11, -7], [-5, -5]])
-];
+const idlePeriod = 2.4;
+const idlePoses = Array.from({ length: 48 }, (_, frame) => {
+    const phase = frame * 2 * Math.PI / 48;
+    const shoulder = Math.sin(phase);
+    const fold = Math.sin(phase - 0.8);
+    const hem = Math.sin(phase - 1.6);
+    return pose(-25, planted, [
+        [-7.5 + 0.8 * shoulder, -14],
+        [-12 + 1.6 * fold, -5],
+        [-6 + 1.4 * hem, -3]
+    ]);
+});
 const runPoses = [
-    pose(-23, extended, [[-11, -13], [-17, -14], [-9, -7]]),
-    pose(-24, gathered, [[-10, -12], [-16, -10], [-7, -6]]),
-    pose(-23, [".....ddbbb", ".....db..b", "....tb..bd", "...bb...kk", "..bd", "..dk", ".kkk"], [[-11, -14], [-17, -15], [-8, -8]]),
-    pose(-24, gathered, [[-11, -12], [-15, -9], [-7, -6]])
+    pose(-23, extended, [[-11, -13], [-20, -14], [-10, -5]]),
+    pose(-24, gathered, [[-10, -12], [-18, -10], [-8, -4]]),
+    pose(-23, [".....ddbbb", ".....db..b", "....tb..bd", "...bb...kk", "..bd", "..dk", ".kkk"], [[-11, -14], [-20, -15], [-9, -6]]),
+    pose(-24, gathered, [[-11, -12], [-18, -9], [-8, -4]])
 ];
-const pushOff = pose(-24, extended, [[-8, -13], [-12, -4], [-5, -3]]);
-const apex = pose(-21, tucked, [[-12, -12], [-17, -13], [-9, -6]]);
-const falling = pose(-23, planted, [[-10, -19], [-15, -22], [-8, -10]]);
-const landing = pose(-21, planted, [[-9, -14], [-14, -18], [-10, -7]]);
-const dashPose = pose(-19, extended, [[-14, -12], [-23, -14], [-15, -7]]);
+const pushOff = pose(-24, extended, [[-8, -13], [-14, -3], [-6, -2]]);
+const apex = pose(-21, tucked, [[-12, -12], [-20, -13], [-10, -5]]);
+const falling = pose(-23, planted, [[-10, -19], [-18, -22], [-10, -9]]);
+const landing = pose(-21, planted, [[-9, -14], [-17, -18], [-11, -6]]);
+const dashPose = pose(-19, extended, [[-14, -12], [-26, -14], [-17, -6]]);
 const climbPoses = [
-    pose(-23, tucked, [[-6, -12], [-7, -4], [-3, -5]], true),
-    pose(-24, gathered, [[-7, -13], [-8, -6], [-3, -5]], true)
+    pose(-23, tucked, [[-6, -12], [-9, -3], [-4, -3]], true),
+    pose(-24, gathered, [[-7, -13], [-10, -5], [-4, -3]], true)
 ];
 
 function travelerPose(t) {
@@ -88,5 +96,5 @@ function travelerPose(t) {
     }
     if (t.landingTime > 0) return landing;
     if (t.walking) return runPoses[Math.floor(t.stride / 7) % runPoses.length];
-    return idlePoses[Math.floor(t.idleTime * 2) % 2];
+    return idlePoses[Math.floor(t.idleTime / idlePeriod * idlePoses.length) % idlePoses.length];
 }
