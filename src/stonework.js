@@ -91,18 +91,27 @@ function crossing(g) {
     for (const x of [a.x, a.x + a.width - pier]) {
         wall(x, spring, pier, landing.y - spring, 7);
     }
-    // Rasterize the ring between concentric half ellipses, one voussoir at a time.
-    for (let k = 0; k < 17; k++) {
-        const start = k * Math.PI / 17;
-        const end = (k + 1) * Math.PI / 17;
+    archRing(g, a.x, spring, radius, rise, pier, 17, 0, 17, random);
+    for (const angle of [0.35, 0.53, 2.26, 2.38, 2.87]) {
+        hangVine(g, Math.round(a.x + radius + Math.cos(angle) * radius),
+            Math.round(spring - Math.sin(angle) * rise), random);
+    }
+    ruins(g, wall);
+}
+
+// Rasterize voussoirs first to last of a ring split into count stones between concentric half ellipses.
+function archRing(g, x0, spring, radius, rise, thickness, count, first, last, random) {
+    for (let k = first; k < last; k++) {
+        const start = k * Math.PI / count;
+        const end = (k + 1) * Math.PI / count;
         const point = (angle, inset) => [
             radius + Math.cos(angle) * (radius - inset),
             spring - Math.sin(angle) * (rise - inset)
         ];
-        const corners = [point(start, 0), point(end, 0), point(end, pier), point(start, pier)];
+        const corners = [point(start, 0), point(end, 0), point(end, thickness), point(start, thickness)];
         const left = Math.floor(Math.min(...corners.map(p => p[0])));
         const right = Math.ceil(Math.max(...corners.map(p => p[0])));
-        stone(g, a.x + left, right - left, i => {
+        stone(g, x0 + left, right - left, i => {
             const col = left + i + 0.5;
             const hits = [];
             for (let j = 0; j < 4; j++) {
@@ -115,20 +124,83 @@ function crossing(g) {
             return hits.length ? [Math.round(Math.min(...hits)), Math.round(Math.max(...hits))] : [0, 0];
         }, random);
     }
-    for (const angle of [0.35, 0.53, 2.26, 2.38, 2.87]) {
-        let x = Math.round(a.x + radius + Math.cos(angle) * radius);
-        const y = Math.round(spring - Math.sin(angle) * rise);
-        const length = 6 + Math.floor(random() * 11);
-        for (let n = 0; n < length; n++) {
-            if (random() < 0.24) x += random() < 0.5 ? -1 : 1;
-            g.fillStyle = "#505c46";
-            g.fillRect(x, y + n, 1, 2);
-            if (n % 3 === 0) {
-                g.fillStyle = random() < 0.6 ? "#849064" : "#677a55";
-                g.fillRect(x - n % 2, y + n, 3, 1);
-            }
+}
+
+function hangVine(g, x, y, random) {
+    const length = 6 + Math.floor(random() * 11);
+    for (let n = 0; n < length; n++) {
+        if (random() < 0.24) x += random() < 0.5 ? -1 : 1;
+        g.fillStyle = "#505c46";
+        g.fillRect(x, y + n, 1, 2);
+        if (n % 3 === 0) {
+            g.fillStyle = random() < 0.6 ? "#849064" : "#677a55";
+            g.fillRect(x - n % 2, y + n, 3, 1);
         }
     }
+}
+
+// Stacked drums that shift a pixel per course; the top courses break off in a sloping wedge.
+function brokenPier(g, x, base, width, courses, course, random) {
+    for (let row = 0; row < courses; row++) {
+        const bottom = base - row * course;
+        const shift = row % 3 === 1 ? 1 : row % 3 === 2 ? -1 : 0;
+        const top = row === courses - 1;
+        const w = top ? width - 3 - Math.floor(random() * 3) : width;
+        const left = x + shift + (top && random() < 0.5 ? width - w : 0);
+        const lean = top ? (random() < 0.5 ? -1 : 1) * (2 + Math.floor(random() * 3)) : 0;
+        for (let i = 0; i < w;) {
+            const piece = Math.min(w - i, top ? w : 6 + Math.floor(random() * 8));
+            const from = i;
+            stone(g, left + i, piece, c => {
+                const slope = Math.round(lean * ((from + c) / w - 0.5));
+                return [bottom - course + Math.max(0, slope), bottom];
+            }, random);
+            i += piece;
+        }
+    }
+}
+
+function ruins(g, wall) {
+    const random = seededRandom(5521);
+    const middle = level.solids.find(s => s.kind === "bank" && s.x === jumpBank.x);
+    const east = level.solids.find(s => s.kind === "bank" && s.y === 170);
+    const climb = level.climbZones[0];
+
+    // A lone pier stands beside the trail on the middle bank.
+    const pierX = middle.x + 128;
+    brokenPier(g, pierX, middle.y, 16, 11, 7, random);
+    hangVine(g, pierX + 3, middle.y - 74, random);
+    hangVine(g, pierX + 13, middle.y - 52, random);
+    stone(g, pierX + 18, 9, () => [middle.y - 5, middle.y], random);
+    stone(g, pierX - 9, 6, () => [middle.y - 3, middle.y], random);
+
+    // A partial arch spans the east-bank path; its crown runs out before the shorter right pier.
+    const span = { x: east.x + 22, width: 90, pier: 11 };
+    const spring = east.y - 44;
+    const radius = span.width / 2;
+    const rise = 30;
+    wall(span.x, spring, span.pier, east.y - spring, 7);
+    archRing(g, span.x, spring, radius, rise, 9, 13, 3, 13, random);
+    const stump = span.x + span.width - span.pier;
+    brokenPier(g, stump, east.y, span.pier, 4, 7, random);
+    for (const angle of [2.9, 2.05, 1.5]) {
+        hangVine(g, Math.round(span.x + radius + Math.cos(angle) * radius),
+            Math.round(spring - Math.sin(angle) * rise), random);
+    }
+    // A low run of wall steps down from the stump, then gives way to open ground.
+    const run = stump + span.pier;
+    wall(run, east.y - 14, 12, 14, 7);
+    stone(g, run + 12, 10, i => [east.y - 13 + Math.floor(i / 2), east.y - 7], random);
+    wall(run + 12, east.y - 7, 19, 7, 7);
+
+    // Fallen courses lie low and short of the handholds so only the wall reads as a climb.
+    const rubble = climb.x - 9;
+    stone(g, rubble - 38, 14, () => [east.y - 10, east.y], random);
+    stone(g, rubble - 24, 12, () => [east.y - 8, east.y], random);
+    stone(g, rubble - 12, 12, i => [east.y - 11 + Math.floor(i / 2), east.y], random);
+    stone(g, rubble - 33, 14, i => [east.y - 18 + Math.floor(Math.abs(i - 5) / 3), east.y - 10], random);
+    stone(g, rubble - 19, 8, i => [east.y - 13 + Math.floor(i / 2), east.y - 8], random);
+    stone(g, span.x - 12, 7, () => [east.y - 4, east.y], random);
 }
 
 const structures = scenery(1, crossing);
