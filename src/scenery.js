@@ -68,6 +68,16 @@ function drawClouds() {
     ctx.restore();
 }
 
+// Only the slopes rising toward the east catch the light; the rest keep the flat fill.
+function ridgeShoulders(g, width, ridge, color) {
+    g.fillStyle = color;
+    for (let x = 0; x < width; x++) {
+        const rise = ridge(x - 2) - ridge(x + 2);
+        if (rise < 0.6) continue;
+        g.fillRect(x, Math.round(ridge(x)), 1, rise > 2 ? 2 : 1);
+    }
+}
+
 function aqueduct(g, width) {
     const random = seededRandom(1349);
     for (let x = 0; x < width; x++) {
@@ -75,6 +85,7 @@ function aqueduct(g, width) {
         g.fillStyle = "#bc9f98";
         g.fillRect(x, y, 1, canvas.height - y);
     }
+    ridgeShoulders(g, width, x => 141 + 11 * Math.sin(x / 68) + 8 * Math.sin(x / 26) + 2 * Math.cos(x / 7), "#c5a79a");
     const face = "#ac9291";
     g.fillStyle = face;
     for (let x = 98; x < width - 18; x += 23) {
@@ -115,6 +126,7 @@ function aqueduct(g, width) {
         g.fillStyle = "#ab9893";
         g.fillRect(x, y, 1, canvas.height - y);
     }
+    ridgeShoulders(g, width, x => 139 + 5 * Math.sin(x / 39) + 4 * Math.cos(x / 19), "#bc9f98");
     for (let i = 0; i < 90; i++) {
         const x = 102 + Math.floor(random() * (width - 125));
         if (x >= 282 && x < 374) continue;
@@ -125,12 +137,15 @@ function aqueduct(g, width) {
 
 function woods(g, width, near) {
     const random = seededRandom(near ? 434 : 289);
+    // A separate stream picks the taller trees, so every existing tree keeps its place and shape.
+    const tall = seededRandom(near ? 9434 : 9289);
     const shade = near ? "#52686a" : "#808a83";
     const light = near ? "#667977" : "#989b8d";
     for (let x = -8; x < width + 8; x += 2 + Math.floor(random() * 4)) {
         const base = Math.round((near ? 182 : 157) + 6 * Math.sin(x / 49) + 6 * Math.cos(x / 33));
-        const h = 5 + Math.floor(random() * (near ? 23 : 17));
+        let h = 5 + Math.floor(random() * (near ? 23 : 17));
         const radius = 2 + Math.floor(h / 6);
+        if (tall() < 0.07) h += 5 + Math.floor(tall() * (near ? 6 : 4));
         g.fillStyle = shade;
         g.fillRect(x - 4, base, 9, canvas.height - base);
         for (let y = 0; y <= h; y++) {
