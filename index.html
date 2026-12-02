@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mosslight</title>
+    <style>
+        html, body { height: 100%; margin: 0; }
+        body {
+            display: grid;
+            place-items: center;
+            background: #19171d;
+        }
+        canvas {
+            display: block;
+            image-rendering: pixelated;
+        }
+    </style>
+</head>
+<body>
+    <canvas width="480" height="270" aria-label="Mosslight game view">Mosslight requires Canvas 2D.</canvas>
+    <script>
+        "use strict";
+
+        const canvas = document.querySelector("canvas");
+        const ctx = canvas.getContext("2d", { alpha: false });
+        ctx.imageSmoothingEnabled = false;
+
+        function resize() {
+            const fit = Math.min(innerWidth / canvas.width, innerHeight / canvas.height);
+            const scale = fit >= 1 ? Math.floor(fit) : fit;
+            canvas.style.width = canvas.width * scale + "px";
+            canvas.style.height = canvas.height * scale + "px";
+        }
+
+        function seededRandom(seed) {
+            let state = seed >>> 0;
+            return function () {
+                state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+                return state / 4294967296;
+            };
+        }
+
+        const camera = { x: 0, y: 0 };
+        function fillWorldRect(x, y, width, height, color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(Math.round(x - camera.x), Math.round(y - camera.y), width, height);
+        }
+
+        const random = seededRandom(42);
+        const mark = { x: 240, y: 135, phase: random() * Math.PI * 2 };
+
+        function update(dt) {
+            mark.phase = (mark.phase + dt * 2) % (Math.PI * 2);
+        }
+
+        function draw() {
+            ctx.fillStyle = "#403444";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            const y = mark.y + Math.sin(mark.phase) * 3;
+            fillWorldRect(mark.x - 1, y, 3, 1, "#f7c599");
+            fillWorldRect(mark.x, y - 1, 1, 3, "#f7c599");
+        }
+
+        const step = 1 / 60;
+        let previous = null;
+        let accumulator = 0;
+        let frameId;
+
+        function frame(now) {
+            if (previous !== null) {
+                accumulator += Math.min((now - previous) / 1000, 0.1);
+            }
+            previous = now;
+            while (accumulator >= step) {
+                update(step);
+                accumulator -= step;
+            }
+            draw();
+            frameId = requestAnimationFrame(frame);
+        }
+
+        function syncLoop() {
+            cancelAnimationFrame(frameId);
+            previous = null;
+            accumulator = 0;
+            if (!document.hidden) frameId = requestAnimationFrame(frame);
+        }
+
+        resize();
+        draw();
+        syncLoop();
+        window.addEventListener("resize", resize);
+        document.addEventListener("visibilitychange", syncLoop);
+    </script>
+</body>
+</html>
