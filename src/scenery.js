@@ -234,3 +234,41 @@ const backdrop = [
 ];
 
 const forestFloor = scenery(1, bankside);
+
+function foregroundPlants(g, width) {
+    const random = seededRandom(3107);
+    const rootY = canvas.height + 2;
+    for (let center = -8; center < width + 35;) {
+        const spread = 14 + random() * 25;
+        const height = 13 + random() * 35;
+        for (let i = 0; i < spread; i++) {
+            const offset = (random() * 2 - 1) * spread;
+            const rootX = center + offset;
+            const h = Math.ceil(5 + height * (1 - Math.abs(offset) / spread) * random());
+            const bend = offset * 0.4 + (random() - 0.5) * 19;
+            const leafy = random() < 0.36;
+            const shade = random() < 0.7 ? "#19292b" : "#30413b";
+            let nextLeaf = 5;
+            let side = random() < 0.5 ? -1 : 1;
+            for (let row = 0; row < h; row++) {
+                const t = row / h;
+                const x = Math.round(rootX + bend * t * t);
+                const y = rootY - row;
+                g.fillStyle = shade;
+                g.fillRect(x, y, t < 0.55 ? 2 : 1, 1);
+                if (leafy && row === nextLeaf) {
+                    const length = Math.ceil((6 + random() * 6) * (1 - 0.55 * t));
+                    for (let n = 0; n < length; n++) {
+                        const thickness = 1 + Math.round(3 * Math.sin(Math.PI * n / length));
+                        g.fillRect(x + side * n, y - Math.floor(n * 0.6), 1, thickness);
+                    }
+                    side = -side;
+                    nextLeaf += 4 + Math.floor(random() * 3);
+                }
+            }
+        }
+        center += spread * 2 + 11 + random() * 50;
+    }
+}
+
+const foreground = scenery(1.4, foregroundPlants);

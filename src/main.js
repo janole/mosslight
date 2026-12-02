@@ -22,6 +22,7 @@ function draw() {
     ctx.scale(traveler.facing, 1);
     ctx.drawImage(image, -origin, -image.height);
     ctx.restore();
+    ctx.drawImage(foreground.image, -Math.round(camera.x * foreground.rate), 0);
 }
 
 const step = 1 / 60;
