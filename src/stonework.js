@@ -166,32 +166,34 @@ function ruins(g) {
     const east = level.solids.find(s => s.kind === "bank" && s.y === 170);
     const climb = level.climbZones[0];
 
-    // A lone pier stands beside the trail on the middle bank.
-    const pierX = middle.x + 128;
-    brokenPier(g, pierX, middle.y, 16, 11, 7, random);
-    hangVine(g, pierX + 3, middle.y - 74, random);
-    hangVine(g, pierX + 13, middle.y - 52, random);
-    stone(g, pierX + 18, 9, () => [middle.y - 5, middle.y], random);
-    stone(g, pierX - 9, 6, () => [middle.y - 3, middle.y], random);
-
-    // A partial arch spans the east-bank path; its crown runs out before the shorter right pier.
-    const span = { x: east.x + 22, width: 90, pier: 11 };
-    const spring = east.y - 44;
+    // Each piece sits in a gap of the big trees: the arch under open sky on the middle bank,
+    // the pier and stump either side of the east trunk and below its lowest limbs.
+    const span = { x: middle.x + 108, width: 64, pier: 10 };
+    const spring = middle.y - 40;
     const radius = span.width / 2;
-    const rise = 30;
-    wall(g, span.x, spring, span.pier, east.y - spring, 7, random);
-    archRing(g, span.x, spring, radius, rise, 9, 13, 3, 13, random);
+    const rise = 26;
+    wall(g, span.x, spring, span.pier, middle.y - spring, 7, random);
+    archRing(g, span.x, spring, radius, rise, 8, 11, 3, 11, random);
     const stump = span.x + span.width - span.pier;
-    brokenPier(g, stump, east.y, span.pier, 4, 7, random);
-    for (const angle of [2.9, 2.05, 1.5]) {
+    brokenPier(g, stump, middle.y, span.pier, 3, 7, random);
+    for (const angle of [2.85, 2.0, 1.45]) {
         hangVine(g, Math.round(span.x + radius + Math.cos(angle) * radius),
             Math.round(spring - Math.sin(angle) * rise), random);
     }
-    // A low run of wall steps down from the stump, then gives way to open ground.
-    const run = stump + span.pier;
-    wall(g, run, east.y - 14, 12, 14, 7, random);
-    stone(g, run + 12, 10, i => [east.y - 13 + Math.floor(i / 2), east.y - 7], random);
-    wall(g, run + 12, east.y - 7, 19, 7, 7, random);
+    stone(g, span.x - 11, 7, () => [middle.y - 4, middle.y], random);
+
+    const pierX = east.x + 28;
+    brokenPier(g, pierX, east.y, 16, 9, 7, random);
+    hangVine(g, pierX + 3, east.y - 60, random);
+    hangVine(g, pierX + 13, east.y - 40, random);
+    stone(g, pierX + 18, 9, () => [east.y - 5, east.y], random);
+
+    // A low run of wall steps down from a short stump, then gives way to open ground.
+    const run = east.x + 106;
+    brokenPier(g, run, east.y, 11, 4, 7, random);
+    wall(g, run + 11, east.y - 14, 12, 14, 7, random);
+    stone(g, run + 23, 10, i => [east.y - 13 + Math.floor(i / 2), east.y - 7], random);
+    wall(g, run + 23, east.y - 7, 14, 7, 7, random);
 
     // Fallen courses lie low and short of the handholds so only the wall reads as a climb.
     const rubble = climb.x - 9;
@@ -200,7 +202,6 @@ function ruins(g) {
     stone(g, rubble - 12, 12, i => [east.y - 11 + Math.floor(i / 2), east.y], random);
     stone(g, rubble - 33, 14, i => [east.y - 18 + Math.floor(Math.abs(i - 5) / 3), east.y - 10], random);
     stone(g, rubble - 19, 8, i => [east.y - 13 + Math.floor(i / 2), east.y - 8], random);
-    stone(g, span.x - 12, 7, () => [east.y - 4, east.y], random);
 }
 
 const structures = scenery(1, crossing);
