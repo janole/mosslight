@@ -1,5 +1,14 @@
 # Mosslight
 
-A planned Canvas 2D forest platformer. A red-cloaked traveler crosses a wooden bridge at sunset and climbs through a ruined aqueduct. The game will draw its own pixel art and run from a single HTML file.
+Cross a wooden bridge at sunset, jump the break in the forest path and climb into the ruined stone arch.
 
-The implementation brief and ordered work items live in the Mosslight project's first plan in the BotBandit vault.
+Open [index.html](index.html) directly in a desktop browser. The game draws its pixel art locally and plays offline. Watch the demonstration loop, or press a movement key to start a fresh crossing.
+
+| Action | Keys |
+| --- | --- |
+| Move | Left and Right arrows or A and D |
+| Jump | Space |
+| Climb | Hold Up or W at the handholds on the left edge of the stone landing |
+| Dash | Press Shift to burst in the direction you face |
+
+A missed jump returns you to the bridge approach.
