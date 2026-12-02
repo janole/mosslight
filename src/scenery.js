@@ -183,36 +183,89 @@ function bankside(g) {
         g.beginPath();
         g.rect(0, -12, bank.width, bank.height + 12);
         g.clip();
-        g.fillStyle = "#392f39";
-        g.fillRect(0, 3, bank.width, bank.height);
-        for (let i = 0; i < bank.width * 0.8; i++) {
+        g.fillStyle = "#342c34";
+        g.fillRect(0, 0, bank.width, bank.height);
+
+        // Overlapping pockets thin out into cool shadow below the root zone.
+        for (let i = 0; i < bank.width * 0.6; i++) {
             const x = Math.floor(random() * bank.width);
-            const y = Math.floor(random() ** 1.6 * bank.height);
-            const w = 4 + Math.floor(random() * 12);
-            g.fillStyle = y < 24 ? "#594748" : "#483940";
-            g.fillRect(x, y, w, 3);
-            g.fillRect(x + 2, y - 2, w - 2, 2);
-            g.fillRect(x - 1, y + 3, Math.ceil(w * 0.6), 2);
-            if (random() < 0.34) {
-                g.fillStyle = "#766052";
-                g.fillRect(x + 2, y - 2, Math.ceil(w / 2), 1);
+            const y = Math.floor(random() ** 1.5 * bank.height);
+            const w = 3 + random() * 18;
+            const h = 2 + Math.floor(random() * 5);
+            g.fillStyle = y < 30 ? (random() < 0.6 ? "#504042" : "#45373c") :
+                (random() < 0.5 ? "#302e35" : "#3e333a");
+            for (let row = -h; row <= h; row++) {
+                const span = Math.ceil(w * (1 - (row / (h + 1)) ** 2));
+                g.fillRect(x - span + row, y + row, 2 * span, 1);
             }
         }
-        for (let x = 0; x < bank.width; x += 2) {
-            const h = Math.floor(random() * 4 + 2 * Math.sin(x / 8));
-            g.fillStyle = "#535646";
-            g.fillRect(x, -h, 3, 5 + h + Math.floor(random() * 4));
-            g.fillStyle = "#909064";
-            g.fillRect(x, -h, 2, 1);
-            if (random() < 0.16) {
-                const stalk = 4 + Math.floor(random() * 5);
-                for (let n = 0; n < stalk; n++) {
-                    g.fillStyle = n % 2 ? "#657257" : "#87906a";
-                    g.fillRect(x + Math.floor(n / 4), -h - n, n % 3 ? 1 : 4, 1);
+        for (let i = 0; i < bank.width / 5; i++) {
+            const x = Math.floor(random() * bank.width);
+            const y = 8 + Math.floor(random() ** 1.4 * bank.height);
+            const w = 3 + Math.floor(random() * 9);
+            const h = Math.ceil(w * (0.25 + random() * 0.35));
+            for (let row = 0; row < h; row++) {
+                const inset = Math.abs(row - Math.floor(h / 2));
+                g.fillStyle = row < h / 2 ? "#675454" : "#51454a";
+                g.fillRect(x + inset, y + row, w - inset, 1);
+            }
+            g.fillStyle = y < 36 ? "#98806a" : "#746260";
+            g.fillRect(x + Math.floor(h / 2), y, Math.ceil(w * 0.5), 1);
+        }
+
+        for (let x = 0; x < bank.width; x++) {
+            const depth = Math.round(5 + 2 * Math.sin(x / 8) + Math.cos(x / 3));
+            g.fillStyle = "#50513d";
+            g.fillRect(x, 0, 1, depth);
+            g.fillStyle = "#777b50";
+            g.fillRect(x, 0, 1, 2);
+            if (Math.sin(x / 11) + random() > 0.2 || x < 5 || x >= bank.width - 5) {
+                g.fillStyle = "#b3a367";
+                g.fillRect(x, 0, 1, 1);
+            }
+        }
+
+        for (let x = 5; x < bank.width - 6; x += 2 + Math.floor(random() * 5)) {
+            const rise = 1 + Math.round(1.5 + 1.5 * Math.sin(x / 8));
+            const width = 2 + Math.floor(random() * 4);
+            g.fillStyle = "#68744e";
+            g.fillRect(x, -rise + 1, width, rise + 1);
+            g.fillStyle = "#929663";
+            g.fillRect(x + 1, -rise, width - 1, 1);
+        }
+
+        for (let base = 9; base < bank.width - 7; base += 14 + Math.floor(random() * 29)) {
+            const vine = random() < 0.36;
+            const length = 11 + Math.floor(random() * 22);
+            const bend = random() * 1.4 - 0.7;
+            for (let row = 2; row < length; row++) {
+                const x = base + Math.round(bend * row + Math.sin(row / 4) * 2);
+                g.fillStyle = vine ? "#586045" : "#715849";
+                g.fillRect(x, row, row < 8 ? 2 : 1, 1);
+                const side = row % 8 < 4 ? -1 : 1;
+                if (vine && row % 4 === 0) {
+                    g.fillStyle = side < 0 ? "#88905c" : "#657650";
+                    g.fillRect(x + side * 2 - 1, row - 1, 3, 2);
+                    g.fillRect(x + side, row + 1, 1, 1);
+                } else if (!vine && row % 9 === 0) {
+                    for (let n = 0; n < 5; n++) g.fillRect(x + side * n, row + n, 1, 1);
                 }
-                if (random() < 0.3) {
-                    g.fillStyle = "#cd9b9d";
-                    g.fillRect(x + 1, -h - stalk, 2, 2);
+            }
+        }
+
+        for (let base = 15; base < bank.width - 12; base += 21 + Math.floor(random() * 24)) {
+            const fern = random() < 0.55;
+            for (let stem = 0; stem < 7; stem++) {
+                const lean = (stem - 3) * (1 + random() * 2);
+                const h = 4 + Math.floor(random() * 7);
+                g.fillStyle = ["#535f47", "#788559", "#99a168"][stem % 3];
+                for (let n = 0; n <= h; n++) {
+                    const x = base + Math.round(lean * (n / h) ** 1.5);
+                    g.fillRect(x, -n, 1, 1);
+                    if (fern && n > 1 && n < h && n % 2 === 0) {
+                        const leaf = Math.ceil(3 * (1 - n / h));
+                        g.fillRect(x - leaf, -n - 1, leaf * 2 + 1, 1);
+                    }
                 }
             }
         }
