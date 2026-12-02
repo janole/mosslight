@@ -44,8 +44,8 @@ function drawRiver() {
     ctx.fillStyle = "#486768";
     ctx.fillRect(left, water.y, water.width, water.height);
     // Compress the skyline once, then displace pairs of reflected scanlines.
-    mirrorContext.drawImage(canvas, 0, water.y - 25 - 2 * water.height,
-        canvas.width, 2 * water.height, 0, 0, canvas.width, water.height);
+    mirrorContext.drawImage(canvas, 0, 0,
+        canvas.width, water.y - 25, 0, 0, canvas.width, water.height);
     ctx.globalAlpha = 0.27;
     for (let row = 0; row < water.height; row += 2) {
         const shift = Math.round(Math.sin(row * 1.7 + atmosphereTime) * 2);
@@ -53,7 +53,7 @@ function drawRiver() {
             shift, water.y + row, canvas.width, 2);
     }
     ctx.globalAlpha = 1;
-    const sunX = 280 - Math.round(camera.x * backdrop[0].rate);
+    const sunX = 280 - Math.round(camera.x * sky.rate);
     for (const ripple of ripples) {
         const phase = ripple.phase + atmosphereTime * 0.8;
         const x = left + ripple.x + Math.sin(phase) * 3;

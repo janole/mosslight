@@ -1,6 +1,8 @@
 "use strict";
 
 function draw() {
+    ctx.drawImage(sky.image, -Math.round(camera.x * sky.rate), 0);
+    drawClouds();
     for (const { image, rate } of backdrop) {
         ctx.drawImage(image, -Math.round(camera.x * rate), 0);
     }

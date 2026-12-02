@@ -9,7 +9,6 @@ function scenery(rate, paint) {
 }
 
 function sunset(g, width) {
-    const random = seededRandom(782);
     const gradient = g.createLinearGradient(0, 0, 0, 160);
     gradient.addColorStop(0, "#978899");
     gradient.addColorStop(0.35, "#c29da0");
@@ -22,21 +21,51 @@ function sunset(g, width) {
     glow.addColorStop(1, "rgba(255,230,169,0)");
     g.fillStyle = glow;
     g.fillRect(240, 15, 80, 80);
-    for (let y = 16; y >= -16; y--) {
-        const span = Math.floor(Math.sqrt(256 - y * y));
-        g.fillStyle = "#fff0b7";
-        g.fillRect(280 - span, 55 + y, span * 2 + 1, 1);
+    const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+    for (let y = -23; y <= 23; y++) {
+        for (let x = -23; x <= 23; x++) {
+            const radius = Math.hypot(x, y);
+            const threshold = (bayer[(55 + y) % 4][(280 + x) % 4] + 0.5) / 16;
+            if (radius > 23 - threshold * 7) continue;
+            g.fillStyle = radius <= 16 ? "#fff0b7" : "rgba(255,230,174,0.42)";
+            g.fillRect(280 + x, 55 + y, 1, 1);
+        }
     }
+}
+
+function makeCloudStrip() {
+    const strip = document.createElement("canvas");
+    strip.width = 768;
+    strip.height = 113;
+    const g = strip.getContext("2d");
+    const random = seededRandom(782);
     for (let i = 0; i < 80; i++) {
-        const x = Math.floor(random() * width);
-        const y = Math.floor(random() * 109);
-        const span = 5 + Math.floor(random() * 44);
-        g.fillStyle = y < 59 ? "#ab909e" : "#dfaaa0";
-        g.fillRect(x, y, span, 2);
-        g.fillRect(x + 5, y - 2, Math.floor(span * 0.6), 2);
-        g.fillStyle = y < 59 ? "#c8a4a4" : "#f1c19d";
-        g.fillRect(x - 3, y + 2, Math.ceil(span * 0.7), 1);
+        const start = Math.floor(random() * strip.width);
+        const y = 2 + Math.floor(random() * 107);
+        const span = 8 + Math.floor(random() * 53);
+        const crest = Math.floor(random() * span / 3);
+        // Paint overhanging ends into the opposite edge of the tile.
+        for (const x of [start - strip.width, start, start + strip.width]) {
+            g.fillStyle = y < 59 ? "#ab909e" : "#dfaaa0";
+            g.fillRect(x, y, span, 2);
+            g.fillRect(x + crest, y - 2, Math.floor(span * 0.58), 2);
+            g.fillStyle = y < 59 ? "#c8a4a4" : "#f1c19d";
+            g.fillRect(x - 3, y + 2, Math.ceil(span * 0.7), 1);
+        }
     }
+    return strip;
+}
+
+const cloudStrip = makeCloudStrip();
+
+function drawClouds() {
+    const shift = Math.round(atmosphereTime * 1.6 - camera.x * sky.rate) % cloudStrip.width;
+    ctx.save();
+    ctx.globalAlpha = 0.56;
+    for (let x = shift > 0 ? shift - cloudStrip.width : shift; x < canvas.width; x += cloudStrip.width) {
+        ctx.drawImage(cloudStrip, x, 0);
+    }
+    ctx.restore();
 }
 
 function aqueduct(g, width) {
@@ -273,8 +302,8 @@ function bankside(g) {
     }
 }
 
+const sky = scenery(0.04, sunset);
 const backdrop = [
-    scenery(0.04, sunset),
     scenery(0.16, aqueduct),
     scenery(0.29, (g, w) => woods(g, w, false)),
     scenery(0.48, (g, w) => woods(g, w, true)),
