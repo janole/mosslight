@@ -10,7 +10,7 @@ const motes = Array.from({ length: 42 }, (_, i) => ({
 
 function drawMotes(near) {
     for (const mote of motes) {
-        if (mote.near !== near) continue;
+        if (mote.near !== near || mote.phase / (Math.PI * 2) < weather() * 0.85) continue;
         const phase = mote.phase + atmosphereTime * (near ? 0.6 : 0.35);
         const x = mote.x - camera.x * (near ? 0.94 : 0.57) + Math.sin(phase) * 7;
         const y = mote.y + Math.cos(phase * 0.8) * 4;
@@ -62,5 +62,125 @@ function drawRiver() {
         ctx.fillRect(Math.round(x), water.y + ripple.y,
             Math.round((lit ? 1.65 : 1) * ripple.length * (0.65 + 0.35 * Math.cos(phase))), 1);
     }
+    ctx.restore();
+}
+
+// A shower repeats every 80 s of play: dry opening, build, full rain, clearing, dry.
+const weatherCycle = { period: 80, onset: 20, full: 30, clearing: 45, dry: 57 };
+
+function weather(time = atmosphereTime) {
+    const t = time % weatherCycle.period;
+    const ease = x => x * x * (3 - 2 * x);
+    if (t < weatherCycle.onset || t >= weatherCycle.dry) return 0;
+    if (t < weatherCycle.full) return ease((t - weatherCycle.onset) / (weatherCycle.full - weatherCycle.onset));
+    if (t < weatherCycle.clearing) return 1;
+    return ease(1 - (t - weatherCycle.clearing) / (weatherCycle.dry - weatherCycle.clearing));
+}
+
+// Drops are a pure function of time and camera, so no shower can leave particles behind.
+const rainDepths = [
+    { count: 150, rate: 0.3, speed: 190, length: 4, color: "#b4b2c0", alpha: 0.5 },
+    { count: 100, rate: 0.75, speed: 260, length: 7, color: "#c3c6cf", alpha: 0.55 },
+    { count: 34, rate: 1.2, speed: 340, length: 11, color: "#dde3e8", alpha: 0.6 }
+];
+const rainRandom = seededRandom(5170);
+for (const depth of rainDepths) {
+    depth.drops = Array.from({ length: depth.count }, () => ({
+        x: rainRandom() * (canvas.width + 60),
+        y: rainRandom() * (canvas.height + 40),
+        speed: 0.85 + rainRandom() * 0.3,
+        threshold: rainRandom()
+    }));
+}
+
+function drawRain(layer) {
+    const amount = weather();
+    if (amount <= 0) return;
+    const depth = rainDepths[layer];
+    const span = canvas.width + 60;
+    const fall = canvas.height + 40;
+    ctx.save();
+    ctx.globalAlpha = depth.alpha;
+    ctx.fillStyle = depth.color;
+    for (const drop of depth.drops) {
+        if (drop.threshold > amount) continue;
+        const travel = atmosphereTime * depth.speed * drop.speed;
+        const y = (drop.y + travel) % fall - 20;
+        // Wind slants every streak one pixel west for each four it falls.
+        const x = ((drop.x - camera.x * depth.rate - travel / 4) % span + span) % span - 30;
+        for (let k = 0; k < depth.length; k += 4) {
+            ctx.fillRect(Math.round(x + k / 4), Math.round(y - k), 1, Math.min(4, depth.length - k));
+        }
+    }
+    ctx.restore();
+}
+
+const groundTops = level.solids.filter(s => s.kind === "bank" || s.kind === "landing");
+function groundAt(x) {
+    let top = null;
+    for (const s of groundTops) {
+        if (x >= s.x && x < s.x + s.width && (top === null || s.y < top)) top = s.y;
+    }
+    return top;
+}
+
+function hash(a, b) {
+    let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) >>> 0;
+    h = Math.imul(h ^ h >>> 13, 1274126177) >>> 0;
+    return (h ^ h >>> 16) / 4294967296;
+}
+
+// Each slot replays a short impact at a fresh spot every cycle of its own.
+const splashSlots = 70;
+const splashPeriod = 0.55;
+const splashLife = 0.22;
+function drawSplashes() {
+    const amount = weather();
+    if (amount <= 0) return;
+    for (let i = 0; i < splashSlots; i++) {
+        if (i / splashSlots >= amount) continue;
+        const clock = atmosphereTime / splashPeriod + hash(i, 0);
+        const cycle = Math.floor(clock);
+        const age = (clock - cycle) * splashPeriod;
+        if (age > splashLife) continue;
+        const x = Math.floor(camera.x + hash(i, cycle) * canvas.width);
+        const sx = Math.round(x - camera.x);
+        const progress = age / splashLife;
+        const water = level.river;
+        if (x >= water.x && x < water.x + water.width) {
+            const y = water.y + 1 + Math.floor(hash(cycle, i) ** 1.6 * (water.height - 2));
+            const reach = 1 + Math.round(progress * 3);
+            ctx.fillStyle = progress < 0.5 ? "#b8cbca" : "#8fa8a7";
+            ctx.fillRect(sx - reach - 1, y, 2, 1);
+            ctx.fillRect(sx + reach, y, 2, 1);
+            if (progress < 0.35) ctx.fillRect(sx, y - 1, 1, 2);
+            continue;
+        }
+        const top = groundAt(x);
+        if (top === null) continue;
+        const lift = Math.round(Math.sin(progress * Math.PI) * 2);
+        ctx.fillStyle = "#d3d7da";
+        if (progress < 0.3) ctx.fillRect(sx, top - 2, 1, 2);
+        ctx.fillRect(sx - 1 - Math.round(progress), top - 1 - lift, 1, 1);
+        ctx.fillRect(sx + 1 + Math.round(progress), top - 1 - lift, 1, 1);
+    }
+}
+
+// Cool the sky and the wet scene; the traveler is drawn afterwards and keeps the red hood.
+function drawSkyVeil() {
+    const amount = weather();
+    if (amount <= 0) return;
+    ctx.fillStyle = `rgba(104,100,122,${(0.34 * amount).toFixed(3)})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+function drawWetScene() {
+    const amount = weather();
+    if (amount <= 0) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 0.55 * amount;
+    ctx.fillStyle = "#8d97ad";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.restore();
 }

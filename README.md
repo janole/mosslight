@@ -18,5 +18,5 @@ A missed jump returns you to the bridge approach.
 Keep the project folder together and refresh the browser after editing. The same folder can be served by any static web server.
 
 - Edit the route, platforms, climb zones and finish in `src/level.js`. The current demo follows that route in `src/movement.js`, alongside keyboard input and collisions.
-- Draw terrain and vegetation in `src/scenery.js`, structures in `src/stonework.js`, character poses in `src/traveler.js`, and water and particles in `src/atmosphere.js`.
+- Draw terrain and vegetation in `src/scenery.js`, structures in `src/stonework.js`, character poses in `src/traveler.js`, and water, particles and the passing rain shower in `src/atmosphere.js`.
 - The page and controls live in `index.html` and `style.css`. The page loads the scripts in dependency order. `src/canvas.js` sets up the drawing surface, and `src/main.js` draws each frame and runs the fixed-step simulation.

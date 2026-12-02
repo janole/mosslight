@@ -58,12 +58,36 @@ function makeCloudStrip() {
 
 const cloudStrip = makeCloudStrip();
 
+// The same bands, spread a few pixels each way and filled with a rain-grey shadow.
+function makeStormStrip() {
+    const strip = document.createElement("canvas");
+    strip.width = cloudStrip.width;
+    strip.height = cloudStrip.height;
+    const g = strip.getContext("2d");
+    for (const [dx, dy] of [[0, 0], [-3, 0], [3, 0], [0, -2], [0, 2], [-2, 1], [2, -1]]) {
+        for (const wrap of [-strip.width, 0, strip.width]) g.drawImage(cloudStrip, dx + wrap, dy);
+    }
+    g.globalCompositeOperation = "source-in";
+    const shade = g.createLinearGradient(0, 0, 0, strip.height);
+    shade.addColorStop(0, "#6d6679");
+    shade.addColorStop(1, "#8a7f8c");
+    g.fillStyle = shade;
+    g.fillRect(0, 0, strip.width, strip.height);
+    return strip;
+}
+
+const stormStrip = makeStormStrip();
+
 function drawClouds() {
     const shift = Math.round(atmosphereTime * 1.6 - camera.x * sky.rate) % cloudStrip.width;
+    const storm = weather();
     ctx.save();
-    ctx.globalAlpha = 0.56;
-    for (let x = shift > 0 ? shift - cloudStrip.width : shift; x < canvas.width; x += cloudStrip.width) {
-        ctx.drawImage(cloudStrip, x, 0);
+    for (const [strip, alpha] of [[stormStrip, 0.88 * storm], [cloudStrip, 0.56 + 0.2 * storm]]) {
+        if (alpha <= 0) continue;
+        ctx.globalAlpha = alpha;
+        for (let x = shift > 0 ? shift - strip.width : shift; x < canvas.width; x += strip.width) {
+            ctx.drawImage(strip, x, 0);
+        }
     }
     ctx.restore();
 }
