@@ -1,0 +1,141 @@
+"use strict";
+
+const halfWidth = 3;
+const height = 14;
+function spawnTraveler() {
+    return { ...level.spawn, vy: 0, facing: 1, grounded: true, climbing: false,
+        dashTime: 0, dashReady: true, walking: false, stride: 0, idleTime: 0 };
+}
+let traveler = spawnTraveler();
+let demonstrating = true;
+let landingTime = 0;
+const jumpBank = level.solids.find(s => s.x === level.river.x + level.river.width);
+const bindings = {
+    ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
+    ArrowUp: "climb", KeyW: "climb", Space: "jump",
+    ShiftLeft: "dash", ShiftRight: "dash"
+};
+const held = new Set();
+const pressed = new Set();
+window.addEventListener("keydown", event => {
+    const action = bindings[event.code];
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    if (demonstrating && !event.repeat && (action || event.key.length === 1 || event.key === "Enter")) {
+        demonstrating = false;
+        clearInput();
+        traveler = spawnTraveler();
+        camera.x = 0;
+        document.getElementById("prompt").hidden = true;
+    }
+    if (!action) return;
+    event.preventDefault();
+    if (event.repeat || held.has(event.code)) return;
+    held.add(event.code);
+    pressed.add(action);
+});
+window.addEventListener("keyup", event => held.delete(event.code));
+function clearInput() {
+    held.clear();
+    pressed.clear();
+}
+window.addEventListener("blur", clearInput);
+
+function moveAcross(dx) {
+    const t = traveler;
+    let x = Math.max(halfWidth, Math.min(level.width - halfWidth, t.x + dx));
+    for (const s of level.solids) {
+        if (t.y <= s.y || t.y - height >= s.y + s.height) continue;
+        if (dx > 0 && t.x + halfWidth <= s.x) x = Math.min(x, s.x - halfWidth);
+        if (dx < 0 && t.x - halfWidth >= s.x + s.width) x = Math.max(x, s.x + s.width + halfWidth);
+    }
+    if (Math.abs(x - t.x - dx) > 0.00001) t.dashTime = 0;
+    t.x = x;
+}
+
+function moveVertical(dy) {
+    const t = traveler;
+    let y = t.y + dy;
+    t.grounded = false;
+    for (const s of level.solids) {
+        if (t.x + halfWidth <= s.x || t.x - halfWidth >= s.x + s.width) continue;
+        if (dy >= 0 && t.y <= s.y && y >= s.y) {
+            y = s.y;
+            t.vy = 0;
+            t.grounded = true;
+        }
+        const bottom = s.y + s.height;
+        if (dy < 0 && t.y - height >= bottom && y - height <= bottom) {
+            y = bottom + height;
+            t.vy = 0;
+        }
+    }
+    t.y = y;
+}
+
+function guideTraveler(dt) {
+    clearInput();
+    if (traveler.x >= level.finish.x && traveler.grounded) {
+        landingTime += dt;
+        if (landingTime >= 1.5) {
+            traveler = spawnTraveler();
+            landingTime = 0;
+        }
+        return;
+    }
+    held.add("ArrowRight");
+    const edge = jumpBank.x + jumpBank.width;
+    if (traveler.grounded && traveler.x >= edge - 6 && traveler.x <= edge) {
+        pressed.add("jump");
+    }
+    if (traveler.x >= level.climbZones[0].x && traveler.y > level.finish.y) {
+        held.add("ArrowUp");
+    }
+}
+
+let atmosphereTime = 0;
+
+function update(dt) {
+    atmosphereTime += dt;
+    if (demonstrating) guideTraveler(dt);
+    const t = traveler;
+    const left = held.has("ArrowLeft") || held.has("KeyA");
+    const right = held.has("ArrowRight") || held.has("KeyD");
+    const direction = Number(right) - Number(left);
+    if (direction && t.dashTime <= 0) t.facing = direction;
+    if (pressed.has("jump") && t.grounded) t.vy = -205;
+    if (pressed.has("dash") && t.dashReady) {
+        t.dashTime = 0.14;
+        t.dashReady = false;
+    }
+    pressed.clear();
+    const dashing = t.dashTime > 0;
+    const lastX = t.x;
+    moveAcross((dashing ? t.facing * 290 : direction * 110) * dt);
+    t.dashTime = Math.max(0, t.dashTime - dt);
+
+    const zone = level.climbZones.find(z => t.x + halfWidth > z.x &&
+        t.x - halfWidth < z.x + z.width && t.y > z.y && t.y <= z.y + z.height);
+    t.climbing = Boolean(zone && (held.has("KeyW") || held.has("ArrowUp")));
+    if (t.climbing) {
+        t.vy = -72;
+        const ledge = level.solids.find(s => s.x === zone.x + zone.width && s.kind === "landing");
+        moveVertical(t.vy * dt);
+        if (ledge && t.y <= ledge.y) {
+            t.x = ledge.x + halfWidth;
+            t.y = ledge.y;
+            t.vy = 0;
+            t.climbing = false;
+            t.grounded = true;
+        }
+    } else {
+        t.vy += 800 * dt;
+        moveVertical(t.vy * dt);
+    }
+    const distance = Math.abs(t.x - lastX);
+    t.walking = t.grounded && !dashing && distance > 0;
+    t.stride = t.walking ? t.stride + distance : 0;
+    t.idleTime = t.grounded && !t.walking && !dashing ? t.idleTime + dt : 0;
+    if (t.grounded && !dashing) t.dashReady = true;
+    if (t.y - height > level.height) traveler = spawnTraveler();
+    camera.x = Math.max(0, Math.min(level.width - canvas.width, traveler.x - canvas.width * 0.42));
+}

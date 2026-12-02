@@ -1,0 +1,28 @@
+html, body { height: 100%; margin: 0; }
+body {
+    display: grid;
+    place-items: center;
+    background: #19171d;
+}
+main { position: relative; }
+.instructions {
+    position: absolute;
+    bottom: 3%;
+    inset-inline: 0;
+    text-align: center;
+    color: #fff0d6;
+    font: 500 clamp(10px, 1.8vmin, 16px)/1.5 system-ui, sans-serif;
+    pointer-events: none;
+}
+.instructions span, .instructions strong {
+    display: table;
+    margin: 2px auto;
+    padding: 1px 8px;
+    background: rgb(30 28 33 / 86%);
+}
+.instructions strong { font-size: 1.25em; }
+.instructions [hidden] { display: none; }
+canvas {
+    display: block;
+    image-rendering: pixelated;
+}
