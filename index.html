@@ -287,12 +287,124 @@
             }
         }
 
+        // Knots give the trunk and each fork its own changing width in world pixels.
+        function growTree(g, baseX, baseY, scale, facing, seed) {
+            const random = seededRandom(seed);
+            const px = x => Math.round(baseX + x * scale * facing);
+            const py = y => Math.round(baseY + y * scale);
+            function span(x, y, w, color) {
+                const a = px(x), b = px(x + w);
+                g.fillStyle = color;
+                g.fillRect(Math.min(a, b), py(y), Math.max(1, Math.abs(b - a)),
+                    Math.max(1, py(y + 1) - py(y)));
+            }
+            function limb(knots) {
+                for (let i = 1; i < knots.length; i++) {
+                    const [x, y, w] = knots[i - 1];
+                    const [endX, endY, endW] = knots[i];
+                    for (let row = y; row > endY; row--) {
+                        const t = (row - y) / (endY - y);
+                        const width = w + (endW - w) * t;
+                        const left = x + (endX - x) * t - width / 2;
+                        span(left, row, width, "#382e35");
+                        if (width > 3) span(left + width * 0.13, row, width * 0.34, "#614746");
+                        if (width > 7 && Math.sin(row / 6 + i) > -0.5)
+                            span(left + width * 0.22, row, width * 0.11, "#8c6754");
+                    }
+                }
+            }
+            limb([[0,1,29],[-4,-13,17],[-2,-60,14],[-9,-112,11],[1,-154,9],[-6,-197,5]]);
+            const crowns = [[-6,-194,45], [-33,-161,46], [14,-146,37]];
+            for (const [side, joint, reach] of [[-1,-40,77],[1,-57,46],[-1,-94,106],
+                [1,-106,66],[-1,-133,75],[1,-149,49]]) {
+                const tip = side * (reach + Math.floor(random() * 9));
+                const top = joint - 38 - Math.floor(random() * 18);
+                const elbow = tip * 0.43;
+                const middle = Math.floor((joint + top) / 2);
+                limb([[-5,joint,9],[elbow,middle,5],[tip,top,2]]);
+                limb([[elbow,middle,4],[tip * 0.64,top - 12,1]]);
+                crowns.push([tip,top - 2,28 + random() * 11], [tip * 0.64,top - 14,18]);
+            }
+            function leaves(cx, cy, radius) {
+                for (let i = 0; i < 54; i++) {
+                    const angle = random() * Math.PI * 2;
+                    const r = Math.sqrt(random());
+                    const x = cx + Math.cos(angle) * r * radius;
+                    const y = cy + Math.sin(angle) * r * radius * 0.40 - i / 12;
+                    const w = 4 + random() * 6;
+                    const shade = i < 20 ? "#283638" : i < 38 ? "#364542" : random() < 0.45 ? "#58634a" : "#495744";
+                    for (let dy = -3; dy <= 3; dy++) {
+                        const edge = w * (1 - 0.13 * Math.abs(dy));
+                        span(x - edge, y + dy, edge * 2, shade);
+                    }
+                    if (i > 38) {
+                        span(x - w + 2, y - 3, 3 + random() * 5, "#65704e");
+                        if (random() < 0.4) span(x - w + 3, y - 4, 3, "#98915d");
+                    }
+                }
+            }
+            for (const crown of crowns) leaves(...crown);
+        }
+
+        function bankside(g) {
+            const random = seededRandom(6724);
+            for (const bank of level.solids.filter(s => s.kind === "bank")) {
+                g.save();
+                g.translate(bank.x, bank.y);
+                g.beginPath();
+                g.rect(0, -12, bank.width, bank.height + 12);
+                g.clip();
+                g.fillStyle = "#392f39";
+                g.fillRect(0, 3, bank.width, bank.height);
+                for (let i = 0; i < bank.width * 0.8; i++) {
+                    const x = Math.floor(random() * bank.width);
+                    const y = Math.floor(random() ** 1.6 * bank.height);
+                    const w = 4 + Math.floor(random() * 12);
+                    g.fillStyle = y < 24 ? "#594748" : "#483940";
+                    g.fillRect(x, y, w, 3);
+                    g.fillRect(x + 2, y - 2, w - 2, 2);
+                    g.fillRect(x - 1, y + 3, Math.ceil(w * 0.6), 2);
+                    if (random() < 0.34) {
+                        g.fillStyle = "#766052";
+                        g.fillRect(x + 2, y - 2, Math.ceil(w / 2), 1);
+                    }
+                }
+                for (let x = 0; x < bank.width; x += 2) {
+                    const h = Math.floor(random() * 4 + 2 * Math.sin(x / 8));
+                    g.fillStyle = "#535646";
+                    g.fillRect(x, -h, 3, 5 + h + Math.floor(random() * 4));
+                    g.fillStyle = "#909064";
+                    g.fillRect(x, -h, 2, 1);
+                    if (random() < 0.16) {
+                        const stalk = 4 + Math.floor(random() * 5);
+                        for (let n = 0; n < stalk; n++) {
+                            g.fillStyle = n % 2 ? "#657257" : "#87906a";
+                            g.fillRect(x + Math.floor(n / 4), -h - n, n % 3 ? 1 : 4, 1);
+                        }
+                        if (random() < 0.3) {
+                            g.fillStyle = "#cd9b9d";
+                            g.fillRect(x + 1, -h - stalk, 2, 2);
+                        }
+                    }
+                }
+                g.restore();
+            }
+        }
+
         const backdrop = [
             scenery(0.04, sunset),
             scenery(0.16, aqueduct),
             scenery(0.29, (g, w) => woods(g, w, false)),
-            scenery(0.48, (g, w) => woods(g, w, true))
+            scenery(0.48, (g, w) => woods(g, w, true)),
+            scenery(1, g => {
+                growTree(g, -16, 180, 0.80, -1, 438);
+                growTree(g, 451, 180, 1.05, 1, 811);
+                growTree(g, 734, 170, 0.76, -1, 362);
+                growTree(g, 1031, 170, 0.96, 1, 995);
+            })
         ];
+
+        const forestFloor = scenery(1, bankside);
 
         function draw() {
             for (const { image, rate } of backdrop) {
@@ -316,6 +428,7 @@
                 fillWorldRect(solid.x, solid.y, solid.width, solid.height, body);
                 fillWorldRect(solid.x, solid.y, solid.width, 2, top);
             }
+            ctx.drawImage(forestFloor.image, -Math.round(camera.x), 0);
             for (const zone of level.climbZones) {
                 for (let y = zone.y + 5; y < zone.y + zone.height; y += 8) {
                     fillWorldRect(zone.x + 6, y, zone.width - 6, 3, "#a3a587");
