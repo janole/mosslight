@@ -4,7 +4,7 @@ const halfWidth = 3;
 const height = 14;
 function spawnTraveler() {
     return { ...level.spawn, vy: 0, facing: 1, grounded: true, climbing: false,
-        dashTime: 0, dashReady: true, walking: false, stride: 0, idleTime: 0 };
+        dashTime: 0, dashReady: true, landingTime: 0, walking: false, stride: 0, idleTime: 0 };
 }
 let traveler = spawnTraveler();
 let demonstrating = true;
@@ -98,6 +98,7 @@ function update(dt) {
     atmosphereTime += dt;
     if (demonstrating) guideTraveler(dt);
     const t = traveler;
+    const airborne = !t.grounded && !t.climbing;
     const left = held.has("ArrowLeft") || held.has("KeyA");
     const right = held.has("ArrowRight") || held.has("KeyD");
     const direction = Number(right) - Number(left);
@@ -131,6 +132,7 @@ function update(dt) {
         t.vy += 800 * dt;
         moveVertical(t.vy * dt);
     }
+    t.landingTime = airborne && t.grounded ? 0.1 : Math.max(0, t.landingTime - dt);
     const distance = Math.abs(t.x - lastX);
     t.walking = t.grounded && !dashing && distance > 0;
     t.stride = t.walking ? t.stride + distance : 0;
