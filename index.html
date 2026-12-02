@@ -47,19 +47,68 @@
             ctx.fillRect(Math.round(x - camera.x), Math.round(y - camera.y), width, height);
         }
 
+        // Positions are world pixels. Spawn and finish points sit at foot height.
+        const level = {
+            width: 1040,
+            height: 270,
+            spawn: { x: 74, y: 180 },
+            finish: { x: 930, y: 130 },
+            river: { x: 98, y: 227, width: 334, height: 43 },
+            solids: [
+                { kind: "bank", x: 0, y: 180, width: 98, height: 90 },
+                { kind: "deck", x: 98, y: 180, width: 334, height: 7 },
+                { kind: "bank", x: 432, y: 180, width: 188, height: 90 },
+                { kind: "bank", x: 652, y: 170, width: 388, height: 100 },
+                { kind: "landing", x: 854, y: 130, width: 150, height: 40 }
+            ],
+            climbZones: [{ x: 840, y: 127, width: 14, height: 43 }],
+            arch: { x: 854, y: 81, width: 150, height: 49 }
+        };
+
+        const materials = {
+            bank: ["#54444b", "#86906c"],
+            deck: ["#715451", "#c59775"],
+            landing: ["#636569", "#a3a587"]
+        };
+
         const random = seededRandom(42);
-        const mark = { x: 240, y: 135, phase: random() * Math.PI * 2 };
+        let phase = random() * Math.PI * 2;
 
         function update(dt) {
-            mark.phase = (mark.phase + dt * 2) % (Math.PI * 2);
+            phase = (phase + dt * 2) % (Math.PI * 2);
         }
 
         function draw() {
-            ctx.fillStyle = "#403444";
+            ctx.fillStyle = "#b6a1a7";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-            const y = mark.y + Math.sin(mark.phase) * 3;
-            fillWorldRect(mark.x - 1, y, 3, 1, "#f7c599");
-            fillWorldRect(mark.x, y - 1, 1, 3, "#f7c599");
+
+            const water = level.river;
+            fillWorldRect(water.x, water.y, water.width, water.height, "#536f77");
+            fillWorldRect(water.x, water.y, water.width, 2, "#91a4a0");
+
+            // Recessed arch silhouette behind the walkable landing.
+            const arch = level.arch;
+            for (const x of [arch.x, arch.x + arch.width - 18]) {
+                fillWorldRect(x, arch.y + 10, 18, arch.height - 10, "#747177");
+            }
+            fillWorldRect(arch.x + 8, arch.y + 5, arch.width - 16, 10, "#747177");
+            fillWorldRect(arch.x + 17, arch.y, arch.width - 34, 8, "#747177");
+
+            for (const solid of level.solids) {
+                const [body, top] = materials[solid.kind];
+                fillWorldRect(solid.x, solid.y, solid.width, solid.height, body);
+                fillWorldRect(solid.x, solid.y, solid.width, 2, top);
+            }
+            for (const zone of level.climbZones) {
+                for (let y = zone.y + 5; y < zone.y + zone.height; y += 8) {
+                    fillWorldRect(zone.x + 6, y, zone.width - 6, 3, "#a3a587");
+                }
+            }
+
+            fillWorldRect(level.finish.x - 3, level.finish.y - 2, 6, 2, "#efc994");
+            const bob = Math.sin(phase) * 2;
+            fillWorldRect(level.spawn.x - 2, level.spawn.y - 7 + bob, 5, 1, "#ffe1ad");
+            fillWorldRect(level.spawn.x, level.spawn.y - 9 + bob, 1, 5, "#ffe1ad");
         }
 
         const step = 1 / 60;
