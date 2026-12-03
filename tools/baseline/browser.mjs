@@ -29,7 +29,7 @@ export async function capture(page, scene) {
     const dataUrl = await page.evaluate(scene => {
         const game = window.mosslight;
         const { camera, canvas, level } = game;
-        game.setClock(scene.time);
+        game.setClock({ play: scene.time, weather: scene.time });
         game.setDemonstrating(false);
         game.setTraveler({ ...game.traveler, ...scene.traveler });
         camera.x = scene.camera ?? Math.max(0, Math.min(level.width - canvas.width,

@@ -1,5 +1,5 @@
 import { camera, canvas } from "./canvas.ts";
-import { advanceClock } from "./clock.ts";
+import { advanceClock, startRun } from "./clock.ts";
 import { level } from "./level.ts";
 import { required } from "./assert.ts";
 import type { Traveler } from "./types.ts";
@@ -50,6 +50,7 @@ window.addEventListener("keydown", event => {
         demonstrating = false;
         clearInput();
         traveler = spawnTraveler();
+        startRun();
         camera.x = 0;
         const prompt = document.getElementById("prompt");
         if (prompt) prompt.hidden = true;
@@ -105,6 +106,7 @@ function guideTraveler(dt: number): void {
         landingTime += dt;
         if (landingTime >= 1.5) {
             traveler = spawnTraveler();
+            startRun();
             landingTime = 0;
         }
         return;

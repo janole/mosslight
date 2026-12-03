@@ -28,7 +28,7 @@ Where things live:
 - Shared shapes (level, solids, traveler, poses, layers) are typed in `src/types.ts`.
 - Edit the route, platforms, climb zones and finish in `src/level.ts`. The current demo follows that route in `src/movement.ts`, alongside keyboard input and collisions.
 - Draw terrain and vegetation in `src/scenery.ts`, structures in `src/stonework.ts`, character poses in `src/traveler.ts`, and water, particles and the passing rain shower in `src/atmosphere.ts`.
-- `src/canvas.ts` sets up the drawing surface and camera, `src/clock.ts` holds the play clock that weather and water follow, and `src/main.ts` draws each frame and runs the fixed-step simulation. Modules share nothing through globals; `src/main.ts` exposes only `window.mosslight` for the pixel baseline.
+- `src/canvas.ts` sets up the drawing surface and camera, `src/clock.ts` holds the scene clock: play time that clouds, water and motes follow, and weather time that restarts dry with every run, and `src/main.ts` draws each frame and runs the fixed-step simulation. Modules share nothing through globals; `src/main.ts` exposes only `window.mosslight` for the pixel baseline.
 - The page and controls live in `index.html` and `style.css`.
 
 ## Pixel baseline

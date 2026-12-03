@@ -1,5 +1,5 @@
 import { camera, canvas, context2d, ctx, offscreen, seededRandom } from "./canvas.ts";
-import { atmosphereTime } from "./clock.ts";
+import { clock } from "./clock.ts";
 import { level } from "./level.ts";
 import { sky } from "./scenery.ts";
 import type { Color } from "./types.ts";
@@ -16,7 +16,7 @@ const motes = Array.from({ length: 42 }, (_, i) => ({
 export function drawMotes(near: boolean): void {
     for (const mote of motes) {
         if (mote.near !== near || mote.phase / (Math.PI * 2) < weather() * 0.85) continue;
-        const phase = mote.phase + atmosphereTime * (near ? 0.6 : 0.35);
+        const phase = mote.phase + clock.play * (near ? 0.6 : 0.35);
         const x = mote.x - camera.x * (near ? 0.94 : 0.57) + Math.sin(phase) * 7;
         const y = mote.y + Math.cos(phase * 0.8) * 4;
         ctx.fillStyle = near ? "#efd59a" : "#b5b69d";
@@ -60,7 +60,7 @@ export function drawRiver(): void {
     );
     ctx.globalAlpha = 0.27;
     for (let row = 0; row < water.height; row += 2) {
-        const shift = Math.round(Math.sin(row * 1.7 + atmosphereTime) * 2);
+        const shift = Math.round(Math.sin(row * 1.7 + clock.play) * 2);
         ctx.drawImage(
             riverMirror,
             0,
@@ -76,7 +76,7 @@ export function drawRiver(): void {
     ctx.globalAlpha = 1;
     const sunX = 280 - Math.round(camera.x * sky.rate);
     for (const ripple of ripples) {
-        const phase = ripple.phase + atmosphereTime * 0.8;
+        const phase = ripple.phase + clock.play * 0.8;
         const x = left + ripple.x + Math.sin(phase) * 3;
         const lit = Math.abs(x - sunX) < 14 + ripple.y * 0.8;
         ctx.fillStyle = lit ? "#c4ae8f" : "#799596";
@@ -94,7 +94,7 @@ export function drawRiver(): void {
 const weatherCycle = { period: 80, onset: 20, full: 30, clearing: 45, dry: 57 };
 
 // How hard it rains, from 0 (dry) to 1 (full shower).
-export function weather(time = atmosphereTime): number {
+export function weather(time = clock.weather): number {
     const t = time % weatherCycle.period;
     const ease = (x: number): number => x * x * (3 - 2 * x);
     if (t < weatherCycle.onset || t >= weatherCycle.dry) return 0;
@@ -149,7 +149,7 @@ export function drawRain(layer: RainLayer): void {
     ctx.fillStyle = depth.color;
     for (const drop of depth.drops) {
         if (drop.threshold > amount) continue;
-        const travel = atmosphereTime * depth.speed * drop.speed;
+        const travel = clock.play * depth.speed * drop.speed;
         const y = ((drop.y + travel) % fall) - 20;
         // Wind slants every streak one pixel west for each four it falls.
         const x = ((((drop.x - camera.x * depth.rate - travel / 4) % span) + span) % span) - 30;
@@ -184,9 +184,9 @@ export function drawSplashes(): void {
     if (amount <= 0) return;
     for (let i = 0; i < splashSlots; i++) {
         if (i / splashSlots >= amount) continue;
-        const clock = atmosphereTime / splashPeriod + hash(i, 0);
-        const cycle = Math.floor(clock);
-        const age = (clock - cycle) * splashPeriod;
+        const splashClock = clock.play / splashPeriod + hash(i, 0);
+        const cycle = Math.floor(splashClock);
+        const age = (splashClock - cycle) * splashPeriod;
         if (age > splashLife) continue;
         const x = Math.floor(camera.x + hash(i, cycle) * canvas.width);
         const sx = Math.round(x - camera.x);

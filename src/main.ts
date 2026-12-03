@@ -1,5 +1,6 @@
 import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.ts";
-import { setClock } from "./clock.ts";
+import { clock, setClock } from "./clock.ts";
+import type { SceneClock } from "./clock.ts";
 import { level } from "./level.ts";
 import { clearInput, setDemonstrating, setTraveler, traveler, update } from "./movement.ts";
 import { backdrop, bigTrees, drawClouds, forestFloor, foreground, sky } from "./scenery.ts";
@@ -76,7 +77,8 @@ interface MosslightHandle {
     camera: Point;
     level: Level;
     draw(): void;
-    setClock(time: number): void;
+    readonly clock: Readonly<SceneClock>;
+    setClock(time: Partial<SceneClock>): void;
     setDemonstrating(on: boolean): void;
     setTraveler(next: Traveler): void;
     readonly traveler: Traveler;
@@ -91,6 +93,7 @@ window.mosslight = {
     camera,
     level,
     draw,
+    clock,
     setClock,
     setDemonstrating,
     setTraveler,

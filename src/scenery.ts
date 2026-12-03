@@ -1,5 +1,5 @@
 import { camera, canvas, context2d, ctx, offscreen, seededRandom } from "./canvas.ts";
-import { atmosphereTime } from "./clock.ts";
+import { clock } from "./clock.ts";
 import { level } from "./level.ts";
 import { weather } from "./atmosphere.ts";
 import type { Color, Facing, Layer, Painter } from "./types.ts";
@@ -91,7 +91,7 @@ function makeStormStrip(): HTMLCanvasElement {
 const stormStrip = makeStormStrip();
 
 export function drawClouds(): void {
-    const shift = Math.round(atmosphereTime * 1.6 - camera.x * sky.rate) % cloudStrip.width;
+    const shift = Math.round(clock.play * 1.6 - camera.x * sky.rate) % cloudStrip.width;
     const storm = weather();
     ctx.save();
     const strips: [HTMLCanvasElement, number][] = [
