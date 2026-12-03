@@ -2,7 +2,14 @@ import { camera, canvas } from "./canvas.ts";
 import { advanceClock, startRun } from "./clock.ts";
 import { level } from "./level.ts";
 import { required } from "./assert.ts";
+import { spatial, spatialRects } from "./spatial.ts";
 import type { Traveler } from "./types.ts";
+
+// Collision, climbing and the demo only look at the level near the traveler.
+const solids = spatialRects(level.solids);
+const climbZones = spatialRects(level.climbZones);
+const checkpoints = spatial(level.checkpoints, p => [p.x, p.x]);
+const jumpEdges = spatial(level.jumpEdges, p => [p.x, p.x]);
 
 const halfWidth = 3;
 const height = 14;
@@ -70,7 +77,8 @@ window.addEventListener("blur", clearInput);
 function moveAcross(dx: number): void {
     const t = traveler;
     let x = Math.max(halfWidth, Math.min(level.width - halfWidth, t.x + dx));
-    for (const s of level.solids) {
+    const swept = solids.near(Math.min(t.x, x) - halfWidth - 1, Math.max(t.x, x) + halfWidth + 1);
+    for (const s of swept) {
         if (t.y <= s.y || t.y - height >= s.y + s.height) continue;
         if (dx > 0 && t.x + halfWidth <= s.x) x = Math.min(x, s.x - halfWidth);
         if (dx < 0 && t.x - halfWidth >= s.x + s.width) x = Math.max(x, s.x + s.width + halfWidth);
@@ -83,7 +91,7 @@ function moveVertical(dy: number): void {
     const t = traveler;
     let y = t.y + dy;
     t.grounded = false;
-    for (const s of level.solids) {
+    for (const s of solids.near(t.x - halfWidth, t.x + halfWidth)) {
         if (t.x + halfWidth <= s.x || t.x - halfWidth >= s.x + s.width) continue;
         if (dy >= 0 && t.y <= s.y && y >= s.y) {
             y = s.y;
@@ -115,14 +123,16 @@ function guideTraveler(dt: number): void {
 
     if (
         traveler.grounded &&
-        level.jumpEdges.some(
-            edge => traveler.y === edge.y && traveler.x >= edge.x - 6 && traveler.x <= edge.x
-        )
+        jumpEdges
+            .near(traveler.x, traveler.x + 6)
+            .some(edge => traveler.y === edge.y && traveler.x >= edge.x - 6 && traveler.x <= edge.x)
     ) {
         pressed.add("jump");
     }
     if (
-        level.climbZones.some(z => traveler.x >= z.x && traveler.x <= z.x + z.width && traveler.y > z.ledge.y)
+        climbZones
+            .near(traveler.x, traveler.x)
+            .some(z => traveler.x >= z.x && traveler.x <= z.x + z.width && traveler.y > z.ledge.y)
     ) {
         held.add("ArrowUp");
     }
@@ -157,9 +167,12 @@ export function update(dt: number): void {
     moveAcross((dashing ? t.facing * 290 : direction * 110) * dt);
     t.dashTime = Math.max(0, t.dashTime - dt);
 
-    const zone = level.climbZones.find(
-        z => t.x + halfWidth > z.x && t.x - halfWidth < z.x + z.width && t.y > z.y && t.y <= z.y + z.height
-    );
+    const zone = climbZones
+        .near(t.x - halfWidth, t.x + halfWidth)
+        .find(
+            z =>
+                t.x + halfWidth > z.x && t.x - halfWidth < z.x + z.width && t.y > z.y && t.y <= z.y + z.height
+        );
     const climbing = zone !== undefined && (held.has("KeyW") || held.has("ArrowUp"));
     t.climbing = climbing;
     if (climbing) {
@@ -183,7 +196,7 @@ export function update(dt: number): void {
     t.stride = t.walking ? t.stride + distance : 0;
     t.idleTime = t.grounded && !t.walking && !dashing ? t.idleTime + dt : 0;
     if (t.grounded && !dashing) t.dashReady = true;
-    for (const point of level.checkpoints) {
+    for (const point of checkpoints.near(t.x - halfWidth, t.x + halfWidth)) {
         if (Math.abs(t.x - point.x) <= halfWidth && t.grounded && t.y === point.y) checkpoint = point;
     }
     if (t.y - height > level.height) traveler = spawnTraveler();

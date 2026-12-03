@@ -1,26 +1,49 @@
 import { camera, canvas, context2d, ctx, offscreen, seededRandom } from "./canvas.ts";
 import { clock } from "./clock.ts";
 import { level } from "./level.ts";
+import type { Point, Rect } from "./types.ts";
 import { color, type Role } from "./palette.ts";
 import { sky } from "./scenery.ts";
+import { spatial, spatialRects } from "./spatial.ts";
 
-const airRandom = seededRandom(7632);
-const motes = Array.from({ length: 42 }, (_, i) => ({
-    x: airRandom() * level.width,
-    y: 112 + airRandom() * 105,
-    phase: airRandom() * Math.PI * 2,
-    near: i % 3 === 0
-}));
+// Motes fill the air in stretches as wide as the original crossing, 42 to a stretch, and only the
+// stretches in view are drawn. The first keeps the original seed, so its motes stay put.
+interface Mote extends Point {
+    phase: number;
+    near: boolean;
+}
+const moteStretch = 1040;
+const moteStretches = new Map<number, Mote[]>();
+function motesIn(stretch: number): Mote[] {
+    let motes = moteStretches.get(stretch);
+    if (!motes) {
+        const airRandom = seededRandom(stretch === 0 ? 7632 : 7632 + stretch * 7919);
+        motes = Array.from({ length: 42 }, (_, i) => ({
+            x: stretch * moteStretch + airRandom() * moteStretch,
+            y: 112 + airRandom() * 105,
+            phase: airRandom() * Math.PI * 2,
+            near: i % 3 === 0
+        }));
+        moteStretches.set(stretch, motes);
+    }
+    return motes;
+}
 
 // Near motes drift in front of the traveler, far ones behind the river.
 export function drawMotes(near: boolean): void {
-    for (const mote of motes) {
-        if (mote.near !== near || mote.phase / (Math.PI * 2) < weather() * 0.85) continue;
-        const phase = mote.phase + clock.play * (near ? 0.6 : 0.35);
-        const x = mote.x - camera.x * (near ? 0.94 : 0.57) + Math.sin(phase) * 7;
-        const y = mote.y + Math.cos(phase * 0.8) * 4;
-        ctx.fillStyle = near ? color("moteNear") : color("moteFar");
-        ctx.fillRect(Math.round(x), Math.round(y), near && Math.sin(phase) > 0.8 ? 2 : 1, 1);
+    const rate = near ? 0.94 : 0.57;
+    // A mote sways up to 7 px and is 2 px wide at most.
+    const from = Math.max(0, Math.floor((camera.x * rate - 9) / moteStretch));
+    const to = Math.floor((camera.x * rate + canvas.width + 9) / moteStretch);
+    for (let stretch = from; stretch <= to && stretch * moteStretch < level.width; stretch++) {
+        for (const mote of motesIn(stretch)) {
+            if (mote.near !== near || mote.phase / (Math.PI * 2) < weather() * 0.85) continue;
+            const phase = mote.phase + clock.play * (near ? 0.6 : 0.35);
+            const x = mote.x - camera.x * rate + Math.sin(phase) * 7;
+            const y = mote.y + Math.cos(phase * 0.8) * 4;
+            ctx.fillStyle = near ? color("moteNear") : color("moteFar");
+            ctx.fillRect(Math.round(x), Math.round(y), near && Math.sin(phase) > 0.8 ? 2 : 1, 1);
+        }
     }
 }
 
@@ -32,15 +55,16 @@ const waters = level.rivers.map(water => {
         length: 2 + waterRandom() * 15,
         phase: waterRandom() * Math.PI * 2
     }));
-
-    const riverMirror = offscreen(canvas.width, water.height);
-    const mirrorContext = context2d(riverMirror);
-    mirrorContext.imageSmoothingEnabled = false;
-
-    return { water, ripples, riverMirror, mirrorContext };
+    return { water, ripples };
 });
+const watersNear = spatial(waters, ({ water }) => [water.x, water.x + water.width]);
+// One scratch for every river's compressed skyline, tall enough for the deepest.
+const riverMirror = offscreen(canvas.width, Math.max(1, ...level.rivers.map(w => w.height)));
+const mirrorContext = context2d(riverMirror);
+mirrorContext.imageSmoothingEnabled = false;
+
 export function drawRiver(): void {
-    for (const { water, ripples, riverMirror, mirrorContext } of waters) {
+    for (const { water, ripples } of watersNear.near(camera.x, camera.x + canvas.width)) {
         const left = water.x - Math.round(camera.x);
         if (left + water.width <= 0 || left >= canvas.width) continue;
         ctx.save();
@@ -165,10 +189,11 @@ export function drawRain(layer: RainLayer): void {
     ctx.restore();
 }
 
-const groundTops = level.solids.filter(s => s.kind === "bank" || s.kind === "landing");
-function groundAt(x: number): number | null {
+const groundTops = spatialRects(level.solids.filter(s => s.kind === "bank" || s.kind === "landing"));
+const rivers = spatialRects(level.rivers);
+function groundAt(x: number, tops: readonly Rect[]): number | null {
     let top: number | null = null;
-    for (const s of groundTops) {
+    for (const s of tops) {
         if (x >= s.x && x < s.x + s.width && (top === null || s.y < top)) top = s.y;
     }
     return top;
@@ -187,6 +212,9 @@ const splashLife = 0.22;
 export function drawSplashes(): void {
     const amount = weather();
     if (amount <= 0) return;
+    // Splashes land in view, so only the rivers and ground there are looked at.
+    const nearRivers = rivers.near(camera.x, camera.x + canvas.width);
+    const nearTops = groundTops.near(camera.x, camera.x + canvas.width);
     for (let i = 0; i < splashSlots; i++) {
         if (i / splashSlots >= amount) continue;
         const splashClock = clock.play / splashPeriod + hash(i, 0);
@@ -196,7 +224,7 @@ export function drawSplashes(): void {
         const x = Math.floor(camera.x + hash(i, cycle) * canvas.width);
         const sx = Math.round(x - camera.x);
         const progress = age / splashLife;
-        const water = level.rivers.find(w => x >= w.x && x < w.x + w.width);
+        const water = nearRivers.find(w => x >= w.x && x < w.x + w.width);
         if (water) {
             const y = water.y + 1 + Math.floor(hash(cycle, i) ** 1.6 * (water.height - 2));
             const reach = 1 + Math.round(progress * 3);
@@ -206,7 +234,7 @@ export function drawSplashes(): void {
             if (progress < 0.35) ctx.fillRect(sx, y - 1, 1, 2);
             continue;
         }
-        const top = groundAt(x);
+        const top = groundAt(x, nearTops);
         if (top === null) continue;
         const lift = Math.round(Math.sin(progress * Math.PI) * 2);
         ctx.fillStyle = color("splashGround");

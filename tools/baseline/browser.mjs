@@ -7,7 +7,8 @@ export const gamePage = pathToFileURL(root + "dist/index.html").href;
 
 // Opens the game from a file with networking off, the way a player double-clicks it, and
 // freezes the frame loop so only the harness advances the scene.
-export async function openGame() {
+// Query selects a test stage, e.g. "?stage=long".
+export async function openGame(query = "") {
     const browser = await chromium.launch();
     const context = await browser.newContext({ offline: true, viewport: { width: 960, height: 540 } });
     await context.route(url => !url.href.startsWith("file:"), route => route.abort());
@@ -18,7 +19,7 @@ export async function openGame() {
         window.requestAnimationFrame = () => 0;
         window.cancelAnimationFrame = () => {};
     });
-    await page.goto(gamePage);
+    await page.goto(gamePage + query);
     await page.waitForFunction(() => typeof window.mosslight?.draw === "function");
     if (errors.length) throw errors[0];
     return { browser, page };

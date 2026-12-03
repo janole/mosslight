@@ -113,8 +113,25 @@ export function assemble(segments: Segment[], finish: Point): Level {
     return stage;
 }
 
+// A short step back down to the bridge's ground height, so crossings can repeat without climbing
+// off the top of the screen. Only the long test stage uses it.
+const step: Segment = {
+    width: 60,
+    entryY: 170,
+    exitY: 180,
+    banks: [
+        { x: 0, y: 170, width: 30, height: 100, seed: 61 },
+        { x: 30, y: 180, width: 30, height: 90, seed: 62 }
+    ]
+};
+
 const crossing = [bridge, gap, sanctuary];
-// ?stage=double chains the crossing twice: the test stage for joins, checkpoints and the demo.
-const segments =
-    new URLSearchParams(location.search).get("stage") === "double" ? [...crossing, ...crossing] : crossing;
+// Test stages: ?stage=double chains the crossing twice, for joins, checkpoints and the demo.
+// ?stage=long repeats it ten times with a step down between, for chunked drawing on a stage about
+// ten times today's width.
+const stages: Partial<Record<string, Segment[]>> = {
+    double: [...crossing, ...crossing],
+    long: [...Array.from({ length: 9 }, () => [...crossing, step]).flat(), ...crossing]
+};
+const segments = stages[new URLSearchParams(location.search).get("stage") ?? ""] ?? crossing;
 export const level = assemble(segments, { x: 278, y: 130 });

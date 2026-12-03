@@ -31,14 +31,27 @@ export function resize(): void {
     canvas.style.height = canvas.height * scale + "px";
 }
 
-export type Random = () => number;
+// A seeded stream. Its state is the seed that resumes it: seededRandom(random.state) continues
+// exactly where random stands, so a piece of art can replay its share of a longer stream.
+export interface Random {
+    (): number;
+    readonly state: number;
+}
 
 export function seededRandom(seed: number): Random {
     let state = seed >>> 0;
-    return function () {
+    const random = (() => {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
         return state / 4294967296;
-    };
+    }) as Random;
+    Object.defineProperty(random, "state", { get: () => state });
+    return random;
+}
+
+// The part of a 2D context the pixel art paints with: solid rectangles in one fill colour.
+export interface Brush {
+    fillStyle: string | CanvasGradient | CanvasPattern;
+    fillRect(x: number, y: number, width: number, height: number): void;
 }
 
 export const camera: Point = { x: 0, y: 0 };

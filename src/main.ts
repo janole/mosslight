@@ -8,11 +8,11 @@ import { ruinLayer, structures } from "./stonework.ts";
 import { travelerPose } from "./traveler.ts";
 import { drawMotes, drawRain, drawRiver, drawSplashes, weather } from "./atmosphere.ts";
 import { color, drawKeyed, setScenePalette } from "./palette.ts";
-import type { Layer, Level, Point, Traveler } from "./types.ts";
+import { drawLayer, prepareTiles, setTileWidth, tileStats } from "./chunks.ts";
+import { spatialRects } from "./spatial.ts";
+import type { Level, Point, Traveler } from "./types.ts";
 
-function drawLayer({ image, rate }: Layer): void {
-    drawKeyed(ctx, image, -Math.round(camera.x * rate), 0);
-}
+const banks = spatialRects(level.banks);
 
 function draw(): void {
     // The shower blends the whole palette toward rain; nothing is overlaid afterwards.
@@ -27,7 +27,7 @@ function draw(): void {
     drawRiver();
     drawMotes(false);
 
-    for (const bank of level.banks) {
+    for (const bank of banks.near(camera.x, camera.x + canvas.width)) {
         fillWorldRect(bank.x, bank.y, bank.width, bank.height, color("bankFace"));
     }
     drawLayer(structures);
@@ -62,6 +62,7 @@ function frame(now: number): void {
         accumulator -= step;
     }
     draw();
+    prepareTiles();
     frameId = requestAnimationFrame(frame);
 }
 
@@ -74,7 +75,8 @@ function syncLoop(): void {
 }
 
 // The one deliberate global: the pixel baseline harness sets the clock, traveler and camera
-// through it and draws single frames (tools/baseline/browser.mjs).
+// through it and draws single frames (tools/baseline/browser.mjs); the chunk check also resizes
+// and counts the scenery tiles.
 interface MosslightHandle {
     canvas: HTMLCanvasElement;
     camera: Point;
@@ -85,6 +87,10 @@ interface MosslightHandle {
     setDemonstrating(on: boolean): void;
     setTraveler(next: Traveler): void;
     readonly traveler: Traveler;
+    // For the chunk check (tools/check-chunks.mjs).
+    prepareTiles(): void;
+    setTileWidth(width: number): void;
+    tileStats(): ReturnType<typeof tileStats>;
 }
 declare global {
     interface Window {
@@ -100,6 +106,9 @@ window.mosslight = {
     setClock,
     setDemonstrating,
     setTraveler,
+    prepareTiles,
+    setTileWidth,
+    tileStats,
     get traveler() {
         return traveler;
     }
