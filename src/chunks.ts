@@ -6,22 +6,20 @@ import { type Spatial,spatial } from "./spatial.ts";
 // Scenery is drawn in fixed-width tiles, painted on demand around the camera and dropped once
 // they scroll out of reach, so memory and frame time do not grow with the stage.
 
-// One self-contained piece of a layer's art, such as a tree, a bank or a run of stones. Left and
-// right bound every pixel it paints, in layer pixels, right excluded.
+/** One self-contained piece of a layer's art, such as a tree; left and right bound its pixels, right excluded. */
 export interface Piece {
     left: number;
     right: number;
     draw(g: CanvasRenderingContext2D, paint: Paint): void;
 }
 
-// Art that is a pure function of x, painted for the columns [left, right) of a tile.
+/** Art that is a pure function of x, painted for the columns [left, right) of a tile. */
 export type Columns = (g: CanvasRenderingContext2D, left: number, right: number, paint: Paint) => void;
 
-// A layer paints its passes in order; a pass is either columns or a set of pieces.
+/** A layer paints its passes in order; a pass is either columns or a set of pieces. */
 export type Pass = Columns | Spatial<Piece>;
 
-// Rate is how fast a layer scrolls against the camera: 1 moves with the world, less is further
-// away, more passes in front.
+/** A scrolling layer; rate 1 moves with the world, less is further away, more passes in front. */
 export interface Layer {
     rate: number;
     width: number;
@@ -48,7 +46,7 @@ function measuringBrush(): Brush & { left: number; right: number }
     };
 }
 
-// A piece with its own seed: drawn once without painting to find its extent.
+/** A piece with its own seed: drawn once without painting to find its extent. */
 export function measured(draw: (g: Brush, paint: Paint) => void): Piece
 {
     const brush = measuringBrush();
@@ -56,8 +54,7 @@ export function measured(draw: (g: Brush, paint: Paint) => void): Piece
     return { left: Math.floor(brush.left), right: Math.ceil(brush.right), draw };
 }
 
-// A piece cut from a stream shared with the pieces before and after it. Measuring advances the
-// stream past this piece; drawing replays the piece's share from where it began.
+/** A piece cut from a shared stream: measuring advances the stream past it, drawing replays its share. */
 export function streamPiece(random: Random, draw: (g: Brush, random: Random, paint: Paint) => void): Piece
 {
     const start = random.state;
@@ -73,6 +70,7 @@ export function streamPiece(random: Random, draw: (g: Brush, random: Random, pai
     };
 }
 
+/** Indexes pieces by their extent so a tile paints only the pieces it meets. */
 export function pieces(list: readonly Piece[]): Spatial<Piece>
 {
     return spatial(list, p => [p.left, p.right]);
@@ -81,7 +79,7 @@ export function pieces(list: readonly Piece[]): Spatial<Piece>
 let tileWidth = 256;
 const layers: Layer[] = [];
 
-// A layer wide enough to cover the whole level at its scroll rate.
+/** A layer wide enough to cover the whole level at its scroll rate. */
 export function layer(rate: number, build: (width: number) => Pass[]): Layer
 {
     const width = canvas.width + Math.ceil((level.width - canvas.width) * rate);
@@ -134,6 +132,7 @@ function reach(layer: Layer): { offset: number; first: number; last: number; cou
     };
 }
 
+/** Draws a layer's tiles in view, painting missing ones and dropping those far out of view. */
 export function drawLayer(layer: Layer): void
 {
     const { offset, first, last, count } = reach(layer);
@@ -148,8 +147,7 @@ export function drawLayer(layer: Layer): void
     }
 }
 
-// Paints one tile just outside the view ahead of time, so tiles rarely need painting the frame
-// they first show. Called after each frame is drawn.
+/** Paints one tile just outside the view ahead of time; call after each frame is drawn. */
 export function prepareTiles(): void
 {
     for (const layer of layers)
@@ -166,14 +164,14 @@ export function prepareTiles(): void
     }
 }
 
-// For the chunk check: a different tile width repaints every layer.
+/** For the chunk check: a different tile width repaints every layer. */
 export function setTileWidth(width: number): void
 {
     tileWidth = width;
     for (const layer of layers) {layer.tiles.clear();}
 }
 
-// Painted tile pictures held right now, counting each palette key's canvas once.
+/** Painted tile pictures held right now, counting each palette key's canvas once. */
 export function tileStats(): { tiles: number; canvases: number; pixels: number }
 {
     const canvases = new Set<HTMLCanvasElement>();

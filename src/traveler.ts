@@ -1,3 +1,4 @@
+import { required } from "./assert.ts";
 import { type Paint, paintKeyed, type Role } from "./palette.ts";
 import type { Pose, Traveler } from "./types.ts";
 
@@ -128,7 +129,7 @@ function swungArm(s: number): Arm
     );
     const left = Math.min(...pixels.map(([x]) => x));
     const grid = Array.from({ length: 4 }, (): (ClothRole | undefined)[] => []);
-    for (const [x, y, color] of pixels) {grid[y][x - left] = color;}
+    for (const [x, y, color] of pixels) {required(grid[y], "an arm row")[x - left] = color;}
     return [left, grid.map(row => Array.from(row, color => color ?? ".").join(""))];
 }
 const planted: Pattern = [
@@ -197,7 +198,7 @@ function runPose(stride: number): Pose
     let cached = runPoses.get(key);
     if (!cached)
     {
-        const [headY, legs] = runLegs[leg];
+        const [headY, legs] = required(runLegs[leg], "a run leg");
         const phase = (ripple * 2 * Math.PI) / rippleFrames;
         const swing = Math.cos(((arm - 1) * 2 * Math.PI) / armFrames);
         cached = pose(
@@ -264,9 +265,10 @@ const climbPoses = [
     ),
 ];
 
+/** Picks the pre-drawn frame for the traveler's current state. */
 export function travelerPose(t: Traveler): Pose
 {
-    if (t.climbing) {return climbPoses[Math.floor(t.y / 5) % 2];}
+    if (t.climbing) {return required(climbPoses[Math.floor(t.y / 5) % 2], "a climb pose");}
     if (t.dashTime > 0) {return dashPose;}
     if (!t.grounded)
     {
@@ -276,5 +278,8 @@ export function travelerPose(t: Traveler): Pose
     }
     if (t.landingTime > 0) {return landing;}
     if (t.walking) {return runPose(t.stride);}
-    return idlePoses[Math.floor((t.idleTime / idlePeriod) * idlePoses.length) % idlePoses.length];
+    return required(
+        idlePoses[Math.floor((t.idleTime / idlePeriod) * idlePoses.length) % idlePoses.length],
+        "an idle pose",
+    );
 }

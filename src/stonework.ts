@@ -1,3 +1,4 @@
+import { required } from "./assert.ts";
 import { type Brush, type Random,seededRandom } from "./canvas.ts";
 import { layer, measured, pieces } from "./chunks.ts";
 import { level } from "./level.ts";
@@ -47,9 +48,10 @@ function timberBridge(g: Brush, deck: Deck, random: Random, paint: Paint): void
 // Each column has a top and bottom, so the same chipped face can taper into a wedge.
 function stone(g: Brush, x: number, width: number, bounds: StoneBounds, random: Random, paint: Paint): void
 {
-    const face = [paint("stoneA"), paint("stoneB"), paint("stoneC"), paint("stoneD")][
-        Math.floor(random() * 4)
-    ];
+    const face = required(
+        [paint("stoneA"), paint("stoneB"), paint("stoneC"), paint("stoneD")][Math.floor(random() * 4)],
+        "a stone face",
+    );
     const moss = Math.floor(random() * width);
     const patch = 2 + Math.floor(random() * 6);
     const chip = Math.floor(random() * width);
@@ -163,8 +165,8 @@ function archRing(
                 const hits: number[] = [];
                 for (let j = 0; j < 4; j++)
                 {
-                    const [x, y] = corners[j];
-                    const [xx, yy] = corners[(j + 1) % 4];
+                    const [x, y] = required(corners[j], "an arch corner");
+                    const [xx, yy] = required(corners[(j + 1) % 4], "an arch corner");
                     if (col >= Math.min(x, xx) && col < Math.max(x, xx))
                     {
                         hits.push(y + ((yy - y) * (col - x)) / (xx - x));
@@ -300,7 +302,7 @@ function drawRuin(g: Brush, ruin: Ruin, paint: Paint): void
     }
 }
 
-// Bridges, then landings with their handholds, then arches, each from its own seed.
+/** Bridges, then landings with their handholds, then arches, each from its own seed. */
 export const structures = layer(1, () => [
     pieces([
         ...level.decks.map(deck =>
@@ -332,7 +334,7 @@ export const structures = layer(1, () => [
         ),
     ]),
 ]);
-// Ruins sit between the far woods and the big trees, so trunks and crowns always pass in front.
+/** Ruins sit between the far woods and the big trees, so trunks and crowns always pass in front. */
 export const ruinLayer = layer(1, () => [
     pieces(
         level.ruins.map(r =>

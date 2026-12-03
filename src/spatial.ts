@@ -1,7 +1,7 @@
+import { required } from "./assert.ts";
 import type { Rect } from "./types.ts";
 
-// Finds the items overlapping a stretch of x without scanning the whole level, so drawing and
-// collision cost the same on a stage of any length.
+/** Finds the items overlapping a stretch of x without scanning the whole level. */
 export interface Spatial<T> {
     // Items whose extent meets [left, right], both ends included, in their original order.
     near(left: number, right: number): T[];
@@ -9,7 +9,7 @@ export interface Spatial<T> {
 
 const cellWidth = 256;
 
-// Extent is the closed span [left, right] an item covers along x.
+/** Extent is the closed span [left, right] an item covers along x. */
 export function spatial<T>(items: readonly T[], extent: (item: T) => readonly [number, number]): Spatial<T>
 {
     const bounds = items.map(extent);
@@ -31,15 +31,16 @@ export function spatial<T>(items: readonly T[], extent: (item: T) => readonly [n
             {
                 for (const index of cells.get(cell) ?? [])
                 {
-                    const [from, to] = bounds[index];
+                    const [from, to] = required(bounds[index], "an item extent");
                     if (from <= right && to >= left) {found.add(index);}
                 }
             }
-            return [...found].sort((a, b) => a - b).map(index => items[index]);
+            return [...found].sort((a, b) => a - b).map(index => required(items[index], "a spatial item"));
         },
     };
 }
 
+/** Indexes rectangles by their horizontal extent. */
 export function spatialRects<T extends Rect>(items: readonly T[]): Spatial<T>
 {
     return spatial(items, r => [r.x, r.x + r.width]);

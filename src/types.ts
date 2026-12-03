@@ -2,45 +2,55 @@ import type { KeyedImage } from "./palette.ts";
 
 // Shared shapes. Positions and sizes are world pixels unless a comment says otherwise.
 
+/** A position in world pixels. */
 export interface Point {
     x: number;
     y: number;
 }
 
+/** An axis-aligned rectangle whose x and y are its top-left corner. */
 export interface Rect extends Point {
     width: number;
     height: number;
 }
 
-// Banks are earth the forest floor grows on, the deck is the bridge, the landing is the stone ledge.
+/** Banks are earth the forest floor grows on, the deck is the bridge, the landing is the stone ledge. */
 export type SolidKind = "bank" | "deck" | "landing";
 
+/** A rectangle the traveler stands on and cannot pass through. */
 export interface Solid extends Rect {
     kind: SolidKind;
 }
 
+/** A rectangle whose art comes from its own random seed. */
 export interface SeededRect extends Rect {
     seed: number;
 }
+/** A bridge deck; postBase is the y its posts reach down to. */
 export interface Deck extends SeededRect {
     postBase: number;
 }
+/** A stone ledge with the handholds that climb to it. */
 export interface Landing extends SeededRect {
     holds: Rect[];
 }
+/** Where holding up climbs, ending on the ledge at its top. */
 export interface ClimbZone extends Rect {
     ledge: Point;
 }
+/** A big tree rooted at its point. */
 export interface Tree extends Point {
     scale: number;
     facing: Facing;
     seed: number;
 }
+/** A ruin standing between the far woods and the big trees. */
 export interface Ruin extends Point {
     kind: "brokenArch" | "pier" | "wall" | "rubble";
     seed: number;
 }
 
+/** Everything placed along a stage, in world pixels. */
 export interface Features {
     banks: SeededRect[];
     decks: Deck[];
@@ -53,12 +63,14 @@ export interface Features {
     jumpEdges: Point[];
 }
 
+/** A stretch of stage in its own coordinates, joined to its neighbours at entryY and exitY. */
 export interface Segment extends Partial<Features> {
     width: number;
     entryY: number;
     exitY: number;
 }
 
+/** A whole assembled stage with its collision shapes. */
 export interface Level extends Features {
     width: number;
     height: number;
@@ -67,9 +79,10 @@ export interface Level extends Features {
     climbZones: ClimbZone[];
 }
 
-// Facing is 1 for east and -1 for west.
+/** Facing is 1 for east and -1 for west. */
 export type Facing = 1 | -1;
 
+/** The traveler's motion and animation state; x and y are the middle of the soles. */
 export interface Traveler extends Point {
     vy: number;
     facing: Facing;
@@ -83,11 +96,11 @@ export interface Traveler extends Point {
     idleTime: number;
 }
 
-// A pre-drawn traveler frame. Origin is the x of the soles inside the image; the soles sit on its bottom edge.
+/** A pre-drawn traveler frame. Origin is the x of the soles inside the image; the soles sit on its bottom edge. */
 export interface Pose {
     image: KeyedImage;
     origin: number;
 }
 
-// A CSS colour string: "#rrggbb" or rgba(...). Palette roles name them (src/palette.ts).
+/** A CSS colour string: "#rrggbb" or rgba(...). Palette roles name them (src/palette.ts). */
 export type Color = string;

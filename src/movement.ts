@@ -31,6 +31,7 @@ function spawnTraveler(): Traveler
         idleTime: 0,
     };
 }
+/** The traveler as the player or the demo moves it. */
 export let traveler = spawnTraveler();
 let demonstrating = true;
 let landingTime = 0;
@@ -71,6 +72,7 @@ window.addEventListener("keydown", event =>
     pressed.add(action);
 });
 window.addEventListener("keyup", event => held.delete(event.code));
+/** Releases every held key, such as when the window loses focus. */
 export function clearInput(): void
 {
     held.clear();
@@ -153,23 +155,21 @@ function guideTraveler(dt: number): void
     }
 }
 
-// The baseline harness poses the scene directly instead of playing up to it.
+/** The baseline harness poses the scene directly instead of playing up to it. */
 export function setTraveler(next: Traveler): void
 {
     traveler = next;
 }
 
+/** Turns the demo loop that walks the traveler across on or off. */
 export function setDemonstrating(on: boolean): void
 {
     demonstrating = on;
 }
 
-export function update(dt: number): void
+// Steers from the keys and moves across; returns whether a dash is carrying the traveler.
+function steer(t: Traveler, dt: number): boolean
 {
-    advanceClock(dt);
-    if (demonstrating) {guideTraveler(dt);}
-    const t = traveler;
-    const airborne = !t.grounded && !t.climbing;
     const left = held.has("ArrowLeft") || held.has("KeyA");
     const right = held.has("ArrowRight") || held.has("KeyD");
     const direction = Number(right) - Number(left);
@@ -182,10 +182,14 @@ export function update(dt: number): void
     }
     pressed.clear();
     const dashing = t.dashTime > 0;
-    const lastX = t.x;
     moveAcross((dashing ? t.facing * 290 : direction * 110) * dt);
     t.dashTime = Math.max(0, t.dashTime - dt);
+    return dashing;
+}
 
+// Climbs while up is held inside a climb zone, stepping onto its ledge at the top; otherwise falls.
+function climbOrFall(t: Traveler, dt: number): void
+{
     const zone = climbZones
         .near(t.x - halfWidth, t.x + halfWidth)
         .find(
@@ -213,12 +217,29 @@ export function update(dt: number): void
         t.vy += 800 * dt;
         moveVertical(t.vy * dt);
     }
+}
+
+// Advances the animation timers from how far the traveler moved this step.
+function animate(t: Traveler, dt: number, airborne: boolean, dashing: boolean, distance: number): void
+{
     t.landingTime = airborne && t.grounded ? 0.1 : Math.max(0, t.landingTime - dt);
-    const distance = Math.abs(t.x - lastX);
     t.walking = t.grounded && !dashing && distance > 0;
     t.stride = t.walking ? t.stride + distance : 0;
     t.idleTime = t.grounded && !t.walking && !dashing ? t.idleTime + dt : 0;
     if (t.grounded && !dashing) {t.dashReady = true;}
+}
+
+/** Advances the clock and the traveler by one step of dt seconds and follows with the camera. */
+export function update(dt: number): void
+{
+    advanceClock(dt);
+    if (demonstrating) {guideTraveler(dt);}
+    const t = traveler;
+    const airborne = !t.grounded && !t.climbing;
+    const lastX = t.x;
+    const dashing = steer(t, dt);
+    climbOrFall(t, dt);
+    animate(t, dt, airborne, dashing, Math.abs(t.x - lastX));
     for (const point of checkpoints.near(t.x - halfWidth, t.x + halfWidth))
     {
         if (Math.abs(t.x - point.x) <= halfWidth && t.grounded && t.y === point.y) {checkpoint = point;}

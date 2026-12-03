@@ -1,3 +1,4 @@
+import { required } from "./assert.ts";
 import { weather } from "./atmosphere.ts";
 import { type Brush, camera, canvas, ctx, type Random,seededRandom } from "./canvas.ts";
 import { type Layer, layer, measured, type Piece,pieces, streamPiece } from "./chunks.ts";
@@ -32,7 +33,7 @@ function sunset(g: CanvasRenderingContext2D, left: number, right: number, paint:
         for (let x = -23; x <= 23; x++)
         {
             const radius = Math.hypot(x, y);
-            const threshold = (bayer[(55 + y) % 4][(280 + x) % 4] + 0.5) / 16;
+            const threshold = (required(bayer[(55 + y) % 4]?.[(280 + x) % 4], "a dither step") + 0.5) / 16;
             if (radius > 23 - threshold * 7) {continue;}
             g.fillStyle = radius <= 16 ? paint("sunDisc") : paint("sunHalo");
             g.fillRect(280 + x, 55 + y, 1, 1);
@@ -75,7 +76,7 @@ const stormStrip = paintKeyed(cloudStrip.width, cloudStrip.height, (g, paint) =>
         [0, 2],
         [-2, 1],
         [2, -1],
-    ])
+    ] as const)
     {
         for (const wrap of [-strip.width, 0, strip.width])
         {g.drawImage(cloudStrip.images.sunset, dx + wrap, dy);}
@@ -88,6 +89,7 @@ const stormStrip = paintKeyed(cloudStrip.width, cloudStrip.height, (g, paint) =>
     g.fillRect(0, 0, strip.width, strip.height);
 });
 
+/** Draws the drifting cloud bands, darkening into the storm bank as the shower builds. */
 export function drawClouds(): void
 {
     const shift = Math.round(clock.play * 1.6 - camera.x * sky.rate) % cloudStrip.width;
@@ -319,8 +321,8 @@ function growTree(
     {
         for (let i = 1; i < knots.length; i++)
         {
-            const [x, y, w] = knots[i - 1];
-            const [endX, endY, endW] = knots[i];
+            const [x, y, w] = required(knots[i - 1], "a limb knot");
+            const [endX, endY, endW] = required(knots[i], "a limb knot");
             for (let row = y; row > endY; row--)
             {
                 const t = (row - y) / (endY - y);
@@ -353,7 +355,7 @@ function growTree(
         [1, -106, 66],
         [-1, -133, 75],
         [1, -149, 49],
-    ])
+    ] as const)
     {
         const tip = side * (reach + Math.floor(random() * 9));
         const top = joint - 38 - Math.floor(random() * 18);
@@ -402,17 +404,8 @@ function growTree(
     for (const crown of crowns) {leaves(...crown);}
 }
 
-function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): void
+function bankEarth(g: CanvasRenderingContext2D, bank: SeededRect, random: Random, paint: Paint): void
 {
-    const random = seededRandom(bank.seed);
-    g.save();
-    g.translate(bank.x, bank.y);
-    g.beginPath();
-    g.rect(0, -12, bank.width, bank.height + 12);
-    g.clip();
-    g.fillStyle = paint("earth");
-    g.fillRect(0, 0, bank.width, bank.height);
-
     // Overlapping pockets thin out into cool shadow below the root zone.
     for (let i = 0; i < bank.width * 0.6; i++)
     {
@@ -434,6 +427,10 @@ function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): 
             g.fillRect(x - span + row, y + row, 2 * span, 1);
         }
     }
+}
+
+function bankRocks(g: CanvasRenderingContext2D, bank: SeededRect, random: Random, paint: Paint): void
+{
     for (let i = 0; i < bank.width / 5; i++)
     {
         const x = Math.floor(random() * bank.width);
@@ -449,7 +446,10 @@ function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): 
         g.fillStyle = y < 36 ? paint("rockEdgeLit") : paint("rockEdge");
         g.fillRect(x + Math.floor(h / 2), y, Math.ceil(w * 0.5), 1);
     }
+}
 
+function bankTurf(g: CanvasRenderingContext2D, bank: SeededRect, random: Random, paint: Paint): void
+{
     for (let x = 0; x < bank.width; x++)
     {
         const depth = Math.round(5 + 2 * Math.sin(x / 8) + Math.cos(x / 3));
@@ -463,7 +463,10 @@ function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): 
             g.fillRect(x, 0, 1, 1);
         }
     }
+}
 
+function bankTufts(g: CanvasRenderingContext2D, bank: SeededRect, random: Random, paint: Paint): void
+{
     for (let x = 5; x < bank.width - 6; x += 2 + Math.floor(random() * 5))
     {
         const rise = 1 + Math.round(1.5 + 1.5 * Math.sin(x / 8));
@@ -473,7 +476,10 @@ function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): 
         g.fillStyle = paint("tuftLit");
         g.fillRect(x + 1, -rise, width - 1, 1);
     }
+}
 
+function bankRoots(g: CanvasRenderingContext2D, bank: SeededRect, random: Random, paint: Paint): void
+{
     for (let base = 9; base < bank.width - 7; base += 14 + Math.floor(random() * 29))
     {
         const vine = random() < 0.36;
@@ -497,7 +503,10 @@ function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): 
             }
         }
     }
+}
 
+function bankFerns(g: CanvasRenderingContext2D, bank: SeededRect, random: Random, paint: Paint): void
+{
     for (let base = 15; base < bank.width - 12; base += 21 + Math.floor(random() * 24))
     {
         const fern = random() < 0.55;
@@ -505,7 +514,7 @@ function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): 
         {
             const lean = (stem - 3) * (1 + random() * 2);
             const h = 4 + Math.floor(random() * 7);
-            g.fillStyle = [paint("fernDark"), paint("fernMid"), paint("fernLit")][stem % 3];
+            g.fillStyle = required([paint("fernDark"), paint("fernMid"), paint("fernLit")][stem % 3], "a fern shade");
             for (let n = 0; n <= h; n++)
             {
                 const x = base + Math.round(lean * (n / h) ** 1.5);
@@ -518,15 +527,36 @@ function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): 
             }
         }
     }
+}
+
+function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): void
+{
+    const random = seededRandom(bank.seed);
+    g.save();
+    g.translate(bank.x, bank.y);
+    g.beginPath();
+    g.rect(0, -12, bank.width, bank.height + 12);
+    g.clip();
+    g.fillStyle = paint("earth");
+    g.fillRect(0, 0, bank.width, bank.height);
+    bankEarth(g, bank, random, paint);
+    bankRocks(g, bank, random, paint);
+    bankTurf(g, bank, random, paint);
+    bankTufts(g, bank, random, paint);
+    bankRoots(g, bank, random, paint);
+    bankFerns(g, bank, random, paint);
     g.restore();
 }
 
+/** The sunset sky with its sun, the furthest layer. */
 export const sky = layer(0.04, () => [sunset]);
+/** The aqueduct and the two bands of far woods, back to front. */
 export const backdrop: Layer[] = [
     layer(0.16, aqueduct),
     layer(0.29, width => woods(width, false)),
     layer(0.48, width => woods(width, true)),
 ];
+/** The big trees, moving with the world. */
 export const bigTrees = layer(1, () => [
     pieces(
         level.trees.map(tree =>
@@ -538,7 +568,7 @@ export const bigTrees = layer(1, () => [
     ),
 ]);
 
-// Each bank paints inside its own clip, so its extent is the bank itself.
+/** Each bank paints inside its own clip, so its extent is the bank itself. */
 export const forestFloor = layer(1, () => [
     pieces(
         level.banks.map(bank => ({
@@ -588,7 +618,7 @@ function plantCluster(g: Brush, center: number, spread: number, random: Random, 
     }
 }
 
-// Clusters of stalks share one stream: each cluster's spread and the gap after it come from it too.
+/** Clusters of stalks share one stream: each cluster's spread and the gap after it come from it too. */
 export const foreground = layer(1.4, width =>
 {
     const random = seededRandom(3107);

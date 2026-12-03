@@ -54,7 +54,7 @@ const sanctuary: Segment = {
     ],
 };
 
-// The finish is local to the last segment. Align each entry with the preceding exit.
+/** The finish is local to the last segment. Align each entry with the preceding exit. */
 export function assemble(segments: Segment[], finish: Point): Level
 {
     const stage: Level = {
@@ -140,4 +140,5 @@ const stages: Partial<Record<string, Segment[]>> = {
     long: [...Array.from({ length: 9 }, () => [...crossing, step]).flat(), ...crossing],
 };
 const segments = stages[new URLSearchParams(location.search).get("stage") ?? ""] ?? crossing;
+/** The stage being played, chosen by ?stage= and the crossing by default. */
 export const level = assemble(segments, { x: 278, y: 130 });

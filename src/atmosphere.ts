@@ -1,3 +1,4 @@
+import { required } from "./assert.ts";
 import { camera, canvas, context2d, ctx, offscreen, seededRandom } from "./canvas.ts";
 import { clock } from "./clock.ts";
 import { level } from "./level.ts";
@@ -31,7 +32,7 @@ function motesIn(stretch: number): Mote[]
     return motes;
 }
 
-// Near motes drift in front of the traveler, far ones behind the river.
+/** Near motes drift in front of the traveler, far ones behind the river. */
 export function drawMotes(near: boolean): void
 {
     const rate = near ? 0.94 : 0.57;
@@ -69,6 +70,7 @@ const riverMirror = offscreen(canvas.width, Math.max(1, ...level.rivers.map(w =>
 const mirrorContext = context2d(riverMirror);
 mirrorContext.imageSmoothingEnabled = false;
 
+/** Draws the rivers in view with their mirrored reflections and ripples. */
 export function drawRiver(): void
 {
     for (const { water, ripples } of watersNear.near(camera.x, camera.x + canvas.width))
@@ -131,7 +133,7 @@ export function drawRiver(): void
 // A shower repeats every 80 s of play: dry opening, build, full rain, clearing, dry.
 const weatherCycle = { period: 80, onset: 20, full: 30, clearing: 45, dry: 57 };
 
-// How hard it rains, from 0 (dry) to 1 (full shower).
+/** How hard it rains, from 0 (dry) to 1 (full shower). */
 export function weather(time = clock.weather): number
 {
     const t = time % weatherCycle.period;
@@ -160,7 +162,7 @@ interface RainDepth {
     alpha: number;
     drops: RainDrop[];
 }
-// Depth 0 falls behind the ruins, 1 in front of the forest floor, 2 in front of the traveler.
+/** Depth 0 falls behind the ruins, 1 in front of the forest floor, 2 in front of the traveler. */
 export type RainLayer = 0 | 1 | 2;
 const rainRandom = seededRandom(5170);
 const depthStyles: Omit<RainDepth, "drops">[] = [
@@ -178,11 +180,12 @@ const rainDepths: RainDepth[] = depthStyles.map(depth => ({
     })),
 }));
 
+/** Draws one depth of falling rain at the current shower strength. */
 export function drawRain(layer: RainLayer): void
 {
     const amount = weather();
     if (amount <= 0) {return;}
-    const depth = rainDepths[layer];
+    const depth = required(rainDepths[layer], "a rain depth");
     const span = canvas.width + 60;
     const fall = canvas.height + 40;
     ctx.save();
@@ -226,6 +229,7 @@ function hash(a: number, b: number): number
 const splashSlots = 70;
 const splashPeriod = 0.55;
 const splashLife = 0.22;
+/** Draws rain splashes on the rivers and ground in view at the current shower strength. */
 export function drawSplashes(): void
 {
     const amount = weather();

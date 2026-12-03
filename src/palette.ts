@@ -4,7 +4,7 @@ import type { Color } from "./types.ts";
 // Every colour the scene is drawn in, by role. A key is one complete look; the scene blends
 // between keys. Drawing code asks for a role, never for a literal colour.
 
-// The dry evening the crossing opens in.
+/** The dry evening the crossing opens in. */
 export const sunset = {
     // Sky and sun.
     skyTop: "#978899",
@@ -124,16 +124,16 @@ export const sunset = {
     tan: "#d09261",
 } as const satisfies Record<string, Color>;
 
-// A colour role: what a colour is for, such as the sky top, a conifer or the hood.
+/** A colour role: what a colour is for, such as the sky top, a conifer or the hood. */
 export type Role = keyof typeof sunset;
+/** A colour for every role. */
 export type Palette = Readonly<Record<Role, Color>>;
 
-// The full shower. Everything behind the traveler is cooled and darkened; the sky and clouds a
-// little more, under the rain's grey ceiling. Splashes, the near rain and motes, the foreground,
-// the finish mark and the traveler keep their dry colours, so the hood stays saturated and the
-// route stays readable. These began as the old sky veil and multiply overlay worked into each
-// colour at full strength.
+/** The full shower: everything behind the traveler cooled and darkened, the sky and clouds a little more. */
 export const rain: Palette = {
+    // The near rain and motes, splashes, the foreground, the finish mark and the traveler keep their
+    // dry colours, so the hood stays saturated and the route stays readable.
+
     // Sky and sun.
     skyTop: "#666075",
     skyHigh: "#7b6b79",
@@ -252,7 +252,9 @@ export const rain: Palette = {
     tan: "#d09261",
 };
 
+/** The palettes cached pictures are painted in, by key. */
 export const palettes = { sunset, rain } satisfies Record<string, Palette>;
+/** The name of a palette a cached picture is painted in. */
 export type PaletteKey = keyof typeof palettes;
 
 type Rgba = [red: number, green: number, blue: number, alpha: number];
@@ -288,7 +290,7 @@ function channels(palette: Palette): Record<Role, Rgba>
     return table;
 }
 
-// Interpolates every role from one key to another; t runs from 0 (from) to 1 (to).
+/** Interpolates every role from one key to another; t runs from 0 (from) to 1 (to). */
 export function mixPalettes(from: Palette, to: Palette, t: number): Palette
 {
     if (t <= 0) {return from;}
@@ -312,7 +314,7 @@ export function mixPalettes(from: Palette, to: Palette, t: number): Palette
 // The palette the current frame is drawn in: sunset, blended toward rain by the shower.
 const scene = { rain: 0, colors: sunset as Palette };
 
-// Called once per frame, before drawing, with how hard it rains (0 to 1).
+/** Called once per frame, before drawing, with how hard it rains (0 to 1). */
 export function setScenePalette(rainAmount: number): void
 {
     if (rainAmount === scene.rain) {return;}
@@ -320,17 +322,16 @@ export function setScenePalette(rainAmount: number): void
     scene.colors = mixPalettes(sunset, rain, rainAmount);
 }
 
-// A role in the current frame's colours, for what is drawn fresh every frame.
+/** A role in the current frame's colours, for what is drawn fresh every frame. */
 export function color(role: Role): Color
 {
     return scene.colors[role];
 }
 
-// Looks a role up while painting a cached picture in one key.
+/** Looks a role up while painting a cached picture in one key. */
 export type Paint = (role: Role) => Color;
 
-// A cached picture painted once per palette key. Keys whose roles it never uses differently
-// share one canvas, so the traveler and the foreground are painted only once.
+/** A cached picture painted once per palette key; keys that look the same on it share one canvas. */
 export interface KeyedImage {
     width: number;
     height: number;
@@ -339,8 +340,7 @@ export interface KeyedImage {
     blend?: { image: HTMLCanvasElement; rain: number };
 }
 
-// Painters must be pure functions of the key they are given, with their own seeded random,
-// so every key paints the same shapes and only the colours change.
+/** Paints a picture per palette key; the painter must be pure in its key so only the colours change. */
 export function paintKeyed(
     width: number,
     height: number,
@@ -363,11 +363,11 @@ export function paintKeyed(
     return { width, height, images: { sunset: dry, rain: wet } };
 }
 
-// Draws a keyed picture in the current frame's palette. Both keys share every opaque pixel's
-// shape, so laying rain over sunset at the shower's strength equals painting the mixed colours,
-// without repainting anything while the weather turns.
+/** Draws a keyed picture in the current frame's palette by laying rain over sunset at the shower's strength. */
 export function drawKeyed(g: CanvasRenderingContext2D, picture: KeyedImage, x: number, y: number): void
 {
+    // Both keys share every opaque pixel's shape, so laying rain over sunset at the shower's
+    // strength equals painting the mixed colours, without repainting while the weather turns.
     const { sunset: dry, rain: wet } = picture.images;
     if (scene.rain <= 0 || wet === dry)
     {
@@ -387,7 +387,7 @@ export function drawKeyed(g: CanvasRenderingContext2D, picture: KeyedImage, x: n
     }
 }
 
-// The keyed picture blended into one canvas, for drawing it translucent or many times a frame.
+/** The keyed picture blended into one canvas, for drawing it translucent or many times a frame. */
 export function blendedImage(picture: KeyedImage): HTMLCanvasElement
 {
     const { sunset: dry, rain: wet } = picture.images;
