@@ -1,21 +1,19 @@
-import { required } from "./assert.ts";
 import { seededRandom, type Random } from "./canvas.ts";
 import { level } from "./level.ts";
-import { jumpBank } from "./movement.ts";
 import { scenery } from "./scenery.ts";
 import type { Paint } from "./palette.ts";
-import type { Rect } from "./types.ts";
+import type { Deck } from "./types.ts";
 
 // Top and bottom of one column of a stone, counted from its left edge.
 type StoneBounds = (column: number) => [top: number, bottom: number];
 
-function timberBridge(g: CanvasRenderingContext2D, deck: Rect, random: Random, paint: Paint): void {
+function timberBridge(g: CanvasRenderingContext2D, deck: Deck, random: Random, paint: Paint): void {
     const { x, y, width, height } = deck;
     const bottom = y + height;
     g.fillStyle = paint("deckShadow");
     g.fillRect(x, y, width, height);
     for (let post = x + 24; post < x + width; post += 65 + Math.floor(random() * 22)) {
-        const end = level.river.y + 3;
+        const end = deck.postBase;
         g.fillStyle = paint("post");
         g.fillRect(post, bottom, 5, end - bottom);
         g.fillStyle = paint("postLit");
@@ -101,44 +99,36 @@ function wall(
 }
 
 function crossing(g: CanvasRenderingContext2D, _width: number, paint: Paint): void {
-    const random = seededRandom(32814);
-    timberBridge(
-        g,
-        required(
-            level.solids.find(s => s.kind === "deck"),
-            "the bridge deck"
-        ),
-        random,
-        paint
-    );
-    const landing = required(
-        level.solids.find(s => s.kind === "landing"),
-        "the stone landing"
-    );
-    wall(g, landing.x, landing.y, landing.width, landing.height, 8, random, paint);
-    for (const zone of level.climbZones) {
-        for (let y = landing.y + 2; y < zone.y + zone.height; y += 8) {
-            const reach = 4 + Math.floor(random() * 4);
-            stone(g, zone.x + zone.width - reach, reach + 4, () => [y, y + 4], random, paint);
+    for (const deck of level.decks) timberBridge(g, deck, seededRandom(deck.seed), paint);
+    for (const landing of level.landings) {
+        const random = seededRandom(landing.seed);
+        wall(g, landing.x, landing.y, landing.width, landing.height, 8, random, paint);
+        for (const zone of landing.holds) {
+            for (let y = landing.y + 2; y < zone.y + zone.height; y += 8) {
+                const reach = 4 + Math.floor(random() * 4);
+                stone(g, zone.x + zone.width - reach, reach + 4, () => [y, y + 4], random, paint);
+            }
         }
     }
-    const a = level.arch;
-    const radius = a.width / 2;
-    const rise = Math.round(a.height * 0.7);
-    const spring = a.y + rise;
-    const pier = 15;
-    for (const x of [a.x, a.x + a.width - pier]) {
-        wall(g, x, spring, pier, landing.y - spring, 7, random, paint);
-    }
-    archRing(g, a.x, spring, radius, rise, pier, 17, 0, 17, random, paint);
-    for (const angle of [0.35, 0.53, 2.26, 2.38, 2.87]) {
-        hangVine(
-            g,
-            Math.round(a.x + radius + Math.cos(angle) * radius),
-            Math.round(spring - Math.sin(angle) * rise),
-            random,
-            paint
-        );
+    for (const a of level.arches) {
+        const random = seededRandom(a.seed);
+        const radius = a.width / 2;
+        const rise = Math.round(a.height * 0.7);
+        const spring = a.y + rise;
+        const pier = 15;
+        for (const x of [a.x, a.x + a.width - pier]) {
+            wall(g, x, spring, pier, a.y + a.height - spring, 7, random, paint);
+        }
+        archRing(g, a.x, spring, radius, rise, pier, 17, 0, 17, random, paint);
+        for (const angle of [0.35, 0.53, 2.26, 2.38, 2.87]) {
+            hangVine(
+                g,
+                Math.round(a.x + radius + Math.cos(angle) * radius),
+                Math.round(spring - Math.sin(angle) * rise),
+                random,
+                paint
+            );
+        }
     }
 }
 
@@ -239,65 +229,67 @@ function brokenPier(
 }
 
 function ruins(g: CanvasRenderingContext2D, _width: number, paint: Paint): void {
-    const random = seededRandom(5521);
-    const middle = required(
-        level.solids.find(s => s.kind === "bank" && s.x === jumpBank.x),
-        "the middle bank"
-    );
-    const east = required(
-        level.solids.find(s => s.kind === "bank" && s.y === 170),
-        "the east bank"
-    );
-    const climb = level.climbZones[0];
-
-    // Each piece sits in a gap of the big trees: the arch under open sky on the middle bank,
-    // the pier and stump either side of the east trunk and below its lowest limbs.
-    const span = { x: middle.x + 108, width: 64, pier: 10 };
-    const spring = middle.y - 40;
-    const radius = span.width / 2;
-    const rise = 26;
-    wall(g, span.x, spring, span.pier, middle.y - spring, 7, random, paint);
-    archRing(g, span.x, spring, radius, rise, 8, 11, 3, 11, random, paint);
-    const stump = span.x + span.width - span.pier;
-    brokenPier(g, stump, middle.y, span.pier, 3, 7, random, paint);
-    for (const angle of [2.85, 2.0, 1.45]) {
-        hangVine(
-            g,
-            Math.round(span.x + radius + Math.cos(angle) * radius),
-            Math.round(spring - Math.sin(angle) * rise),
-            random,
-            paint
-        );
+    for (const ruin of level.ruins) {
+        const random = seededRandom(ruin.seed);
+        const { x, y: base } = ruin;
+        switch (ruin.kind) {
+            case "brokenArch": {
+                const span = { x, width: 64, pier: 10 };
+                const spring = base - 40;
+                const radius = span.width / 2;
+                const rise = 26;
+                wall(g, span.x, spring, span.pier, base - spring, 7, random, paint);
+                archRing(g, span.x, spring, radius, rise, 8, 11, 3, 11, random, paint);
+                const stump = span.x + span.width - span.pier;
+                brokenPier(g, stump, base, span.pier, 3, 7, random, paint);
+                for (const angle of [2.85, 2.0, 1.45]) {
+                    hangVine(
+                        g,
+                        Math.round(span.x + radius + Math.cos(angle) * radius),
+                        Math.round(spring - Math.sin(angle) * rise),
+                        random,
+                        paint
+                    );
+                }
+                stone(g, span.x - 11, 7, () => [base - 4, base], random, paint);
+                break;
+            }
+            case "pier": {
+                const pierX = x;
+                brokenPier(g, pierX, base, 16, 9, 7, random, paint);
+                hangVine(g, pierX + 3, base - 60, random, paint);
+                hangVine(g, pierX + 13, base - 40, random, paint);
+                stone(g, pierX + 18, 9, () => [base - 5, base], random, paint);
+                break;
+            }
+            case "wall": {
+                // A low run of wall steps down from a short stump, then gives way to open ground.
+                const run = x;
+                brokenPier(g, run, base, 11, 4, 7, random, paint);
+                wall(g, run + 11, base - 14, 12, 14, 7, random, paint);
+                stone(g, run + 23, 10, i => [base - 13 + Math.floor(i / 2), base - 7], random, paint);
+                wall(g, run + 23, base - 7, 14, 7, 7, random, paint);
+                break;
+            }
+            case "rubble": {
+                // Fallen courses lie low and short of the handholds so only the wall reads as a climb.
+                const rubble = x;
+                stone(g, rubble - 38, 14, () => [base - 10, base], random, paint);
+                stone(g, rubble - 24, 12, () => [base - 8, base], random, paint);
+                stone(g, rubble - 12, 12, i => [base - 11 + Math.floor(i / 2), base], random, paint);
+                stone(
+                    g,
+                    rubble - 33,
+                    14,
+                    i => [base - 18 + Math.floor(Math.abs(i - 5) / 3), base - 10],
+                    random,
+                    paint
+                );
+                stone(g, rubble - 19, 8, i => [base - 13 + Math.floor(i / 2), base - 8], random, paint);
+                break;
+            }
+        }
     }
-    stone(g, span.x - 11, 7, () => [middle.y - 4, middle.y], random, paint);
-
-    const pierX = east.x + 28;
-    brokenPier(g, pierX, east.y, 16, 9, 7, random, paint);
-    hangVine(g, pierX + 3, east.y - 60, random, paint);
-    hangVine(g, pierX + 13, east.y - 40, random, paint);
-    stone(g, pierX + 18, 9, () => [east.y - 5, east.y], random, paint);
-
-    // A low run of wall steps down from a short stump, then gives way to open ground.
-    const run = east.x + 106;
-    brokenPier(g, run, east.y, 11, 4, 7, random, paint);
-    wall(g, run + 11, east.y - 14, 12, 14, 7, random, paint);
-    stone(g, run + 23, 10, i => [east.y - 13 + Math.floor(i / 2), east.y - 7], random, paint);
-    wall(g, run + 23, east.y - 7, 14, 7, 7, random, paint);
-
-    // Fallen courses lie low and short of the handholds so only the wall reads as a climb.
-    const rubble = climb.x - 9;
-    stone(g, rubble - 38, 14, () => [east.y - 10, east.y], random, paint);
-    stone(g, rubble - 24, 12, () => [east.y - 8, east.y], random, paint);
-    stone(g, rubble - 12, 12, i => [east.y - 11 + Math.floor(i / 2), east.y], random, paint);
-    stone(
-        g,
-        rubble - 33,
-        14,
-        i => [east.y - 18 + Math.floor(Math.abs(i - 5) / 3), east.y - 10],
-        random,
-        paint
-    );
-    stone(g, rubble - 19, 8, i => [east.y - 13 + Math.floor(i / 2), east.y - 8], random, paint);
 }
 
 export const structures = scenery(1, crossing);

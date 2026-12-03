@@ -6,9 +6,11 @@ import type { Traveler } from "./types.ts";
 
 const halfWidth = 3;
 const height = 14;
+const firstCheckpoint = required(level.checkpoints.at(0), "the starting checkpoint");
+let checkpoint = firstCheckpoint;
 function spawnTraveler(): Traveler {
     return {
-        ...level.spawn,
+        ...checkpoint,
         vy: 0,
         facing: 1,
         grounded: true,
@@ -24,10 +26,6 @@ function spawnTraveler(): Traveler {
 export let traveler = spawnTraveler();
 let demonstrating = true;
 let landingTime = 0;
-export const jumpBank = required(
-    level.solids.find(s => s.x === level.river.x + level.river.width),
-    "the bank the jump starts from"
-);
 type Action = "left" | "right" | "climb" | "jump" | "dash";
 const bindings: Partial<Record<string, Action>> = {
     ArrowLeft: "left",
@@ -49,6 +47,7 @@ window.addEventListener("keydown", event => {
     if (demonstrating && !event.repeat && (action || event.key.length === 1 || event.key === "Enter")) {
         demonstrating = false;
         clearInput();
+        checkpoint = firstCheckpoint;
         traveler = spawnTraveler();
         startRun();
         camera.x = 0;
@@ -102,9 +101,10 @@ function moveVertical(dy: number): void {
 
 function guideTraveler(dt: number): void {
     clearInput();
-    if (traveler.x >= level.finish.x && traveler.grounded) {
+    if (traveler.x >= level.finish.x && traveler.y === level.finish.y && traveler.grounded) {
         landingTime += dt;
         if (landingTime >= 1.5) {
+            checkpoint = firstCheckpoint;
             traveler = spawnTraveler();
             startRun();
             landingTime = 0;
@@ -112,11 +112,18 @@ function guideTraveler(dt: number): void {
         return;
     }
     held.add("ArrowRight");
-    const edge = jumpBank.x + jumpBank.width;
-    if (traveler.grounded && traveler.x >= edge - 6 && traveler.x <= edge) {
+
+    if (
+        traveler.grounded &&
+        level.jumpEdges.some(
+            edge => traveler.y === edge.y && traveler.x >= edge.x - 6 && traveler.x <= edge.x
+        )
+    ) {
         pressed.add("jump");
     }
-    if (traveler.x >= level.climbZones[0].x && traveler.y > level.finish.y) {
+    if (
+        level.climbZones.some(z => traveler.x >= z.x && traveler.x <= z.x + z.width && traveler.y > z.ledge.y)
+    ) {
         held.add("ArrowUp");
     }
 }
@@ -157,9 +164,9 @@ export function update(dt: number): void {
     t.climbing = climbing;
     if (climbing) {
         t.vy = -72;
-        const ledge = level.solids.find(s => s.x === zone.x + zone.width && s.kind === "landing");
+        const ledge = zone.ledge;
         moveVertical(t.vy * dt);
-        if (ledge && t.y <= ledge.y) {
+        if (t.y <= ledge.y) {
             t.x = ledge.x + halfWidth;
             t.y = ledge.y;
             t.vy = 0;
@@ -176,6 +183,9 @@ export function update(dt: number): void {
     t.stride = t.walking ? t.stride + distance : 0;
     t.idleTime = t.grounded && !t.walking && !dashing ? t.idleTime + dt : 0;
     if (t.grounded && !dashing) t.dashReady = true;
+    for (const point of level.checkpoints) {
+        if (Math.abs(t.x - point.x) <= halfWidth && t.grounded && t.y === point.y) checkpoint = point;
+    }
     if (t.y - height > level.height) traveler = spawnTraveler();
     camera.x = Math.max(0, Math.min(level.width - canvas.width, traveler.x - canvas.width * 0.42));
 }

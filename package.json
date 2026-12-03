@@ -12,7 +12,7 @@
         "format:check": "prettier --check .",
         "baseline:update": "vite build && node tools/baseline/capture.mjs",
         "baseline:compare": "vite build && node tools/baseline/compare.mjs",
-        "check": "npm run typecheck && npm run lint && npm run format:check && npm run baseline:compare"
+        "check": "npm run typecheck && npm run lint && npm run format:check && npm run baseline:compare && node tools/check-route.mjs"
     },
     "devDependencies": {
         "@eslint/js": "10.0.1",

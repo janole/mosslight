@@ -317,8 +317,8 @@ function growTree(
 }
 
 function bankside(g: CanvasRenderingContext2D, _width: number, paint: Paint): void {
-    const random = seededRandom(6724);
-    for (const bank of level.solids.filter(s => s.kind === "bank")) {
+    for (const bank of level.banks) {
+        const random = seededRandom(bank.seed);
         g.save();
         g.translate(bank.x, bank.y);
         g.beginPath();
@@ -431,10 +431,7 @@ export const backdrop: Layer[] = [
     })
 ];
 export const bigTrees = scenery(1, (g, _width, paint) => {
-    growTree(g, -16, 180, 0.8, -1, 438, paint);
-    growTree(g, 451, 180, 1.05, 1, 811, paint);
-    growTree(g, 734, 170, 0.76, -1, 362, paint);
-    growTree(g, 1031, 170, 0.96, 1, 995, paint);
+    for (const tree of level.trees) growTree(g, tree.x, tree.y, tree.scale, tree.facing, tree.seed, paint);
 });
 
 export const forestFloor = scenery(1, bankside);

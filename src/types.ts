@@ -19,16 +19,52 @@ export interface Solid extends Rect {
     kind: SolidKind;
 }
 
-export interface Level {
+export interface SeededRect extends Rect {
+    seed: number;
+}
+export interface Deck extends SeededRect {
+    postBase: number;
+}
+export interface Landing extends SeededRect {
+    holds: Rect[];
+}
+export interface ClimbZone extends Rect {
+    ledge: Point;
+}
+export interface Tree extends Point {
+    scale: number;
+    facing: Facing;
+    seed: number;
+}
+export interface Ruin extends Point {
+    kind: "brokenArch" | "pier" | "wall" | "rubble";
+    seed: number;
+}
+
+export interface Features {
+    banks: SeededRect[];
+    decks: Deck[];
+    rivers: SeededRect[];
+    landings: Landing[];
+    arches: SeededRect[];
+    ruins: Ruin[];
+    trees: Tree[];
+    checkpoints: Point[];
+    jumpEdges: Point[];
+}
+
+export interface Segment extends Partial<Features> {
+    width: number;
+    entryY: number;
+    exitY: number;
+}
+
+export interface Level extends Features {
     width: number;
     height: number;
-    // Spawn and finish points sit at foot height.
-    spawn: Point;
     finish: Point;
-    river: Rect;
     solids: Solid[];
-    climbZones: Rect[];
-    arch: Rect;
+    climbZones: ClimbZone[];
 }
 
 // Facing is 1 for east and -1 for west.

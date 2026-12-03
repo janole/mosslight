@@ -24,70 +24,74 @@ export function drawMotes(near: boolean): void {
     }
 }
 
-const waterRandom = seededRandom(842);
-const ripples = Array.from({ length: 85 }, () => ({
-    x: waterRandom() * level.river.width,
-    y: Math.floor(waterRandom() * level.river.height),
-    length: 2 + waterRandom() * 15,
-    phase: waterRandom() * Math.PI * 2
-}));
+const waters = level.rivers.map(water => {
+    const waterRandom = seededRandom(water.seed);
+    const ripples = Array.from({ length: 85 }, () => ({
+        x: waterRandom() * water.width,
+        y: Math.floor(waterRandom() * water.height),
+        length: 2 + waterRandom() * 15,
+        phase: waterRandom() * Math.PI * 2
+    }));
 
-const riverMirror = offscreen(canvas.width, level.river.height);
-const mirrorContext = context2d(riverMirror);
-mirrorContext.imageSmoothingEnabled = false;
+    const riverMirror = offscreen(canvas.width, water.height);
+    const mirrorContext = context2d(riverMirror);
+    mirrorContext.imageSmoothingEnabled = false;
 
+    return { water, ripples, riverMirror, mirrorContext };
+});
 export function drawRiver(): void {
-    const water = level.river;
-    const left = water.x - Math.round(camera.x);
-    if (left + water.width <= 0 || left >= canvas.width) return;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(left, water.y, water.width, water.height);
-    ctx.clip();
-    ctx.fillStyle = color("water");
-    ctx.fillRect(left, water.y, water.width, water.height);
-    // Compress the skyline once, then displace pairs of reflected scanlines.
-    mirrorContext.drawImage(
-        canvas,
-        0,
-        water.y - 25 - 2 * water.height,
-        canvas.width,
-        2 * water.height,
-        0,
-        0,
-        canvas.width,
-        water.height
-    );
-    ctx.globalAlpha = 0.27;
-    for (let row = 0; row < water.height; row += 2) {
-        const shift = Math.round(Math.sin(row * 1.7 + clock.play) * 2);
-        ctx.drawImage(
-            riverMirror,
+    for (const { water, ripples, riverMirror, mirrorContext } of waters) {
+        const left = water.x - Math.round(camera.x);
+        if (left + water.width <= 0 || left >= canvas.width) continue;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(left, water.y, water.width, water.height);
+        ctx.clip();
+        ctx.fillStyle = color("water");
+        ctx.fillRect(left, water.y, water.width, water.height);
+        // Compress the skyline once, then displace pairs of reflected scanlines.
+        mirrorContext.drawImage(
+            canvas,
             0,
-            Math.max(0, water.height - row - 2),
+            water.y - 25 - 2 * water.height,
             canvas.width,
-            2,
-            shift,
-            water.y + row,
+            2 * water.height,
+            0,
+            0,
             canvas.width,
-            2
+            water.height
         );
+        ctx.globalAlpha = 0.27;
+        for (let row = 0; row < water.height; row += 2) {
+            const shift = Math.round(Math.sin(row * 1.7 + clock.play) * 2);
+            ctx.drawImage(
+                riverMirror,
+                0,
+                Math.max(0, water.height - row - 2),
+                canvas.width,
+                2,
+                shift,
+                water.y + row,
+                canvas.width,
+                2
+            );
+        }
+        ctx.globalAlpha = 1;
+        const sunX = 280 - Math.round(camera.x * sky.rate);
+        for (const ripple of ripples) {
+            const phase = ripple.phase + clock.play * 0.8;
+            const x = left + ripple.x + Math.sin(phase) * 3;
+            const lit = Math.abs(x - sunX) < 14 + ripple.y * 0.8;
+            ctx.fillStyle = lit ? color("rippleSun") : color("ripple");
+            ctx.fillRect(
+                Math.round(x),
+                water.y + ripple.y,
+                Math.round((lit ? 1.65 : 1) * ripple.length * (0.65 + 0.35 * Math.cos(phase))),
+                1
+            );
+        }
+        ctx.restore();
     }
-    ctx.globalAlpha = 1;
-    const sunX = 280 - Math.round(camera.x * sky.rate);
-    for (const ripple of ripples) {
-        const phase = ripple.phase + clock.play * 0.8;
-        const x = left + ripple.x + Math.sin(phase) * 3;
-        const lit = Math.abs(x - sunX) < 14 + ripple.y * 0.8;
-        ctx.fillStyle = lit ? color("rippleSun") : color("ripple");
-        ctx.fillRect(
-            Math.round(x),
-            water.y + ripple.y,
-            Math.round((lit ? 1.65 : 1) * ripple.length * (0.65 + 0.35 * Math.cos(phase))),
-            1
-        );
-    }
-    ctx.restore();
 }
 
 // A shower repeats every 80 s of play: dry opening, build, full rain, clearing, dry.
@@ -192,8 +196,8 @@ export function drawSplashes(): void {
         const x = Math.floor(camera.x + hash(i, cycle) * canvas.width);
         const sx = Math.round(x - camera.x);
         const progress = age / splashLife;
-        const water = level.river;
-        if (x >= water.x && x < water.x + water.width) {
+        const water = level.rivers.find(w => x >= w.x && x < w.x + w.width);
+        if (water) {
             const y = water.y + 1 + Math.floor(hash(cycle, i) ** 1.6 * (water.height - 2));
             const reach = 1 + Math.round(progress * 3);
             ctx.fillStyle = progress < 0.5 ? color("splash") : color("splashFade");

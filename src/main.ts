@@ -27,7 +27,7 @@ function draw(): void {
     drawRiver();
     drawMotes(false);
 
-    for (const bank of level.solids.filter(s => s.kind === "bank")) {
+    for (const bank of level.banks) {
         fillWorldRect(bank.x, bank.y, bank.width, bank.height, color("bankFace"));
     }
     drawLayer(structures);
