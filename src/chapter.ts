@@ -16,17 +16,23 @@ const card = document.getElementById("card");
 const cardTitle = card?.querySelector("strong");
 const cardLine = card?.querySelector("span");
 
-/** Shows the chapter card for a stage (an index into level.stages), or "complete" at the end, with the moths caught there. */
+/** Shows the chapter card for a stage (an index into level.stages), or "complete" at the end, with the moths caught there and in the whole chapter. */
 export function showCard(stage: number | "complete"): void
 {
     if (!card || !cardTitle || !cardLine) {return;}
-    const moths = tally(stage === "complete" ? undefined : stage);
-    const count = `Moths ${String(moths.caught)}/${String(moths.total)}`;
+    const chapter = tally();
+    const total = `${String(chapter.caught)}/${String(chapter.total)}`;
     cardTitle.textContent = chapterTitle;
-    cardLine.textContent =
-        stage === "complete"
-            ? `Chapter complete · ${count}`
-            : `Stage ${String(stage + 1)} of ${String(level.stages.length)} · ${required(level.stages[stage], "the stage").name} · ${count}`;
+    if (stage === "complete") {cardLine.textContent = `Chapter complete · Moths ${total}`;}
+    else
+    {
+        const moths = tally(stage);
+        const name = required(level.stages[stage], "the stage").name;
+        // A single-stage level has no chapter total beyond the stage's own.
+        const chapterPart = level.stages.length > 1 ? ` · chapter ${total}` : "";
+        cardLine.textContent =
+            `Stage ${String(stage + 1)} of ${String(level.stages.length)} · ${name} · Moths ${String(moths.caught)}/${String(moths.total)}${chapterPart}`;
+    }
     card.hidden = false;
     cardLeft = cardTime;
 }

@@ -8,7 +8,8 @@ import { gamePage } from "./baseline/browser.mjs";
 // with a deliberate miss at the first stage's second gap (the aqueduct's water, the grove's
 // pond or the fallen wood's rising brook), which must respawn at the checkpoint before it.
 // Weather time must run on across joins and respawns and restart with a fresh run. Keyboard play
-// also catches the first stage's first chest-height moth with the net (X); the catch must last
+// also catches the first stage's first chest-height moth with the net (X), and opens the journal
+// on its page (J), which pauses play; the catch must last
 // through the respawn and the joins and be gone with the next fresh run. Up is held
 // throughout, so ropes and handholds are climbed on the way past; Space leaps off each rope near
 // its top.
@@ -121,6 +122,18 @@ try {
                         window.advanceUntil(({ moths, traveler: t }) => moths > 0 || t.swingCool > 0)
                     );
                     assert.equal(await moths(), 1, "the forehand catches the moth ahead");
+                    // J opens the journal on the caught species' page and pauses play; J closes it.
+                    await page.keyboard.press("KeyJ");
+                    assert.equal(await page.locator("#journal").isVisible(), true);
+                    assert.equal(await page.locator("#journal .name").textContent(), "Dusk moth");
+                    const paused = await page.evaluate(() => window.mosslight.clock.play);
+                    await page.evaluate(() => {
+                        let frames = 0;
+                        window.advanceUntil(() => ++frames > 30);
+                    });
+                    assert.equal(await page.evaluate(() => window.mosslight.clock.play), paused, "the journal pauses play");
+                    await page.keyboard.press("KeyJ");
+                    assert.equal(await page.locator("#journal").isHidden(), true);
                 }
                 for (const rope of stageRopes.filter(z => z.x > before && z.x < edge.x)) await leapOff(rope);
                 const approach = () =>

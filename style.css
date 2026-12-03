@@ -33,7 +33,52 @@ main {
         sans-serif;
     pointer-events: none;
 }
-.card[hidden] {
+.journal {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(70%, 34em);
+    padding: 0.8em 1.2em;
+    box-sizing: border-box;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35em;
+    text-align: center;
+    color: #fff0d6;
+    background: rgb(30 28 33 / 92%);
+    font:
+        500 clamp(10px, 1.8vmin, 16px)/1.4 system-ui,
+        sans-serif;
+}
+.journal strong {
+    font-size: 1.25em;
+}
+.journal canvas {
+    width: 6.75em;
+    height: 4.5em;
+    margin: 0.4em;
+    background: #9c8794;
+    outline: 1px dashed rgb(255 240 214 / 35%);
+    outline-offset: 0.4em;
+}
+.journal canvas.blank {
+    background: none;
+}
+.journal .name {
+    font-size: 1.15em;
+    font-weight: 600;
+}
+.journal .page {
+    margin-top: 0.4em;
+    opacity: 0.7;
+}
+.journal span:empty {
+    display: none;
+}
+.card[hidden],
+.journal[hidden] {
     display: none;
 }
 .card span,

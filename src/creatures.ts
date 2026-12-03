@@ -340,3 +340,27 @@ export function drawCreatures(near: Point): void
         drawCreature(creature, i, at, sheltering || perched(i, clock.play));
     });
 }
+
+/** How many creatures of a kind this run has caught across the chapter, and how many live in it. */
+export function speciesTally(kind: CreatureKind): { caught: number; total: number }
+{
+    const ofKind = level.creatures.flatMap((c, i) => (c.kind === kind ? [i] : []));
+    return { caught: ofKind.filter(i => caught.has(i)).length, total: ofKind.length };
+}
+
+/** Paints a kind's portrait, wings level, at 1 px per pixel from the top left of a small canvas. */
+export function paintPortrait(target: CanvasRenderingContext2D, kind: CreatureKind): void
+{
+    const look = looks[kind];
+    target.clearRect(0, 0, target.canvas.width, target.canvas.height);
+    (look.frames[1] ?? []).forEach((row, r) =>
+    {
+        Array.from(row).forEach((c, j) =>
+        {
+            const role = look.roles[c];
+            if (!role) {return;}
+            target.fillStyle = color(role);
+            target.fillRect(j, r, 1, 1);
+        });
+    });
+}

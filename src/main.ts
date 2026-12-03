@@ -5,6 +5,7 @@ import { drawLayer, prepareTiles, setTileWidth, tileStats } from "./chunks.ts";
 import type { SceneClock } from "./clock.ts";
 import { clock, setClock } from "./clock.ts";
 import { creatureAt, drawCreatures, lastCatch, tally } from "./creatures.ts";
+import { journalOpen } from "./journal.ts";
 import { level } from "./level.ts";
 import { clearInput, currentStage, setDemonstrating, setTraveler, traveler, update } from "./movement.ts";
 import { color, setScenePalette } from "./palette.ts";
@@ -74,6 +75,8 @@ function frame(now: number): void
         accumulator += Math.min((now - previous) / 1000, 0.1);
     }
     previous = now;
+    // The open journal pauses play: the clock, the traveler and the demo all wait.
+    if (journalOpen()) {accumulator = 0;}
     while (accumulator >= step)
     {
         update(step);

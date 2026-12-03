@@ -10,9 +10,14 @@
     <main>
         <canvas aria-describedby="controls" width="480" height="270" aria-label="Mosslight game view">Mosslight requires Canvas 2D.</canvas>
         <div class="card" id="card" aria-live="polite" hidden><strong></strong><span></span></div>
+        <div class="journal" id="journal" aria-live="polite" hidden>
+            <strong></strong>
+            <canvas width="9" height="6" aria-hidden="true"></canvas>
+            <span class="name"></span><span></span><span></span><span></span><span class="page"></span>
+        </div>
         <div class="instructions">
             <strong id="prompt">Press any key to play</strong>
-            <span id="controls">← → / A D move · Space jump · ↑ / W climb · Shift dash · X net</span>
+            <span id="controls">← → / A D move · Space jump · ↑ / W climb · Shift dash · X net · J journal</span>
         </div>
     </main>
     <script type="module" src="src/main.ts"></script>
