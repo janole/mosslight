@@ -105,6 +105,7 @@ export default tseslint.config(
             "@stylistic/comma-dangle": ["error", "always-multiline"],
             "@stylistic/indent": ["error", 4],
             "@stylistic/eol-last": ["error", "always"],
+            "@stylistic/no-trailing-spaces": "error",
             "@stylistic/object-curly-spacing": ["error", "always"],
             "@stylistic/semi": ["error", "always"],
         },

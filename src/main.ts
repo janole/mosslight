@@ -14,7 +14,7 @@ import type { Level, Point, Traveler } from "./types.ts";
 
 const banks = spatialRects(level.banks);
 
-function draw(): void 
+function draw(): void
 {
     // The shower blends the whole palette toward rain; nothing is overlaid afterwards.
     setScenePalette(weather());
@@ -28,7 +28,7 @@ function draw(): void
     drawRiver();
     drawMotes(false);
 
-    for (const bank of banks.near(camera.x, camera.x + canvas.width)) 
+    for (const bank of banks.near(camera.x, camera.x + canvas.width))
     {
         fillWorldRect(bank.x, bank.y, bank.width, bank.height, color("bankFace"));
     }
@@ -54,14 +54,14 @@ let previous: number | null = null;
 let accumulator = 0;
 let frameId = 0;
 
-function frame(now: number): void 
+function frame(now: number): void
 {
-    if (previous !== null) 
+    if (previous !== null)
     {
         accumulator += Math.min((now - previous) / 1000, 0.1);
     }
     previous = now;
-    while (accumulator >= step) 
+    while (accumulator >= step)
     {
         update(step);
         accumulator -= step;
@@ -71,7 +71,7 @@ function frame(now: number): void
     frameId = requestAnimationFrame(frame);
 }
 
-function syncLoop(): void 
+function syncLoop(): void
 {
     clearInput();
     cancelAnimationFrame(frameId);
@@ -98,7 +98,7 @@ interface MosslightHandle {
     setTileWidth(width: number): void;
     tileStats(): ReturnType<typeof tileStats>;
 }
-declare global 
+declare global
 {
     interface Window {
         mosslight: MosslightHandle;
@@ -116,7 +116,7 @@ window.mosslight = {
     prepareTiles,
     setTileWidth,
     tileStats,
-    get traveler() 
+    get traveler()
     {
         return traveler;
     },

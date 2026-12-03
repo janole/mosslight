@@ -14,10 +14,10 @@ interface Mote extends Point {
 }
 const moteStretch = 1040;
 const moteStretches = new Map<number, Mote[]>();
-function motesIn(stretch: number): Mote[] 
+function motesIn(stretch: number): Mote[]
 {
     let motes = moteStretches.get(stretch);
-    if (!motes) 
+    if (!motes)
     {
         const airRandom = seededRandom(stretch === 0 ? 7632 : 7632 + stretch * 7919);
         motes = Array.from({ length: 42 }, (_, i) => ({
@@ -32,15 +32,15 @@ function motesIn(stretch: number): Mote[]
 }
 
 // Near motes drift in front of the traveler, far ones behind the river.
-export function drawMotes(near: boolean): void 
+export function drawMotes(near: boolean): void
 {
     const rate = near ? 0.94 : 0.57;
     // A mote sways up to 7 px and is 2 px wide at most.
     const from = Math.max(0, Math.floor((camera.x * rate - 9) / moteStretch));
     const to = Math.floor((camera.x * rate + canvas.width + 9) / moteStretch);
-    for (let stretch = from; stretch <= to && stretch * moteStretch < level.width; stretch++) 
+    for (let stretch = from; stretch <= to && stretch * moteStretch < level.width; stretch++)
     {
-        for (const mote of motesIn(stretch)) 
+        for (const mote of motesIn(stretch))
         {
             if (mote.near !== near || mote.phase / (Math.PI * 2) < weather() * 0.85) {continue;}
             const phase = mote.phase + clock.play * (near ? 0.6 : 0.35);
@@ -52,7 +52,7 @@ export function drawMotes(near: boolean): void
     }
 }
 
-const waters = level.rivers.map(water => 
+const waters = level.rivers.map(water =>
 {
     const waterRandom = seededRandom(water.seed);
     const ripples = Array.from({ length: 85 }, () => ({
@@ -69,9 +69,9 @@ const riverMirror = offscreen(canvas.width, Math.max(1, ...level.rivers.map(w =>
 const mirrorContext = context2d(riverMirror);
 mirrorContext.imageSmoothingEnabled = false;
 
-export function drawRiver(): void 
+export function drawRiver(): void
 {
-    for (const { water, ripples } of watersNear.near(camera.x, camera.x + canvas.width)) 
+    for (const { water, ripples } of watersNear.near(camera.x, camera.x + canvas.width))
     {
         const left = water.x - Math.round(camera.x);
         if (left + water.width <= 0 || left >= canvas.width) {continue;}
@@ -94,7 +94,7 @@ export function drawRiver(): void
             water.height,
         );
         ctx.globalAlpha = 0.27;
-        for (let row = 0; row < water.height; row += 2) 
+        for (let row = 0; row < water.height; row += 2)
         {
             const shift = Math.round(Math.sin(row * 1.7 + clock.play) * 2);
             ctx.drawImage(
@@ -111,7 +111,7 @@ export function drawRiver(): void
         }
         ctx.globalAlpha = 1;
         const sunX = 280 - Math.round(camera.x * sky.rate);
-        for (const ripple of ripples) 
+        for (const ripple of ripples)
         {
             const phase = ripple.phase + clock.play * 0.8;
             const x = left + ripple.x + Math.sin(phase) * 3;
@@ -132,7 +132,7 @@ export function drawRiver(): void
 const weatherCycle = { period: 80, onset: 20, full: 30, clearing: 45, dry: 57 };
 
 // How hard it rains, from 0 (dry) to 1 (full shower).
-export function weather(time = clock.weather): number 
+export function weather(time = clock.weather): number
 {
     const t = time % weatherCycle.period;
     const ease = (x: number): number => x * x * (3 - 2 * x);
@@ -178,7 +178,7 @@ const rainDepths: RainDepth[] = depthStyles.map(depth => ({
     })),
 }));
 
-export function drawRain(layer: RainLayer): void 
+export function drawRain(layer: RainLayer): void
 {
     const amount = weather();
     if (amount <= 0) {return;}
@@ -188,14 +188,14 @@ export function drawRain(layer: RainLayer): void
     ctx.save();
     ctx.globalAlpha = depth.alpha;
     ctx.fillStyle = color(depth.color);
-    for (const drop of depth.drops) 
+    for (const drop of depth.drops)
     {
         if (drop.threshold > amount) {continue;}
         const travel = clock.play * depth.speed * drop.speed;
         const y = ((drop.y + travel) % fall) - 20;
         // Wind slants every streak one pixel west for each four it falls.
         const x = ((((drop.x - camera.x * depth.rate - travel / 4) % span) + span) % span) - 30;
-        for (let k = 0; k < depth.length; k += 4) 
+        for (let k = 0; k < depth.length; k += 4)
         {
             ctx.fillRect(Math.round(x + k / 4), Math.round(y - k), 1, Math.min(4, depth.length - k));
         }
@@ -205,17 +205,17 @@ export function drawRain(layer: RainLayer): void
 
 const groundTops = spatialRects(level.solids.filter(s => s.kind === "bank" || s.kind === "landing"));
 const rivers = spatialRects(level.rivers);
-function groundAt(x: number, tops: readonly Rect[]): number | null 
+function groundAt(x: number, tops: readonly Rect[]): number | null
 {
     let top: number | null = null;
-    for (const s of tops) 
+    for (const s of tops)
     {
         if (x >= s.x && x < s.x + s.width && (top === null || s.y < top)) {top = s.y;}
     }
     return top;
 }
 
-function hash(a: number, b: number): number 
+function hash(a: number, b: number): number
 {
     let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) >>> 0;
     h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
@@ -226,14 +226,14 @@ function hash(a: number, b: number): number
 const splashSlots = 70;
 const splashPeriod = 0.55;
 const splashLife = 0.22;
-export function drawSplashes(): void 
+export function drawSplashes(): void
 {
     const amount = weather();
     if (amount <= 0) {return;}
     // Splashes land in view, so only the rivers and ground there are looked at.
     const nearRivers = rivers.near(camera.x, camera.x + canvas.width);
     const nearTops = groundTops.near(camera.x, camera.x + canvas.width);
-    for (let i = 0; i < splashSlots; i++) 
+    for (let i = 0; i < splashSlots; i++)
     {
         if (i / splashSlots >= amount) {continue;}
         const splashClock = clock.play / splashPeriod + hash(i, 0);
@@ -244,7 +244,7 @@ export function drawSplashes(): void
         const sx = Math.round(x - camera.x);
         const progress = age / splashLife;
         const water = nearRivers.find(w => x >= w.x && x < w.x + w.width);
-        if (water) 
+        if (water)
         {
             const y = water.y + 1 + Math.floor(hash(cycle, i) ** 1.6 * (water.height - 2));
             const reach = 1 + Math.round(progress * 3);

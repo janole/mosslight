@@ -32,19 +32,19 @@ function pose(
     reaching = false,
     lean = 0,
     arm: Arm = hanging,
-): Pose 
+): Pose
 {
     const origin = 26;
     const height = -headY + Number(reaching);
     // Every palette key paints the same pixels in its own cloth colours.
-    function drawPose(brush: CanvasRenderingContext2D, paint: Paint): void 
+    function drawPose(brush: CanvasRenderingContext2D, paint: Paint): void
     {
         brush.translate(origin, height);
-        function rows(x: number, y: number, pattern: Pattern): void 
+        function rows(x: number, y: number, pattern: Pattern): void
         {
-            pattern.forEach((row, i) => 
+            pattern.forEach((row, i) =>
             {
-                Array.from(row).forEach((pixel, j) => 
+                Array.from(row).forEach((pixel, j) =>
                 {
                     if (pixel === ".") {return;}
                     brush.fillStyle = paint(cloth[pixel as ClothRole]);
@@ -52,7 +52,7 @@ function pose(
                 });
             });
         }
-        function wedge(a: Vertex, b: Vertex, c: Vertex, color: ClothRole): void 
+        function wedge(a: Vertex, b: Vertex, c: Vertex, color: ClothRole): void
         {
             brush.fillStyle = paint(cloth[color]);
             const edges: [Vertex, Vertex][] = [
@@ -60,10 +60,10 @@ function pose(
                 [b, c],
                 [c, a],
             ];
-            for (let y = Math.min(a[1], b[1], c[1]); y < Math.max(a[1], b[1], c[1]); y++) 
+            for (let y = Math.min(a[1], b[1], c[1]); y < Math.max(a[1], b[1], c[1]); y++)
             {
                 const cuts: number[] = [];
-                for (const [p, q] of edges) 
+                for (const [p, q] of edges)
                 {
                     if (y < Math.min(p[1], q[1]) || y >= Math.max(p[1], q[1])) {continue;}
                     cuts.push(p[0] + ((q[0] - p[0]) * (y + 0.5 - p[1])) / (q[1] - p[1]));
@@ -94,11 +94,11 @@ function pose(
             ".rhhrms",
             "..msssd",
         ]);
-        if (reaching) 
+        if (reaching)
         {
             rows(1, headY - 1, ["..ff", "..fb", "..dk", ".sk", ".sk", "ss"]);
         }
-        else 
+        else
         {
             rows(Math.ceil(lean / 2) + arm[0], headY + 12, arm[1]);
         }
@@ -110,7 +110,7 @@ const hanging: Arm = [0, [".ms", ".sd", "..tf", "..bb"]];
 // A running arm at swing s, from -1 (back) to 1 (forward): the sleeve hangs
 // from a fixed shoulder, the elbow trails and the hand reaches furthest,
 // rising a pixel at the front of the swing.
-function swungArm(s: number): Arm 
+function swungArm(s: number): Arm
 {
     const pixels: [x: number, y: number, color: ClothRole][] = [
         [1, 0, "m"],
@@ -160,7 +160,7 @@ const gathered: Pattern = [
 ];
 const tucked: Pattern = ["...dddbbbb", "...dbb..tb", "..dk...bb", ".kk...bd", "......kkk"];
 const idlePeriod = 2.4;
-const idlePoses = Array.from({ length: 48 }, (_, frame) => 
+const idlePoses = Array.from({ length: 48 }, (_, frame) =>
 {
     const phase = (frame * 2 * Math.PI) / 48;
     const shoulder = Math.sin(phase);
@@ -188,14 +188,14 @@ const armFrames = 12;
 const runPoses = new Map<string, Pose>();
 // The arm swings on a smooth curve over the 28 px leg cycle, forward at the
 // first stride pose and back at the third.
-function runPose(stride: number): Pose 
+function runPose(stride: number): Pose
 {
     const leg = Math.floor(stride / 7) % runLegs.length;
     const ripple = Math.floor((stride / rippleLength) * rippleFrames) % rippleFrames;
     const arm = Math.floor((stride / 28) * armFrames) % armFrames;
     const key = leg + "," + ripple + "," + arm;
     let cached = runPoses.get(key);
-    if (!cached) 
+    if (!cached)
     {
         const [headY, legs] = runLegs[leg];
         const phase = (ripple * 2 * Math.PI) / rippleFrames;
@@ -264,11 +264,11 @@ const climbPoses = [
     ),
 ];
 
-export function travelerPose(t: Traveler): Pose 
+export function travelerPose(t: Traveler): Pose
 {
     if (t.climbing) {return climbPoses[Math.floor(t.y / 5) % 2];}
     if (t.dashTime > 0) {return dashPose;}
-    if (!t.grounded) 
+    if (!t.grounded)
     {
         if (t.vy < -55) {return pushOff;}
         if (t.vy > 55) {return falling;}

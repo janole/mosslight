@@ -258,9 +258,9 @@ export type PaletteKey = keyof typeof palettes;
 type Rgba = [red: number, green: number, blue: number, alpha: number];
 
 // Reads the two forms the keys use: "#rrggbb" and "rgba(r,g,b,a)".
-function parse(color: Color): Rgba 
+function parse(color: Color): Rgba
 {
-    if (color.startsWith("#")) 
+    if (color.startsWith("#"))
     {
         return [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)).concat(1) as Rgba;
     }
@@ -269,17 +269,17 @@ function parse(color: Color): Rgba
     return channels as Rgba;
 }
 
-function format([red, green, blue, alpha]: Rgba): Color 
+function format([red, green, blue, alpha]: Rgba): Color
 {
     if (alpha === 1) {return "#" + [red, green, blue].map(v => v.toString(16).padStart(2, "0")).join("");}
     return `rgba(${[red, green, blue, Math.round(alpha * 1000) / 1000].join(",")})`;
 }
 
 const parsed = new Map<Palette, Record<Role, Rgba>>();
-function channels(palette: Palette): Record<Role, Rgba> 
+function channels(palette: Palette): Record<Role, Rgba>
 {
     let table = parsed.get(palette);
-    if (!table) 
+    if (!table)
     {
         table = {} as Record<Role, Rgba>;
         for (const role of Object.keys(palette) as Role[]) {table[role] = parse(palette[role]);}
@@ -289,14 +289,14 @@ function channels(palette: Palette): Record<Role, Rgba>
 }
 
 // Interpolates every role from one key to another; t runs from 0 (from) to 1 (to).
-export function mixPalettes(from: Palette, to: Palette, t: number): Palette 
+export function mixPalettes(from: Palette, to: Palette, t: number): Palette
 {
     if (t <= 0) {return from;}
     if (t >= 1) {return to;}
     const a = channels(from);
     const b = channels(to);
     const mixed = {} as Record<Role, Color>;
-    for (const role of Object.keys(from) as Role[]) 
+    for (const role of Object.keys(from) as Role[])
     {
         const [p, q] = [a[role], b[role]];
         mixed[role] = format([
@@ -313,7 +313,7 @@ export function mixPalettes(from: Palette, to: Palette, t: number): Palette
 const scene = { rain: 0, colors: sunset as Palette };
 
 // Called once per frame, before drawing, with how hard it rains (0 to 1).
-export function setScenePalette(rainAmount: number): void 
+export function setScenePalette(rainAmount: number): void
 {
     if (rainAmount === scene.rain) {return;}
     scene.rain = rainAmount;
@@ -321,7 +321,7 @@ export function setScenePalette(rainAmount: number): void
 }
 
 // A role in the current frame's colours, for what is drawn fresh every frame.
-export function color(role: Role): Color 
+export function color(role: Role): Color
 {
     return scene.colors[role];
 }
@@ -345,17 +345,17 @@ export function paintKeyed(
     width: number,
     height: number,
     paint: (g: CanvasRenderingContext2D, paint: Paint) => void,
-): KeyedImage 
+): KeyedImage
 {
     const used = new Set<Role>();
     const dry = offscreen(width, height);
-    paint(context2d(dry), role => 
+    paint(context2d(dry), role =>
     {
         used.add(role);
         return sunset[role];
     });
     let wet = dry;
-    if ([...used].some(role => rain[role] !== sunset[role])) 
+    if ([...used].some(role => rain[role] !== sunset[role]))
     {
         wet = offscreen(width, height);
         paint(context2d(wet), role => rain[role]);
@@ -366,18 +366,18 @@ export function paintKeyed(
 // Draws a keyed picture in the current frame's palette. Both keys share every opaque pixel's
 // shape, so laying rain over sunset at the shower's strength equals painting the mixed colours,
 // without repainting anything while the weather turns.
-export function drawKeyed(g: CanvasRenderingContext2D, picture: KeyedImage, x: number, y: number): void 
+export function drawKeyed(g: CanvasRenderingContext2D, picture: KeyedImage, x: number, y: number): void
 {
     const { sunset: dry, rain: wet } = picture.images;
-    if (scene.rain <= 0 || wet === dry) 
+    if (scene.rain <= 0 || wet === dry)
     {
         g.drawImage(dry, x, y);
     }
-    else if (scene.rain >= 1) 
+    else if (scene.rain >= 1)
     {
         g.drawImage(wet, x, y);
     }
-    else 
+    else
     {
         g.drawImage(dry, x, y);
         const alpha = g.globalAlpha;
@@ -388,14 +388,14 @@ export function drawKeyed(g: CanvasRenderingContext2D, picture: KeyedImage, x: n
 }
 
 // The keyed picture blended into one canvas, for drawing it translucent or many times a frame.
-export function blendedImage(picture: KeyedImage): HTMLCanvasElement 
+export function blendedImage(picture: KeyedImage): HTMLCanvasElement
 {
     const { sunset: dry, rain: wet } = picture.images;
     if (scene.rain <= 0 || wet === dry) {return dry;}
     if (scene.rain >= 1) {return wet;}
     picture.blend ??= { image: offscreen(picture.width, picture.height), rain: -1 };
     const { blend } = picture;
-    if (blend.rain !== scene.rain) 
+    if (blend.rain !== scene.rain)
     {
         const g = context2d(blend.image);
         g.clearRect(0, 0, picture.width, picture.height);

@@ -15,7 +15,7 @@ const halfWidth = 3;
 const height = 14;
 const firstCheckpoint = required(level.checkpoints.at(0), "the starting checkpoint");
 let checkpoint = firstCheckpoint;
-function spawnTraveler(): Traveler 
+function spawnTraveler(): Traveler
 {
     return {
         ...checkpoint,
@@ -49,11 +49,11 @@ const bindings: Partial<Record<string, Action>> = {
 // Held keys are event codes; presses are actions, consumed by the next update.
 const held = new Set<string>();
 const pressed = new Set<Action>();
-window.addEventListener("keydown", event => 
+window.addEventListener("keydown", event =>
 {
     const action = bindings[event.code];
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) {return;}
-    if (demonstrating && !event.repeat && (action || event.key.length === 1 || event.key === "Enter")) 
+    if (demonstrating && !event.repeat && (action || event.key.length === 1 || event.key === "Enter"))
     {
         demonstrating = false;
         clearInput();
@@ -71,19 +71,19 @@ window.addEventListener("keydown", event =>
     pressed.add(action);
 });
 window.addEventListener("keyup", event => held.delete(event.code));
-export function clearInput(): void 
+export function clearInput(): void
 {
     held.clear();
     pressed.clear();
 }
 window.addEventListener("blur", clearInput);
 
-function moveAcross(dx: number): void 
+function moveAcross(dx: number): void
 {
     const t = traveler;
     let x = Math.max(halfWidth, Math.min(level.width - halfWidth, t.x + dx));
     const swept = solids.near(Math.min(t.x, x) - halfWidth - 1, Math.max(t.x, x) + halfWidth + 1);
-    for (const s of swept) 
+    for (const s of swept)
     {
         if (t.y <= s.y || t.y - height >= s.y + s.height) {continue;}
         if (dx > 0 && t.x + halfWidth <= s.x) {x = Math.min(x, s.x - halfWidth);}
@@ -93,22 +93,22 @@ function moveAcross(dx: number): void
     t.x = x;
 }
 
-function moveVertical(dy: number): void 
+function moveVertical(dy: number): void
 {
     const t = traveler;
     let y = t.y + dy;
     t.grounded = false;
-    for (const s of solids.near(t.x - halfWidth, t.x + halfWidth)) 
+    for (const s of solids.near(t.x - halfWidth, t.x + halfWidth))
     {
         if (t.x + halfWidth <= s.x || t.x - halfWidth >= s.x + s.width) {continue;}
-        if (dy >= 0 && t.y <= s.y && y >= s.y) 
+        if (dy >= 0 && t.y <= s.y && y >= s.y)
         {
             y = s.y;
             t.vy = 0;
             t.grounded = true;
         }
         const bottom = s.y + s.height;
-        if (dy < 0 && t.y - height >= bottom && y - height <= bottom) 
+        if (dy < 0 && t.y - height >= bottom && y - height <= bottom)
         {
             y = bottom + height;
             t.vy = 0;
@@ -117,13 +117,13 @@ function moveVertical(dy: number): void
     t.y = y;
 }
 
-function guideTraveler(dt: number): void 
+function guideTraveler(dt: number): void
 {
     clearInput();
-    if (traveler.x >= level.finish.x && traveler.y === level.finish.y && traveler.grounded) 
+    if (traveler.x >= level.finish.x && traveler.y === level.finish.y && traveler.grounded)
     {
         landingTime += dt;
-        if (landingTime >= 1.5) 
+        if (landingTime >= 1.5)
         {
             checkpoint = firstCheckpoint;
             traveler = spawnTraveler();
@@ -139,7 +139,7 @@ function guideTraveler(dt: number): void
         jumpEdges
             .near(traveler.x, traveler.x + 6)
             .some(edge => traveler.y === edge.y && traveler.x >= edge.x - 6 && traveler.x <= edge.x)
-    ) 
+    )
     {
         pressed.add("jump");
     }
@@ -147,24 +147,24 @@ function guideTraveler(dt: number): void
         climbZones
             .near(traveler.x, traveler.x)
             .some(z => traveler.x >= z.x && traveler.x <= z.x + z.width && traveler.y > z.ledge.y)
-    ) 
+    )
     {
         held.add("ArrowUp");
     }
 }
 
 // The baseline harness poses the scene directly instead of playing up to it.
-export function setTraveler(next: Traveler): void 
+export function setTraveler(next: Traveler): void
 {
     traveler = next;
 }
 
-export function setDemonstrating(on: boolean): void 
+export function setDemonstrating(on: boolean): void
 {
     demonstrating = on;
 }
 
-export function update(dt: number): void 
+export function update(dt: number): void
 {
     advanceClock(dt);
     if (demonstrating) {guideTraveler(dt);}
@@ -175,7 +175,7 @@ export function update(dt: number): void
     const direction = Number(right) - Number(left);
     if (direction && t.dashTime <= 0) {t.facing = direction > 0 ? 1 : -1;}
     if (pressed.has("jump") && t.grounded) {t.vy = -205;}
-    if (pressed.has("dash") && t.dashReady) 
+    if (pressed.has("dash") && t.dashReady)
     {
         t.dashTime = 0.14;
         t.dashReady = false;
@@ -194,12 +194,12 @@ export function update(dt: number): void
         );
     const climbing = zone !== undefined && (held.has("KeyW") || held.has("ArrowUp"));
     t.climbing = climbing;
-    if (climbing) 
+    if (climbing)
     {
         t.vy = -72;
         const ledge = zone.ledge;
         moveVertical(t.vy * dt);
-        if (t.y <= ledge.y) 
+        if (t.y <= ledge.y)
         {
             t.x = ledge.x + halfWidth;
             t.y = ledge.y;
@@ -208,7 +208,7 @@ export function update(dt: number): void
             t.grounded = true;
         }
     }
-    else 
+    else
     {
         t.vy += 800 * dt;
         moveVertical(t.vy * dt);
@@ -219,7 +219,7 @@ export function update(dt: number): void
     t.stride = t.walking ? t.stride + distance : 0;
     t.idleTime = t.grounded && !t.walking && !dashing ? t.idleTime + dt : 0;
     if (t.grounded && !dashing) {t.dashReady = true;}
-    for (const point of checkpoints.near(t.x - halfWidth, t.x + halfWidth)) 
+    for (const point of checkpoints.near(t.x - halfWidth, t.x + halfWidth))
     {
         if (Math.abs(t.x - point.x) <= halfWidth && t.grounded && t.y === point.y) {checkpoint = point;}
     }

@@ -55,7 +55,7 @@ const sanctuary: Segment = {
 };
 
 // The finish is local to the last segment. Align each entry with the preceding exit.
-export function assemble(segments: Segment[], finish: Point): Level 
+export function assemble(segments: Segment[], finish: Point): Level
 {
     const stage: Level = {
         width: 0,
@@ -74,16 +74,16 @@ export function assemble(segments: Segment[], finish: Point): Level
         solids: [],
     };
     let ground = segments[0]?.entryY ?? 0;
-    for (const segment of segments) 
+    for (const segment of segments)
     {
         const dx = stage.width,
             dy = ground - segment.entryY;
-        function place<T extends Point>(p: T): T 
+        function place<T extends Point>(p: T): T
         {
             return { ...p, x: p.x + dx, y: p.y + dy };
         }
         // Banks and rivers stand on the floor of the stage, so a raised segment keeps them reaching it.
-        function grounded<T extends Rect>(r: T): T 
+        function grounded<T extends Rect>(r: T): T
         {
             const placed = place(r);
             return { ...placed, height: Math.max(r.height, stage.height - placed.y) };
@@ -92,7 +92,7 @@ export function assemble(segments: Segment[], finish: Point): Level
         stage.rivers.push(...(segment.rivers ?? []).map(grounded));
         stage.arches.push(...(segment.arches ?? []).map(place));
         stage.decks.push(...(segment.decks ?? []).map(d => ({ ...place(d), postBase: d.postBase + dy })));
-        for (const local of segment.landings ?? []) 
+        for (const local of segment.landings ?? [])
         {
             const landing = { ...place(local), holds: local.holds.map(place) };
             stage.landings.push(landing);
@@ -112,7 +112,7 @@ export function assemble(segments: Segment[], finish: Point): Level
         ["bank", stage.banks],
         ["deck", stage.decks],
         ["landing", stage.landings],
-    ] as const) 
+    ] as const)
     {
         stage.solids.push(...pieces.map(p => ({ ...p, kind })));
     }
