@@ -6,42 +6,45 @@ import { clearInput, setDemonstrating, setTraveler, traveler, update } from "./m
 import { backdrop, bigTrees, drawClouds, forestFloor, foreground, sky } from "./scenery.ts";
 import { ruinLayer, structures } from "./stonework.ts";
 import { travelerPose } from "./traveler.ts";
-import { drawMotes, drawRain, drawRiver, drawSkyVeil, drawSplashes, drawWetScene } from "./atmosphere.ts";
-import type { Level, Point, Traveler } from "./types.ts";
+import { drawMotes, drawRain, drawRiver, drawSplashes, weather } from "./atmosphere.ts";
+import { color, drawKeyed, setScenePalette } from "./palette.ts";
+import type { Layer, Level, Point, Traveler } from "./types.ts";
+
+function drawLayer({ image, rate }: Layer): void {
+    drawKeyed(ctx, image, -Math.round(camera.x * rate), 0);
+}
 
 function draw(): void {
-    ctx.drawImage(sky.image, -Math.round(camera.x * sky.rate), 0);
+    // The shower blends the whole palette toward rain; nothing is overlaid afterwards.
+    setScenePalette(weather());
+    drawLayer(sky);
     drawClouds();
-    drawSkyVeil();
-    for (const { image, rate } of backdrop) {
-        ctx.drawImage(image, -Math.round(camera.x * rate), 0);
-    }
+    backdrop.forEach(drawLayer);
     drawRain(0);
-    ctx.drawImage(ruinLayer.image, -Math.round(camera.x), 0);
-    ctx.drawImage(bigTrees.image, -Math.round(camera.x), 0);
+    drawLayer(ruinLayer);
+    drawLayer(bigTrees);
 
     drawRiver();
     drawMotes(false);
 
     for (const bank of level.solids.filter(s => s.kind === "bank")) {
-        fillWorldRect(bank.x, bank.y, bank.width, bank.height, "#54444b");
+        fillWorldRect(bank.x, bank.y, bank.width, bank.height, color("bankFace"));
     }
-    ctx.drawImage(structures.image, -Math.round(camera.x), 0);
-    ctx.drawImage(forestFloor.image, -Math.round(camera.x), 0);
-    drawWetScene();
+    drawLayer(structures);
+    drawLayer(forestFloor);
     drawSplashes();
     drawRain(1);
 
     drawMotes(true);
-    fillWorldRect(level.finish.x - 3, level.finish.y - 2, 6, 2, "#efc994");
+    fillWorldRect(level.finish.x - 3, level.finish.y - 2, 6, 2, color("finish"));
     const { image, origin } = travelerPose(traveler);
     ctx.save();
     ctx.translate(Math.round(traveler.x - camera.x), Math.round(traveler.y));
     ctx.scale(traveler.facing, 1);
-    ctx.drawImage(image, -origin, -image.height);
+    drawKeyed(ctx, image, -origin, -image.height);
     ctx.restore();
     drawRain(2);
-    ctx.drawImage(foreground.image, -Math.round(camera.x * foreground.rate), 0);
+    drawLayer(foreground);
 }
 
 const step = 1 / 60;

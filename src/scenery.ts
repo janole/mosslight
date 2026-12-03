@@ -1,27 +1,32 @@
-import { camera, canvas, context2d, ctx, offscreen, seededRandom } from "./canvas.ts";
+import { camera, canvas, ctx, seededRandom } from "./canvas.ts";
 import { clock } from "./clock.ts";
 import { level } from "./level.ts";
 import { weather } from "./atmosphere.ts";
+import { blendedImage, paintKeyed, type Paint } from "./palette.ts";
 import type { Color, Facing, Layer, Painter } from "./types.ts";
 
-// Paints a layer once, wide enough to cover the whole level at its scroll rate.
-export function scenery(rate: number, paint: Painter): Layer {
-    const image = offscreen(canvas.width + Math.ceil((level.width - canvas.width) * rate), canvas.height);
-    paint(context2d(image), image.width);
-    return { image, rate };
+// Paints a layer once per palette key, wide enough to cover the whole level at its scroll rate.
+export function scenery(rate: number, painter: Painter): Layer {
+    const width = canvas.width + Math.ceil((level.width - canvas.width) * rate);
+    return {
+        image: paintKeyed(width, canvas.height, (g, paint) => {
+            painter(g, width, paint);
+        }),
+        rate
+    };
 }
 
-function sunset(g: CanvasRenderingContext2D, width: number): void {
+function sunset(g: CanvasRenderingContext2D, width: number, paint: Paint): void {
     const gradient = g.createLinearGradient(0, 0, 0, 160);
-    gradient.addColorStop(0, "#978899");
-    gradient.addColorStop(0.35, "#c29da0");
-    gradient.addColorStop(0.7, "#ecb48f");
-    gradient.addColorStop(1, "#f5d399");
+    gradient.addColorStop(0, paint("skyTop"));
+    gradient.addColorStop(0.35, paint("skyHigh"));
+    gradient.addColorStop(0.7, paint("skyLow"));
+    gradient.addColorStop(1, paint("horizon"));
     g.fillStyle = gradient;
     g.fillRect(0, 0, width, canvas.height);
     const glow = g.createRadialGradient(280, 55, 14, 280, 55, 40);
-    glow.addColorStop(0, "rgba(255,230,169,0.52)");
-    glow.addColorStop(1, "rgba(255,230,169,0)");
+    glow.addColorStop(0, paint("sunGlow"));
+    glow.addColorStop(1, paint("sunGlowEdge"));
     g.fillStyle = glow;
     g.fillRect(240, 15, 80, 80);
     const bayer = [
@@ -35,15 +40,14 @@ function sunset(g: CanvasRenderingContext2D, width: number): void {
             const radius = Math.hypot(x, y);
             const threshold = (bayer[(55 + y) % 4][(280 + x) % 4] + 0.5) / 16;
             if (radius > 23 - threshold * 7) continue;
-            g.fillStyle = radius <= 16 ? "#fff0b7" : "rgba(255,230,174,0.42)";
+            g.fillStyle = radius <= 16 ? paint("sunDisc") : paint("sunHalo");
             g.fillRect(280 + x, 55 + y, 1, 1);
         }
     }
 }
 
-function makeCloudStrip(): HTMLCanvasElement {
-    const strip = offscreen(768, 113);
-    const g = context2d(strip);
+const cloudStrip = paintKeyed(768, 113, (g, paint) => {
+    const strip = g.canvas;
     const random = seededRandom(782);
     for (let i = 0; i < 80; i++) {
         const start = Math.floor(random() * strip.width);
@@ -52,22 +56,19 @@ function makeCloudStrip(): HTMLCanvasElement {
         const crest = Math.floor((random() * span) / 3);
         // Paint overhanging ends into the opposite edge of the tile.
         for (const x of [start - strip.width, start, start + strip.width]) {
-            g.fillStyle = y < 59 ? "#ab909e" : "#dfaaa0";
+            g.fillStyle = y < 59 ? paint("cloudHigh") : paint("cloudLow");
             g.fillRect(x, y, span, 2);
             g.fillRect(x + crest, y - 2, Math.floor(span * 0.58), 2);
-            g.fillStyle = y < 59 ? "#c8a4a4" : "#f1c19d";
+            g.fillStyle = y < 59 ? paint("cloudHighLit") : paint("cloudLowLit");
             g.fillRect(x - 3, y + 2, Math.ceil(span * 0.7), 1);
         }
     }
-    return strip;
-}
+});
 
-const cloudStrip = makeCloudStrip();
-
-// The same bands, spread a few pixels each way and filled with a rain-grey shadow.
-function makeStormStrip(): HTMLCanvasElement {
-    const strip = offscreen(cloudStrip.width, cloudStrip.height);
-    const g = context2d(strip);
+// The same bands, spread a few pixels each way and filled with a rain-grey shadow. Only the
+// bands' shape is used, so either key of the cloud strip will do.
+const stormStrip = paintKeyed(cloudStrip.width, cloudStrip.height, (g, paint) => {
+    const strip = g.canvas;
     for (const [dx, dy] of [
         [0, 0],
         [-3, 0],
@@ -77,29 +78,27 @@ function makeStormStrip(): HTMLCanvasElement {
         [-2, 1],
         [2, -1]
     ]) {
-        for (const wrap of [-strip.width, 0, strip.width]) g.drawImage(cloudStrip, dx + wrap, dy);
+        for (const wrap of [-strip.width, 0, strip.width])
+            g.drawImage(cloudStrip.images.sunset, dx + wrap, dy);
     }
     g.globalCompositeOperation = "source-in";
     const shade = g.createLinearGradient(0, 0, 0, strip.height);
-    shade.addColorStop(0, "#6d6679");
-    shade.addColorStop(1, "#8a7f8c");
+    shade.addColorStop(0, paint("stormTop"));
+    shade.addColorStop(1, paint("stormBase"));
     g.fillStyle = shade;
     g.fillRect(0, 0, strip.width, strip.height);
-    return strip;
-}
-
-const stormStrip = makeStormStrip();
+});
 
 export function drawClouds(): void {
     const shift = Math.round(clock.play * 1.6 - camera.x * sky.rate) % cloudStrip.width;
     const storm = weather();
     ctx.save();
-    const strips: [HTMLCanvasElement, number][] = [
+    for (const [keyed, alpha] of [
         [stormStrip, 0.88 * storm],
         [cloudStrip, 0.56 + 0.2 * storm]
-    ];
-    for (const [strip, alpha] of strips) {
+    ] as const) {
         if (alpha <= 0) continue;
+        const strip = blendedImage(keyed);
         ctx.globalAlpha = alpha;
         for (let x = shift > 0 ? shift - strip.width : shift; x < canvas.width; x += strip.width) {
             ctx.drawImage(strip, x, 0);
@@ -123,20 +122,20 @@ function ridgeShoulders(
     }
 }
 
-function aqueduct(g: CanvasRenderingContext2D, width: number): void {
+function aqueduct(g: CanvasRenderingContext2D, width: number, paint: Paint): void {
     const random = seededRandom(1349);
     for (let x = 0; x < width; x++) {
         const y = Math.round(141 + 11 * Math.sin(x / 68) + 8 * Math.sin(x / 26) + 2 * Math.cos(x / 7));
-        g.fillStyle = "#bc9f98";
+        g.fillStyle = paint("ridge");
         g.fillRect(x, y, 1, canvas.height - y);
     }
     ridgeShoulders(
         g,
         width,
         x => 141 + 11 * Math.sin(x / 68) + 8 * Math.sin(x / 26) + 2 * Math.cos(x / 7),
-        "#c5a79a"
+        paint("ridgeLit")
     );
-    const face = "#ac9291";
+    const face = paint("aqueduct");
     g.fillStyle = face;
     for (let x = 98; x < width - 18; x += 23) {
         if (x > 278 && x < 355) continue;
@@ -146,7 +145,7 @@ function aqueduct(g: CanvasRenderingContext2D, width: number): void {
             const depth = d >= 9 ? 51 : 16 - Math.floor(Math.sqrt(81 - d * d));
             g.fillRect(x + u, 115, 1, depth);
         }
-        g.fillStyle = "#c5a79a";
+        g.fillStyle = paint("aqueductLit");
         g.fillRect(x, 114, 22, 1);
         g.fillRect(x + 20, 130, 1, 25);
         if (random() < 0.5) g.fillRect(x + 2, 112, 3 + Math.floor(random() * 6), 2);
@@ -169,36 +168,36 @@ function aqueduct(g: CanvasRenderingContext2D, width: number): void {
             const h = Math.floor((1 - Math.abs((2 * u) / w - 1)) * w * 0.85);
             g.fillRect(x + u, top - h, 1, h);
         }
-        g.fillStyle = "#c4a398";
+        g.fillStyle = paint("aqueductEdge");
         g.fillRect(x + 1, top + 8, 1, 113 - top);
         for (let u = 3; u < w - 1; u += 4) {
-            g.fillStyle = "#927f82";
+            g.fillStyle = paint("aqueductSlit");
             g.fillRect(x + u, top + 4, 2, Math.floor(w / 2));
-            g.fillStyle = "#bfa196";
+            g.fillStyle = paint("aqueductSill");
             g.fillRect(x + u, top + 16, 2, 3);
         }
     }
     // A foothill partly buries the piers, leaving openings of uneven heights.
     for (let x = 0; x < width; x++) {
         const y = Math.round(139 + 5 * Math.sin(x / 39) + 4 * Math.cos(x / 19));
-        g.fillStyle = "#ab9893";
+        g.fillStyle = paint("foothill");
         g.fillRect(x, y, 1, canvas.height - y);
     }
-    ridgeShoulders(g, width, x => 139 + 5 * Math.sin(x / 39) + 4 * Math.cos(x / 19), "#bc9f98");
+    ridgeShoulders(g, width, x => 139 + 5 * Math.sin(x / 39) + 4 * Math.cos(x / 19), paint("foothillLit"));
     for (let i = 0; i < 90; i++) {
         const x = 102 + Math.floor(random() * (width - 125));
         if (x >= 282 && x < 374) continue;
-        g.fillStyle = "#b99b94";
+        g.fillStyle = paint("foothillStone");
         g.fillRect(x, 116 + Math.floor(random() * 4), 2, 1);
     }
 }
 
-function woods(g: CanvasRenderingContext2D, width: number, near: boolean): void {
+function woods(g: CanvasRenderingContext2D, width: number, paint: Paint, near: boolean): void {
     const random = seededRandom(near ? 434 : 289);
     // A separate stream picks the taller trees, so every existing tree keeps its place and shape.
     const tall = seededRandom(near ? 9434 : 9289);
-    const shade = near ? "#52686a" : "#808a83";
-    const light = near ? "#667977" : "#989b8d";
+    const shade = near ? paint("nearConifer") : paint("farConifer");
+    const light = near ? paint("nearConiferLit") : paint("farConiferLit");
     for (let x = -8; x < width + 8; x += 2 + Math.floor(random() * 4)) {
         const base = Math.round((near ? 182 : 157) + 6 * Math.sin(x / 49) + 6 * Math.cos(x / 33));
         let h = 5 + Math.floor(random() * (near ? 23 : 17));
@@ -225,7 +224,8 @@ function growTree(
     baseY: number,
     scale: number,
     facing: Facing,
-    seed: number
+    seed: number,
+    paint: Paint
 ): void {
     const random = seededRandom(seed);
     const px = (x: number): number => Math.round(baseX + x * scale * facing);
@@ -245,10 +245,10 @@ function growTree(
                 const t = (row - y) / (endY - y);
                 const width = w + (endW - w) * t;
                 const left = x + (endX - x) * t - width / 2;
-                span(left, row, width, "#382e35");
-                if (width > 3) span(left + width * 0.13, row, width * 0.34, "#614746");
+                span(left, row, width, paint("bark"));
+                if (width > 3) span(left + width * 0.13, row, width * 0.34, paint("barkMid"));
                 if (width > 7 && Math.sin(row / 6 + i) > -0.5)
-                    span(left + width * 0.22, row, width * 0.11, "#8c6754");
+                    span(left + width * 0.22, row, width * 0.11, paint("barkLit"));
             }
         }
     }
@@ -295,21 +295,28 @@ function growTree(
             const x = cx + Math.cos(angle) * r * radius;
             const y = cy + Math.sin(angle) * r * radius * 0.4 - i / 12;
             const w = 4 + random() * 6;
-            const shade = i < 20 ? "#283638" : i < 38 ? "#364542" : random() < 0.45 ? "#58634a" : "#495744";
+            const shade =
+                i < 20
+                    ? paint("foliageDeep")
+                    : i < 38
+                      ? paint("foliageShadow")
+                      : random() < 0.45
+                        ? paint("foliageMid")
+                        : paint("foliage");
             for (let dy = -3; dy <= 3; dy++) {
                 const edge = w * (1 - 0.13 * Math.abs(dy));
                 span(x - edge, y + dy, edge * 2, shade);
             }
             if (i > 38) {
-                span(x - w + 2, y - 3, 3 + random() * 5, "#65704e");
-                if (random() < 0.4) span(x - w + 3, y - 4, 3, "#98915d");
+                span(x - w + 2, y - 3, 3 + random() * 5, paint("foliageLit"));
+                if (random() < 0.4) span(x - w + 3, y - 4, 3, paint("foliageSun"));
             }
         }
     }
     for (const crown of crowns) leaves(...crown);
 }
 
-function bankside(g: CanvasRenderingContext2D): void {
+function bankside(g: CanvasRenderingContext2D, _width: number, paint: Paint): void {
     const random = seededRandom(6724);
     for (const bank of level.solids.filter(s => s.kind === "bank")) {
         g.save();
@@ -317,7 +324,7 @@ function bankside(g: CanvasRenderingContext2D): void {
         g.beginPath();
         g.rect(0, -12, bank.width, bank.height + 12);
         g.clip();
-        g.fillStyle = "#342c34";
+        g.fillStyle = paint("earth");
         g.fillRect(0, 0, bank.width, bank.height);
 
         // Overlapping pockets thin out into cool shadow below the root zone.
@@ -327,7 +334,13 @@ function bankside(g: CanvasRenderingContext2D): void {
             const w = 3 + random() * 18;
             const h = 2 + Math.floor(random() * 5);
             g.fillStyle =
-                y < 30 ? (random() < 0.6 ? "#504042" : "#45373c") : random() < 0.5 ? "#302e35" : "#3e333a";
+                y < 30
+                    ? random() < 0.6
+                        ? paint("earthWarm")
+                        : paint("earthMid")
+                    : random() < 0.5
+                      ? paint("earthCool")
+                      : paint("earthDusk");
             for (let row = -h; row <= h; row++) {
                 const span = Math.ceil(w * (1 - (row / (h + 1)) ** 2));
                 g.fillRect(x - span + row, y + row, 2 * span, 1);
@@ -340,21 +353,21 @@ function bankside(g: CanvasRenderingContext2D): void {
             const h = Math.ceil(w * (0.25 + random() * 0.35));
             for (let row = 0; row < h; row++) {
                 const inset = Math.abs(row - Math.floor(h / 2));
-                g.fillStyle = row < h / 2 ? "#675454" : "#51454a";
+                g.fillStyle = row < h / 2 ? paint("rockLit") : paint("rockShadow");
                 g.fillRect(x + inset, y + row, w - inset, 1);
             }
-            g.fillStyle = y < 36 ? "#98806a" : "#746260";
+            g.fillStyle = y < 36 ? paint("rockEdgeLit") : paint("rockEdge");
             g.fillRect(x + Math.floor(h / 2), y, Math.ceil(w * 0.5), 1);
         }
 
         for (let x = 0; x < bank.width; x++) {
             const depth = Math.round(5 + 2 * Math.sin(x / 8) + Math.cos(x / 3));
-            g.fillStyle = "#50513d";
+            g.fillStyle = paint("turf");
             g.fillRect(x, 0, 1, depth);
-            g.fillStyle = "#777b50";
+            g.fillStyle = paint("turfTop");
             g.fillRect(x, 0, 1, 2);
             if (Math.sin(x / 11) + random() > 0.2 || x < 5 || x >= bank.width - 5) {
-                g.fillStyle = "#b3a367";
+                g.fillStyle = paint("turfSun");
                 g.fillRect(x, 0, 1, 1);
             }
         }
@@ -362,9 +375,9 @@ function bankside(g: CanvasRenderingContext2D): void {
         for (let x = 5; x < bank.width - 6; x += 2 + Math.floor(random() * 5)) {
             const rise = 1 + Math.round(1.5 + 1.5 * Math.sin(x / 8));
             const width = 2 + Math.floor(random() * 4);
-            g.fillStyle = "#68744e";
+            g.fillStyle = paint("tuft");
             g.fillRect(x, -rise + 1, width, rise + 1);
-            g.fillStyle = "#929663";
+            g.fillStyle = paint("tuftLit");
             g.fillRect(x + 1, -rise, width - 1, 1);
         }
 
@@ -374,11 +387,11 @@ function bankside(g: CanvasRenderingContext2D): void {
             const bend = random() * 1.4 - 0.7;
             for (let row = 2; row < length; row++) {
                 const x = base + Math.round(bend * row + Math.sin(row / 4) * 2);
-                g.fillStyle = vine ? "#586045" : "#715849";
+                g.fillStyle = vine ? paint("vine") : paint("root");
                 g.fillRect(x, row, row < 8 ? 2 : 1, 1);
                 const side = row % 8 < 4 ? -1 : 1;
                 if (vine && row % 4 === 0) {
-                    g.fillStyle = side < 0 ? "#88905c" : "#657650";
+                    g.fillStyle = side < 0 ? paint("vineLeafLit") : paint("vineLeaf");
                     g.fillRect(x + side * 2 - 1, row - 1, 3, 2);
                     g.fillRect(x + side, row + 1, 1, 1);
                 } else if (!vine && row % 9 === 0) {
@@ -392,7 +405,7 @@ function bankside(g: CanvasRenderingContext2D): void {
             for (let stem = 0; stem < 7; stem++) {
                 const lean = (stem - 3) * (1 + random() * 2);
                 const h = 4 + Math.floor(random() * 7);
-                g.fillStyle = ["#535f47", "#788559", "#99a168"][stem % 3];
+                g.fillStyle = [paint("fernDark"), paint("fernMid"), paint("fernLit")][stem % 3];
                 for (let n = 0; n <= h; n++) {
                     const x = base + Math.round(lean * (n / h) ** 1.5);
                     g.fillRect(x, -n, 1, 1);
@@ -410,23 +423,23 @@ function bankside(g: CanvasRenderingContext2D): void {
 export const sky = scenery(0.04, sunset);
 export const backdrop: Layer[] = [
     scenery(0.16, aqueduct),
-    scenery(0.29, (g, w) => {
-        woods(g, w, false);
+    scenery(0.29, (g, w, paint) => {
+        woods(g, w, paint, false);
     }),
-    scenery(0.48, (g, w) => {
-        woods(g, w, true);
+    scenery(0.48, (g, w, paint) => {
+        woods(g, w, paint, true);
     })
 ];
-export const bigTrees = scenery(1, g => {
-    growTree(g, -16, 180, 0.8, -1, 438);
-    growTree(g, 451, 180, 1.05, 1, 811);
-    growTree(g, 734, 170, 0.76, -1, 362);
-    growTree(g, 1031, 170, 0.96, 1, 995);
+export const bigTrees = scenery(1, (g, _width, paint) => {
+    growTree(g, -16, 180, 0.8, -1, 438, paint);
+    growTree(g, 451, 180, 1.05, 1, 811, paint);
+    growTree(g, 734, 170, 0.76, -1, 362, paint);
+    growTree(g, 1031, 170, 0.96, 1, 995, paint);
 });
 
 export const forestFloor = scenery(1, bankside);
 
-function foregroundPlants(g: CanvasRenderingContext2D, width: number): void {
+function foregroundPlants(g: CanvasRenderingContext2D, width: number, paint: Paint): void {
     const random = seededRandom(3107);
     const rootY = canvas.height + 2;
     for (let center = -8; center < width + 35;) {
@@ -438,7 +451,7 @@ function foregroundPlants(g: CanvasRenderingContext2D, width: number): void {
             const h = Math.ceil(5 + height * (1 - Math.abs(offset) / spread) * random());
             const bend = offset * 0.4 + (random() - 0.5) * 19;
             const leafy = random() < 0.36;
-            const shade = random() < 0.7 ? "#19292b" : "#30413b";
+            const shade = random() < 0.7 ? paint("undergrowth") : paint("undergrowthLit");
             let nextLeaf = 5;
             let side = random() < 0.5 ? -1 : 1;
             for (let row = 0; row < h; row++) {

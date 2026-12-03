@@ -1,3 +1,5 @@
+import type { KeyedImage, Paint } from "./palette.ts";
+
 // Shared shapes. Positions and sizes are world pixels unless a comment says otherwise.
 
 export interface Point {
@@ -47,19 +49,19 @@ export interface Traveler extends Point {
 
 // A pre-drawn traveler frame. Origin is the x of the soles inside the image; the soles sit on its bottom edge.
 export interface Pose {
-    image: HTMLCanvasElement;
+    image: KeyedImage;
     origin: number;
 }
 
-// One cached picture of the scene. Rate is how fast it scrolls against the camera: 1 moves
+// One cached picture of the scene, painted in every palette key. Rate is how fast it scrolls against the camera: 1 moves
 // with the world, less is further away, more passes in front.
 export interface Layer {
-    image: HTMLCanvasElement;
+    image: KeyedImage;
     rate: number;
 }
 
-// Paints a layer picture of the given pixel width.
-export type Painter = (g: CanvasRenderingContext2D, width: number) => void;
+// Paints a layer picture of the given pixel width, looking colours up in one palette key.
+export type Painter = (g: CanvasRenderingContext2D, width: number, paint: Paint) => void;
 
-// A CSS colour string: "#rrggbb" or rgba(...).
+// A CSS colour string: "#rrggbb" or rgba(...). Palette roles name them (src/palette.ts).
 export type Color = string;

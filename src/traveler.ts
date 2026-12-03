@@ -1,18 +1,19 @@
-import { context2d, offscreen } from "./canvas.ts";
-import type { Color, Pose, Traveler } from "./types.ts";
+import { paintKeyed, type Paint, type Role } from "./palette.ts";
+import type { Pose, Traveler } from "./types.ts";
 
-// Hood, red, mid, shadow, dark, kit (boots and belt), face, brown and tan.
+// Pattern letters for the palette's cloth roles: hood, red, mid, shadow, dark, kit (boots and
+// belt), face, brown and tan.
 type ClothRole = "h" | "r" | "m" | "s" | "d" | "k" | "f" | "b" | "t";
-const cloth: Record<ClothRole, Color> = {
-    h: "#ffa273",
-    r: "#c7583b",
-    m: "#9b4036",
-    s: "#75363a",
-    d: "#43303b",
-    k: "#302c33",
-    f: "#f6c18a",
-    b: "#a16d50",
-    t: "#d09261"
+const cloth: Record<ClothRole, Role> = {
+    h: "hoodLit",
+    r: "cloak",
+    m: "cloakMid",
+    s: "cloakShadow",
+    d: "clothDark",
+    k: "kit",
+    f: "skin",
+    b: "leather",
+    t: "tan"
 };
 
 // Coordinates are relative to the soles. Each contour gives the upper corner,
@@ -32,64 +33,66 @@ function pose(
     lean = 0,
     arm: Arm = hanging
 ): Pose {
-    const image = offscreen(33, -headY + Number(reaching));
     const origin = 26;
-    const brush = context2d(image);
-    brush.translate(origin, image.height);
-    function rows(x: number, y: number, pattern: Pattern): void {
-        pattern.forEach((row, i) => {
-            Array.from(row).forEach((pixel, j) => {
-                if (pixel === ".") return;
-                brush.fillStyle = cloth[pixel as ClothRole];
-                brush.fillRect(x + j, y + i, 1, 1);
+    const height = -headY + Number(reaching);
+    // Every palette key paints the same pixels in its own cloth colours.
+    function drawPose(brush: CanvasRenderingContext2D, paint: Paint): void {
+        brush.translate(origin, height);
+        function rows(x: number, y: number, pattern: Pattern): void {
+            pattern.forEach((row, i) => {
+                Array.from(row).forEach((pixel, j) => {
+                    if (pixel === ".") return;
+                    brush.fillStyle = paint(cloth[pixel as ClothRole]);
+                    brush.fillRect(x + j, y + i, 1, 1);
+                });
             });
-        });
-    }
-    function wedge(a: Vertex, b: Vertex, c: Vertex, color: ClothRole): void {
-        brush.fillStyle = cloth[color];
-        const edges: [Vertex, Vertex][] = [
-            [a, b],
-            [b, c],
-            [c, a]
-        ];
-        for (let y = Math.min(a[1], b[1], c[1]); y < Math.max(a[1], b[1], c[1]); y++) {
-            const cuts: number[] = [];
-            for (const [p, q] of edges) {
-                if (y < Math.min(p[1], q[1]) || y >= Math.max(p[1], q[1])) continue;
-                cuts.push(p[0] + ((q[0] - p[0]) * (y + 0.5 - p[1])) / (q[1] - p[1]));
+        }
+        function wedge(a: Vertex, b: Vertex, c: Vertex, color: ClothRole): void {
+            brush.fillStyle = paint(cloth[color]);
+            const edges: [Vertex, Vertex][] = [
+                [a, b],
+                [b, c],
+                [c, a]
+            ];
+            for (let y = Math.min(a[1], b[1], c[1]); y < Math.max(a[1], b[1], c[1]); y++) {
+                const cuts: number[] = [];
+                for (const [p, q] of edges) {
+                    if (y < Math.min(p[1], q[1]) || y >= Math.max(p[1], q[1])) continue;
+                    cuts.push(p[0] + ((q[0] - p[0]) * (y + 0.5 - p[1])) / (q[1] - p[1]));
+                }
+                const left = Math.round(Math.min(...cuts));
+                brush.fillRect(left, y, Math.round(Math.max(...cuts)) - left, 1);
             }
-            const left = Math.round(Math.min(...cuts));
-            brush.fillRect(left, y, Math.round(Math.max(...cuts)) - left, 1);
+        }
+
+        rows(-7, -legs.length, legs);
+        const neck: Vertex = [lean, headY + 8];
+        const chest: Vertex = [3, Math.max(headY + 17, -legs.length + 1)];
+        const [upper, tip, lower] = contour.map(([x, y]): Vertex => [x, Math.round(y)]) as Contour;
+        wedge(neck, upper, tip, "r");
+        wedge(neck, tip, lower, "m");
+        wedge(neck, lower, chest, "s");
+        wedge(neck, [lower[0] + 2, lower[1] - 1], [1, chest[1]], "m");
+        wedge(neck, chest, [3 + lean, headY + 10], "r");
+        rows(-5 + lean, headY, [
+            "...hhh",
+            "..hrrrh",
+            ".hrrrrrh",
+            ".rrrmddd",
+            "srrmdkff",
+            "ssrmdkbf",
+            ".ssmdkft",
+            "..srrmdd",
+            ".rhhrms",
+            "..msssd"
+        ]);
+        if (reaching) {
+            rows(1, headY - 1, ["..ff", "..fb", "..dk", ".sk", ".sk", "ss"]);
+        } else {
+            rows(Math.ceil(lean / 2) + arm[0], headY + 12, arm[1]);
         }
     }
-
-    rows(-7, -legs.length, legs);
-    const neck: Vertex = [lean, headY + 8];
-    const chest: Vertex = [3, Math.max(headY + 17, -legs.length + 1)];
-    const [upper, tip, lower] = contour.map(([x, y]): Vertex => [x, Math.round(y)]) as Contour;
-    wedge(neck, upper, tip, "r");
-    wedge(neck, tip, lower, "m");
-    wedge(neck, lower, chest, "s");
-    wedge(neck, [lower[0] + 2, lower[1] - 1], [1, chest[1]], "m");
-    wedge(neck, chest, [3 + lean, headY + 10], "r");
-    rows(-5 + lean, headY, [
-        "...hhh",
-        "..hrrrh",
-        ".hrrrrrh",
-        ".rrrmddd",
-        "srrmdkff",
-        "ssrmdkbf",
-        ".ssmdkft",
-        "..srrmdd",
-        ".rhhrms",
-        "..msssd"
-    ]);
-    if (reaching) {
-        rows(1, headY - 1, ["..ff", "..fb", "..dk", ".sk", ".sk", "ss"]);
-    } else {
-        rows(Math.ceil(lean / 2) + arm[0], headY + 12, arm[1]);
-    }
-    return { image, origin };
+    return { image: paintKeyed(33, height, drawPose), origin };
 }
 
 const hanging: Arm = [0, [".ms", ".sd", "..tf", "..bb"]];

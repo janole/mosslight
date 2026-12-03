@@ -3,39 +3,40 @@ import { seededRandom, type Random } from "./canvas.ts";
 import { level } from "./level.ts";
 import { jumpBank } from "./movement.ts";
 import { scenery } from "./scenery.ts";
+import type { Paint } from "./palette.ts";
 import type { Rect } from "./types.ts";
 
 // Top and bottom of one column of a stone, counted from its left edge.
 type StoneBounds = (column: number) => [top: number, bottom: number];
 
-function timberBridge(g: CanvasRenderingContext2D, deck: Rect, random: Random): void {
+function timberBridge(g: CanvasRenderingContext2D, deck: Rect, random: Random, paint: Paint): void {
     const { x, y, width, height } = deck;
     const bottom = y + height;
-    g.fillStyle = "#49363b";
+    g.fillStyle = paint("deckShadow");
     g.fillRect(x, y, width, height);
     for (let post = x + 24; post < x + width; post += 65 + Math.floor(random() * 22)) {
         const end = level.river.y + 3;
-        g.fillStyle = "#483a3a";
+        g.fillStyle = paint("post");
         g.fillRect(post, bottom, 5, end - bottom);
-        g.fillStyle = "#7b6153";
+        g.fillStyle = paint("postLit");
         g.fillRect(post, bottom + 3, 1, end - bottom - 4);
         const brace = 7 + Math.floor(random() * 8);
         for (let n = 0; n < brace; n++) {
-            g.fillStyle = "#584443";
+            g.fillStyle = paint("brace");
             g.fillRect(post - n, bottom + brace - n, 3, 3);
             g.fillRect(post + 3 + n, bottom + brace - n, 2, 3);
         }
-        g.fillStyle = "#91775c";
+        g.fillStyle = paint("postCap");
         g.fillRect(post - 1, bottom + 2, 7, 2);
     }
     for (let offset = 0; offset < width;) {
         const w = Math.min(width - offset, 9 + Math.floor(random() * 12));
         const front = 3 + Math.floor(random() * 3);
-        g.fillStyle = random() < 0.5 ? "#88614d" : "#795642";
+        g.fillStyle = random() < 0.5 ? paint("plank") : paint("plankDark");
         g.fillRect(x + offset, y, w - 1, front);
-        g.fillStyle = "#b28a62";
+        g.fillStyle = paint("plankLit");
         g.fillRect(x + offset + 1, y, Math.max(0, w - 2), 1);
-        g.fillStyle = "#5f443d";
+        g.fillStyle = paint("plankSeam");
         g.fillRect(x + offset, y + 2, Math.floor(w * random()), 1);
         offset += w;
     }
@@ -47,9 +48,12 @@ function stone(
     x: number,
     width: number,
     bounds: StoneBounds,
-    random: Random
+    random: Random,
+    paint: Paint
 ): void {
-    const face = ["#686c60", "#5c655c", "#747465", "#606763"][Math.floor(random() * 4)];
+    const face = [paint("stoneA"), paint("stoneB"), paint("stoneC"), paint("stoneD")][
+        Math.floor(random() * 4)
+    ];
     const moss = Math.floor(random() * width);
     const patch = 2 + Math.floor(random() * 6);
     const chip = Math.floor(random() * width);
@@ -58,20 +62,20 @@ function stone(
         const y = top + Number(i === chip || i === width - 1);
         const h = base - y;
         if (h <= 0) continue;
-        g.fillStyle = "#383e40";
+        g.fillStyle = paint("mortar");
         g.fillRect(x + i, y, 1, h);
         if (i === width - 1 || h < 3) continue;
-        g.fillStyle = i === 0 ? "#828471" : face;
+        g.fillStyle = i === 0 ? paint("stoneEdge") : face;
         g.fillRect(x + i, y, 1, h - 2);
-        g.fillStyle = "#999882";
+        g.fillStyle = paint("stoneLit");
         g.fillRect(x + i, y, 1, 1);
         if (i >= moss && i < moss + patch) {
-            g.fillStyle = "#515c46";
+            g.fillStyle = paint("moss");
             g.fillRect(x + i, y, 1, Math.min(h, 2 + (i % 3)));
-            g.fillStyle = i % 4 ? "#83905b" : "#a8a06a";
+            g.fillStyle = i % 4 ? paint("mossLit") : paint("mossSun");
             g.fillRect(x + i, y, 1, 1);
         } else if (random() < 0.13) {
-            g.fillStyle = "#525950";
+            g.fillStyle = paint("stonePit");
             g.fillRect(x + i, y + Math.floor(h / 2), 1, 1);
         }
     }
@@ -84,18 +88,19 @@ function wall(
     width: number,
     height: number,
     course: number,
-    random: Random
+    random: Random,
+    paint: Paint
 ): void {
     for (let y = top, row = 0; y < top + height; y += course, row++) {
         for (let i = 0; i < width;) {
             const w = Math.min(width - i, (row % 2 && !i ? 7 : 12) + Math.floor(random() * 6));
-            stone(g, x + i, w, () => [y, Math.min(top + height, y + course)], random);
+            stone(g, x + i, w, () => [y, Math.min(top + height, y + course)], random, paint);
             i += w;
         }
     }
 }
 
-function crossing(g: CanvasRenderingContext2D): void {
+function crossing(g: CanvasRenderingContext2D, _width: number, paint: Paint): void {
     const random = seededRandom(32814);
     timberBridge(
         g,
@@ -103,17 +108,18 @@ function crossing(g: CanvasRenderingContext2D): void {
             level.solids.find(s => s.kind === "deck"),
             "the bridge deck"
         ),
-        random
+        random,
+        paint
     );
     const landing = required(
         level.solids.find(s => s.kind === "landing"),
         "the stone landing"
     );
-    wall(g, landing.x, landing.y, landing.width, landing.height, 8, random);
+    wall(g, landing.x, landing.y, landing.width, landing.height, 8, random, paint);
     for (const zone of level.climbZones) {
         for (let y = landing.y + 2; y < zone.y + zone.height; y += 8) {
             const reach = 4 + Math.floor(random() * 4);
-            stone(g, zone.x + zone.width - reach, reach + 4, () => [y, y + 4], random);
+            stone(g, zone.x + zone.width - reach, reach + 4, () => [y, y + 4], random, paint);
         }
     }
     const a = level.arch;
@@ -122,15 +128,16 @@ function crossing(g: CanvasRenderingContext2D): void {
     const spring = a.y + rise;
     const pier = 15;
     for (const x of [a.x, a.x + a.width - pier]) {
-        wall(g, x, spring, pier, landing.y - spring, 7, random);
+        wall(g, x, spring, pier, landing.y - spring, 7, random, paint);
     }
-    archRing(g, a.x, spring, radius, rise, pier, 17, 0, 17, random);
+    archRing(g, a.x, spring, radius, rise, pier, 17, 0, 17, random, paint);
     for (const angle of [0.35, 0.53, 2.26, 2.38, 2.87]) {
         hangVine(
             g,
             Math.round(a.x + radius + Math.cos(angle) * radius),
             Math.round(spring - Math.sin(angle) * rise),
-            random
+            random,
+            paint
         );
     }
 }
@@ -146,7 +153,8 @@ function archRing(
     count: number,
     first: number,
     last: number,
-    random: Random
+    random: Random,
+    paint: Paint
 ): void {
     for (let k = first; k < last; k++) {
         const start = (k * Math.PI) / count;
@@ -174,19 +182,20 @@ function archRing(
                 }
                 return hits.length ? [Math.round(Math.min(...hits)), Math.round(Math.max(...hits))] : [0, 0];
             },
-            random
+            random,
+            paint
         );
     }
 }
 
-function hangVine(g: CanvasRenderingContext2D, x: number, y: number, random: Random): void {
+function hangVine(g: CanvasRenderingContext2D, x: number, y: number, random: Random, paint: Paint): void {
     const length = 6 + Math.floor(random() * 11);
     for (let n = 0; n < length; n++) {
         if (random() < 0.24) x += random() < 0.5 ? -1 : 1;
-        g.fillStyle = "#505c46";
+        g.fillStyle = paint("hangVine");
         g.fillRect(x, y + n, 1, 2);
         if (n % 3 === 0) {
-            g.fillStyle = random() < 0.6 ? "#849064" : "#677a55";
+            g.fillStyle = random() < 0.6 ? paint("hangLeafLit") : paint("hangLeaf");
             g.fillRect(x - (n % 2), y + n, 3, 1);
         }
     }
@@ -200,7 +209,8 @@ function brokenPier(
     width: number,
     courses: number,
     course: number,
-    random: Random
+    random: Random,
+    paint: Paint
 ): void {
     for (let row = 0; row < courses; row++) {
         const bottom = base - row * course;
@@ -220,14 +230,15 @@ function brokenPier(
                     const slope = Math.round(lean * ((from + c) / w - 0.5));
                     return [bottom - course + Math.max(0, slope), bottom];
                 },
-                random
+                random,
+                paint
             );
             i += piece;
         }
     }
 }
 
-function ruins(g: CanvasRenderingContext2D): void {
+function ruins(g: CanvasRenderingContext2D, _width: number, paint: Paint): void {
     const random = seededRandom(5521);
     const middle = required(
         level.solids.find(s => s.kind === "bank" && s.x === jumpBank.x),
@@ -245,40 +256,48 @@ function ruins(g: CanvasRenderingContext2D): void {
     const spring = middle.y - 40;
     const radius = span.width / 2;
     const rise = 26;
-    wall(g, span.x, spring, span.pier, middle.y - spring, 7, random);
-    archRing(g, span.x, spring, radius, rise, 8, 11, 3, 11, random);
+    wall(g, span.x, spring, span.pier, middle.y - spring, 7, random, paint);
+    archRing(g, span.x, spring, radius, rise, 8, 11, 3, 11, random, paint);
     const stump = span.x + span.width - span.pier;
-    brokenPier(g, stump, middle.y, span.pier, 3, 7, random);
+    brokenPier(g, stump, middle.y, span.pier, 3, 7, random, paint);
     for (const angle of [2.85, 2.0, 1.45]) {
         hangVine(
             g,
             Math.round(span.x + radius + Math.cos(angle) * radius),
             Math.round(spring - Math.sin(angle) * rise),
-            random
+            random,
+            paint
         );
     }
-    stone(g, span.x - 11, 7, () => [middle.y - 4, middle.y], random);
+    stone(g, span.x - 11, 7, () => [middle.y - 4, middle.y], random, paint);
 
     const pierX = east.x + 28;
-    brokenPier(g, pierX, east.y, 16, 9, 7, random);
-    hangVine(g, pierX + 3, east.y - 60, random);
-    hangVine(g, pierX + 13, east.y - 40, random);
-    stone(g, pierX + 18, 9, () => [east.y - 5, east.y], random);
+    brokenPier(g, pierX, east.y, 16, 9, 7, random, paint);
+    hangVine(g, pierX + 3, east.y - 60, random, paint);
+    hangVine(g, pierX + 13, east.y - 40, random, paint);
+    stone(g, pierX + 18, 9, () => [east.y - 5, east.y], random, paint);
 
     // A low run of wall steps down from a short stump, then gives way to open ground.
     const run = east.x + 106;
-    brokenPier(g, run, east.y, 11, 4, 7, random);
-    wall(g, run + 11, east.y - 14, 12, 14, 7, random);
-    stone(g, run + 23, 10, i => [east.y - 13 + Math.floor(i / 2), east.y - 7], random);
-    wall(g, run + 23, east.y - 7, 14, 7, 7, random);
+    brokenPier(g, run, east.y, 11, 4, 7, random, paint);
+    wall(g, run + 11, east.y - 14, 12, 14, 7, random, paint);
+    stone(g, run + 23, 10, i => [east.y - 13 + Math.floor(i / 2), east.y - 7], random, paint);
+    wall(g, run + 23, east.y - 7, 14, 7, 7, random, paint);
 
     // Fallen courses lie low and short of the handholds so only the wall reads as a climb.
     const rubble = climb.x - 9;
-    stone(g, rubble - 38, 14, () => [east.y - 10, east.y], random);
-    stone(g, rubble - 24, 12, () => [east.y - 8, east.y], random);
-    stone(g, rubble - 12, 12, i => [east.y - 11 + Math.floor(i / 2), east.y], random);
-    stone(g, rubble - 33, 14, i => [east.y - 18 + Math.floor(Math.abs(i - 5) / 3), east.y - 10], random);
-    stone(g, rubble - 19, 8, i => [east.y - 13 + Math.floor(i / 2), east.y - 8], random);
+    stone(g, rubble - 38, 14, () => [east.y - 10, east.y], random, paint);
+    stone(g, rubble - 24, 12, () => [east.y - 8, east.y], random, paint);
+    stone(g, rubble - 12, 12, i => [east.y - 11 + Math.floor(i / 2), east.y], random, paint);
+    stone(
+        g,
+        rubble - 33,
+        14,
+        i => [east.y - 18 + Math.floor(Math.abs(i - 5) / 3), east.y - 10],
+        random,
+        paint
+    );
+    stone(g, rubble - 19, 8, i => [east.y - 13 + Math.floor(i / 2), east.y - 8], random, paint);
 }
 
 export const structures = scenery(1, crossing);

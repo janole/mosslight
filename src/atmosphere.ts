@@ -1,8 +1,8 @@
 import { camera, canvas, context2d, ctx, offscreen, seededRandom } from "./canvas.ts";
 import { clock } from "./clock.ts";
 import { level } from "./level.ts";
+import { color, type Role } from "./palette.ts";
 import { sky } from "./scenery.ts";
-import type { Color } from "./types.ts";
 
 const airRandom = seededRandom(7632);
 const motes = Array.from({ length: 42 }, (_, i) => ({
@@ -19,7 +19,7 @@ export function drawMotes(near: boolean): void {
         const phase = mote.phase + clock.play * (near ? 0.6 : 0.35);
         const x = mote.x - camera.x * (near ? 0.94 : 0.57) + Math.sin(phase) * 7;
         const y = mote.y + Math.cos(phase * 0.8) * 4;
-        ctx.fillStyle = near ? "#efd59a" : "#b5b69d";
+        ctx.fillStyle = near ? color("moteNear") : color("moteFar");
         ctx.fillRect(Math.round(x), Math.round(y), near && Math.sin(phase) > 0.8 ? 2 : 1, 1);
     }
 }
@@ -44,7 +44,7 @@ export function drawRiver(): void {
     ctx.beginPath();
     ctx.rect(left, water.y, water.width, water.height);
     ctx.clip();
-    ctx.fillStyle = "#486768";
+    ctx.fillStyle = color("water");
     ctx.fillRect(left, water.y, water.width, water.height);
     // Compress the skyline once, then displace pairs of reflected scanlines.
     mirrorContext.drawImage(
@@ -79,7 +79,7 @@ export function drawRiver(): void {
         const phase = ripple.phase + clock.play * 0.8;
         const x = left + ripple.x + Math.sin(phase) * 3;
         const lit = Math.abs(x - sunX) < 14 + ripple.y * 0.8;
-        ctx.fillStyle = lit ? "#c4ae8f" : "#799596";
+        ctx.fillStyle = lit ? color("rippleSun") : color("ripple");
         ctx.fillRect(
             Math.round(x),
             water.y + ripple.y,
@@ -117,18 +117,19 @@ interface RainDepth {
     rate: number;
     speed: number;
     length: number;
-    color: Color;
+    color: Role;
     alpha: number;
     drops: RainDrop[];
 }
 // Depth 0 falls behind the ruins, 1 in front of the forest floor, 2 in front of the traveler.
 export type RainLayer = 0 | 1 | 2;
 const rainRandom = seededRandom(5170);
-const rainDepths: RainDepth[] = [
-    { count: 150, rate: 0.3, speed: 190, length: 4, color: "#b4b2c0", alpha: 0.5 },
-    { count: 100, rate: 0.75, speed: 260, length: 7, color: "#c3c6cf", alpha: 0.55 },
-    { count: 34, rate: 1.2, speed: 340, length: 11, color: "#dde3e8", alpha: 0.6 }
-].map(depth => ({
+const depthStyles: Omit<RainDepth, "drops">[] = [
+    { count: 150, rate: 0.3, speed: 190, length: 4, color: "rainFar", alpha: 0.5 },
+    { count: 100, rate: 0.75, speed: 260, length: 7, color: "rainMid", alpha: 0.55 },
+    { count: 34, rate: 1.2, speed: 340, length: 11, color: "rainNear", alpha: 0.6 }
+];
+const rainDepths: RainDepth[] = depthStyles.map(depth => ({
     ...depth,
     drops: Array.from({ length: depth.count }, () => ({
         x: rainRandom() * (canvas.width + 60),
@@ -146,7 +147,7 @@ export function drawRain(layer: RainLayer): void {
     const fall = canvas.height + 40;
     ctx.save();
     ctx.globalAlpha = depth.alpha;
-    ctx.fillStyle = depth.color;
+    ctx.fillStyle = color(depth.color);
     for (const drop of depth.drops) {
         if (drop.threshold > amount) continue;
         const travel = clock.play * depth.speed * drop.speed;
@@ -195,7 +196,7 @@ export function drawSplashes(): void {
         if (x >= water.x && x < water.x + water.width) {
             const y = water.y + 1 + Math.floor(hash(cycle, i) ** 1.6 * (water.height - 2));
             const reach = 1 + Math.round(progress * 3);
-            ctx.fillStyle = progress < 0.5 ? "#b8cbca" : "#8fa8a7";
+            ctx.fillStyle = progress < 0.5 ? color("splash") : color("splashFade");
             ctx.fillRect(sx - reach - 1, y, 2, 1);
             ctx.fillRect(sx + reach, y, 2, 1);
             if (progress < 0.35) ctx.fillRect(sx, y - 1, 1, 2);
@@ -204,28 +205,9 @@ export function drawSplashes(): void {
         const top = groundAt(x);
         if (top === null) continue;
         const lift = Math.round(Math.sin(progress * Math.PI) * 2);
-        ctx.fillStyle = "#d3d7da";
+        ctx.fillStyle = color("splashGround");
         if (progress < 0.3) ctx.fillRect(sx, top - 2, 1, 2);
         ctx.fillRect(sx - 1 - Math.round(progress), top - 1 - lift, 1, 1);
         ctx.fillRect(sx + 1 + Math.round(progress), top - 1 - lift, 1, 1);
     }
-}
-
-// Cool the sky and the wet scene; the traveler is drawn afterwards and keeps the red hood.
-export function drawSkyVeil(): void {
-    const amount = weather();
-    if (amount <= 0) return;
-    ctx.fillStyle = `rgba(104,100,122,${(0.34 * amount).toFixed(3)})`;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-}
-
-export function drawWetScene(): void {
-    const amount = weather();
-    if (amount <= 0) return;
-    ctx.save();
-    ctx.globalCompositeOperation = "multiply";
-    ctx.globalAlpha = 0.55 * amount;
-    ctx.fillStyle = "#8d97ad";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.restore();
 }
