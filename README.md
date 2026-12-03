@@ -1,6 +1,6 @@
 # Mosslight
 
-Cross a wooden bridge at sunset, jump the break in the forest path and climb into the ruined stone arch.
+Cross a wooden bridge at sunset, jump the break in the forest path, climb into the ruined stone arch and cross the aqueduct's water on its hanging ropes.
 
 Open `dist/index.html` directly in a desktop browser. It is one self-contained file: the game draws its pixel art locally and plays offline, with networking off. Build it once with `pnpm install` and `pnpm run build` (see below), then copy that single file anywhere. Watch the demonstration loop, or press a movement key to start a fresh crossing.
 
@@ -8,10 +8,11 @@ Open `dist/index.html` directly in a desktop browser. It is one self-contained f
 | --- | --- |
 | Move | Left and Right arrows or A and D |
 | Jump | Space |
-| Climb | Hold Up or W at the handholds on the left edge of the stone landing |
+| Climb | Hold Up or W at the handholds on the left edge of the stone landing, or to grab and climb a hanging rope |
+| Leave a rope | Press Space to leap off in the direction you hold, or let go of Up to drop |
 | Dash | Press Shift to burst in the direction you face |
 
-A missed jump returns you to the bridge approach.
+A missed jump returns you to the last checkpoint: the bridge approach, or the bank before the aqueduct.
 
 ## Working on the game
 
@@ -26,7 +27,7 @@ The sources are strict TypeScript modules under `src/`, built with [Vite](https:
 Where things live:
 
 - Shared shapes (level, solids, traveler, poses) are typed in `src/types.ts`.
-- Edit the segments in `src/level.ts`. Each holds local geometry, checkpoints and seeded art placements. Assembly aligns each entry with the previous exit. The demo reads the jump edges and climb zones. Append `?stage=double` to the game URL to play two crossings in sequence; the route check plays both. `?stage=long` repeats the crossing ten times, with a short step down between, for testing long stages.
+- Edit the segments in `src/level.ts`. Each holds local geometry, checkpoints and seeded art placements. Assembly aligns each entry with the previous exit. The demo reads the jump edges and climb zones. Ropes hang from an anchor point and become climb zones without a ledge: Up climbs them to the top, and Space leaps off. Append `?stage=double` to the game URL to play two crossings in sequence; the route check plays both. `?stage=long` repeats the crossing ten times, with a short step down between, for testing long stages.
 - Every colour lives in `src/palette.ts` under a role name (sky top, ridge lit, conifer, stone, moss, water, hood and so on). A key is one complete look: `sunset` is the dry evening, `rain` the full shower, and the scene blends between them with the weather. Drawing code asks for a role, never a literal colour. Cached pictures (scenery tiles, cloud strips, poses) are painted once per key and crossfaded while the weather turns, so nothing is repainted while the weather changes.
 - Draw terrain and vegetation in `src/scenery.ts`, structures in `src/stonework.ts`, character poses in `src/traveler.ts`, and water, particles and the passing rain shower in `src/atmosphere.ts`.
 - Scenery is drawn in 256 px tiles (`src/chunks.ts`). Each layer is a list of passes: columns, which are pure functions of x (sky, ridges), and pieces, which are self-contained art with a measured extent (a tree, a bank, a bay of the aqueduct). Pieces cut from a shared random stream record where their share starts and replay it, so every tile paints the same pixels as one big picture would. Tiles are painted on demand around the camera, one more is prepared ahead each frame, and tiles out of reach are dropped. `src/spatial.ts` indexes the level along x, so drawing, splashes, collision and the demo only look at what is near the camera or the traveler.
@@ -39,7 +40,7 @@ Where things live:
 
 ## Pixel baseline
 
-`baseline/reference/` holds captures of the current game: the opening, bridge, gap, ruins and landing, each dry, at full rain and mid-clearing, plus the idle, run, jump and climb poses. A headless browser opens the built `dist/index.html` from file with networking off, stops the frame loop, sets the scene clock, traveler and camera directly through `window.mosslight` and saves the canvas's own 480 × 270 pixels. The scenes are listed in `tools/baseline/scenes.mjs`.
+`baseline/reference/` holds captures of the current game: the opening, bridge, gap, ruins, landing and aqueduct, each dry, at full rain and mid-clearing, plus the idle, run, jump, climb and rope poses. A headless browser opens the built `dist/index.html` from file with networking off, stops the frame loop, sets the scene clock, traveler and camera directly through `window.mosslight` and saves the canvas's own 480 × 270 pixels. The scenes are listed in `tools/baseline/scenes.mjs`.
 
 - `pnpm install`, then `pnpm exec playwright install chromium` once.
 - `pnpm run baseline:compare` builds the game, captures it into `baseline/current/` and reports differing pixels per capture. Differing captures get a diff image in `baseline/diff/` with changed pixels in magenta. It exits non-zero when anything differs.

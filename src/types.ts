@@ -34,9 +34,13 @@ export interface Deck extends SeededRect {
 export interface Landing extends SeededRect {
     holds: Rect[];
 }
-/** Where holding up climbs, ending on the ledge at its top. */
+/** Where holding up climbs: a wall ends on the ledge at its top, a rope (no ledge) hangs from its top. */
 export interface ClimbZone extends Rect {
-    ledge: Point;
+    ledge?: Point;
+}
+/** A rope hanging from its anchor point, length pixels down. */
+export interface Rope extends Point {
+    length: number;
 }
 /** A big tree rooted at its point. */
 export interface Tree extends Point {
@@ -59,6 +63,7 @@ export interface Features {
     arches: SeededRect[];
     ruins: Ruin[];
     trees: Tree[];
+    ropes: Rope[];
     checkpoints: Point[];
     jumpEdges: Point[];
 }

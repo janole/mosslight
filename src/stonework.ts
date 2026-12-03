@@ -3,7 +3,7 @@ import { type Brush, type Random,seededRandom } from "./canvas.ts";
 import { layer, measured, pieces } from "./chunks.ts";
 import { level } from "./level.ts";
 import type { Paint } from "./palette.ts";
-import type { Deck, Ruin, SeededRect } from "./types.ts";
+import type { Deck, Rope, Ruin, SeededRect } from "./types.ts";
 
 // Top and bottom of one column of a stone, counted from its left edge.
 type StoneBounds = (column: number) => [top: number, bottom: number];
@@ -237,6 +237,31 @@ function brokenPier(
     }
 }
 
+// A twisted hemp rope on an iron ring, frayed into a knot at its end.
+function hangingRope(g: Brush, rope: Rope, paint: Paint): void
+{
+    const { x, y, length } = rope;
+    g.fillStyle = paint("ropeIron");
+    g.fillRect(x - 1, y - 1, 3, 1);
+    g.fillRect(x - 1, y, 1, 2);
+    g.fillRect(x + 1, y, 1, 2);
+    g.fillRect(x - 1, y + 2, 3, 1);
+    for (let n = 3; n < length; n++)
+    {
+        g.fillStyle = paint("rope");
+        g.fillRect(x, y + n, 1, 1);
+        g.fillStyle = n % 3 === 0 ? paint("ropeLit") : paint("rope");
+        g.fillRect(x + 1, y + n, 1, 1);
+    }
+    g.fillStyle = paint("rope");
+    g.fillRect(x - 1, y + length - 3, 4, 3);
+    g.fillStyle = paint("ropeLit");
+    g.fillRect(x, y + length - 3, 2, 1);
+    g.fillStyle = paint("rope");
+    g.fillRect(x - 1, y + length, 1, 2);
+    g.fillRect(x + 2, y + length, 1, 1);
+}
+
 function drawRuin(g: Brush, ruin: Ruin, paint: Paint): void
 {
     const random = seededRandom(ruin.seed);
@@ -302,7 +327,7 @@ function drawRuin(g: Brush, ruin: Ruin, paint: Paint): void
     }
 }
 
-/** Bridges, then landings with their handholds, then arches, each from its own seed. */
+/** Bridges, then landings with their handholds, then arches, each from its own seed, then ropes. */
 export const structures = layer(1, () => [
     pieces([
         ...level.decks.map(deck =>
@@ -330,6 +355,12 @@ export const structures = layer(1, () => [
             measured((g, paint) =>
             {
                 arch(g, a, paint);
+            }),
+        ),
+        ...level.ropes.map(rope =>
+            measured((g, paint) =>
+            {
+                hangingRope(g, rope, paint);
             }),
         ),
     ]),

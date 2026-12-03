@@ -53,6 +53,31 @@ const sanctuary: Segment = {
         { kind: "rubble", x: 179, y: 170, seed: 3706619604 },
     ],
 };
+// The aqueduct carries the path over water too wide to jump. Two ropes hang from the soffit of its
+// arch: grab one with Up on the way past, climb, and leap on to the next.
+const aqueduct: Segment = {
+    width: 400,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 16, y: 170 }],
+    banks: [
+        { x: 0, y: 170, width: 120, height: 100, seed: 7101 },
+        { x: 270, y: 170, width: 130, height: 100, seed: 7102 },
+    ],
+    rivers: [{ x: 120, y: 227, width: 150, height: 43, seed: 7103 }],
+    jumpEdges: [{ x: 120, y: 170 }],
+    // Rope anchors sit on the arch's soffit, 30 px either side of its crown.
+    arches: [{ x: 105, y: 50, width: 180, height: 120, seed: 7104 }],
+    ropes: [
+        { x: 165, y: 74, length: 124 },
+        { x: 225, y: 74, length: 124 },
+    ],
+    trees: [{ x: 388, y: 170, scale: 0.9, facing: -1, seed: 7105 }],
+    ruins: [{ kind: "pier", x: 318, y: 170, seed: 7106 }],
+};
+
+// How far above the soles a hanging traveler's hands are.
+const ropeReach = 22;
 
 /** The finish is local to the last segment. Align each entry with the preceding exit. */
 export function assemble(segments: Segment[], finish: Point): Level
@@ -68,6 +93,7 @@ export function assemble(segments: Segment[], finish: Point): Level
         arches: [],
         ruins: [],
         trees: [],
+        ropes: [],
         checkpoints: [],
         jumpEdges: [],
         climbZones: [],
@@ -100,6 +126,12 @@ export function assemble(segments: Segment[], finish: Point): Level
                 ...landing.holds.map(z => ({ ...z, ledge: { x: landing.x, y: landing.y } })),
             );
         }
+        for (const rope of (segment.ropes ?? []).map(place))
+        {
+            stage.ropes.push(rope);
+            // Soles may range from where the hands reach the anchor to just past the rope's end.
+            stage.climbZones.push({ x: rope.x - 1, y: rope.y + ropeReach, width: 3, height: rope.length - 14 });
+        }
         stage.ruins.push(...(segment.ruins ?? []).map(place));
         stage.trees.push(...(segment.trees ?? []).map(place));
         stage.checkpoints.push(...(segment.checkpoints ?? []).map(place));
@@ -131,7 +163,7 @@ const step: Segment = {
     ],
 };
 
-const crossing = [bridge, gap, sanctuary];
+const crossing = [bridge, gap, sanctuary, aqueduct];
 // Test stages: ?stage=double chains the crossing twice, for joins, checkpoints and the demo.
 // ?stage=long repeats it ten times with a step down between, for chunked drawing on a stage about
 // ten times today's width.
@@ -141,4 +173,4 @@ const stages: Partial<Record<string, Segment[]>> = {
 };
 const segments = stages[new URLSearchParams(location.search).get("stage") ?? ""] ?? crossing;
 /** The stage being played, chosen by ?stage= and the crossing by default. */
-export const level = assemble(segments, { x: 278, y: 130 });
+export const level = assemble(segments, { x: 352, y: 170 });

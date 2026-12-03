@@ -96,6 +96,10 @@ export const sunset = {
     hangVine: "#505c46",
     hangLeafLit: "#849064",
     hangLeaf: "#677a55",
+    // Hemp ropes and the iron rings they hang from.
+    rope: "#8a6a4c",
+    ropeLit: "#b8915f",
+    ropeIron: "#3b3438",
     // River, motes and rain.
     water: "#486768",
     ripple: "#799596",
@@ -224,6 +228,9 @@ export const rain: Palette = {
     hangVine: "#3c473a",
     hangLeafLit: "#647052",
     hangLeaf: "#4e5f46",
+    rope: "#66513f",
+    ropeLit: "#87704f",
+    ropeIron: "#2c282c",
     // River, motes and rain.
     water: "#365056",
     ripple: "#5b747b",

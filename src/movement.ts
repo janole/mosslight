@@ -3,7 +3,7 @@ import { camera, canvas } from "./canvas.ts";
 import { advanceClock, startRun } from "./clock.ts";
 import { level } from "./level.ts";
 import { spatial, spatialRects } from "./spatial.ts";
-import type { Traveler } from "./types.ts";
+import type { ClimbZone, Traveler } from "./types.ts";
 
 // Collision, climbing and the demo only look at the level near the traveler.
 const solids = spatialRects(level.solids);
@@ -15,8 +15,12 @@ const halfWidth = 3;
 const height = 14;
 const firstCheckpoint = required(level.checkpoints.at(0), "the starting checkpoint");
 let checkpoint = firstCheckpoint;
+// The rope the traveler hangs from, and how long until a rope can be grabbed after leaping off one.
+let rope: ClimbZone | null = null;
+let regrabTime = 0;
 function spawnTraveler(): Traveler
 {
+    rope = null;
     return {
         ...checkpoint,
         vy: 0,
@@ -147,12 +151,18 @@ function guideTraveler(dt: number): void
     }
     if (
         climbZones
-            .near(traveler.x, traveler.x)
-            .some(z => traveler.x >= z.x && traveler.x <= z.x + z.width && traveler.y > z.ledge.y)
+            .near(traveler.x - 8, traveler.x + 8)
+            .some(z =>
+                z.ledge
+                    ? traveler.x >= z.x && traveler.x <= z.x + z.width && traveler.y > z.ledge.y
+                    : traveler.x >= z.x - 8 && traveler.x <= z.x + z.width + 8,
+            )
     )
     {
         held.add("ArrowUp");
     }
+    // Leap on from a rope a little below its top, so the next rope is still caught on the way down.
+    if (rope && traveler.y <= rope.y + 12) {pressed.add("jump");}
 }
 
 /** The baseline harness poses the scene directly instead of playing up to it. */
@@ -174,34 +184,56 @@ function steer(t: Traveler, dt: number): boolean
     const right = held.has("ArrowRight") || held.has("KeyD");
     const direction = Number(right) - Number(left);
     if (direction && t.dashTime <= 0) {t.facing = direction > 0 ? 1 : -1;}
-    if (pressed.has("jump") && t.grounded) {t.vy = -205;}
+    if (pressed.has("jump") && (t.grounded || rope)) {t.vy = -205;}
     if (pressed.has("dash") && t.dashReady)
     {
         t.dashTime = 0.14;
         t.dashReady = false;
     }
+    // Hands stay on a rope until a jump or dash leaps off it.
+    if (rope && (pressed.has("jump") || pressed.has("dash")))
+    {
+        rope = null;
+        t.climbing = false;
+        regrabTime = 0.25;
+    }
     pressed.clear();
     const dashing = t.dashTime > 0;
-    moveAcross((dashing ? t.facing * 290 : direction * 110) * dt);
+    moveAcross((dashing ? t.facing * 290 : rope ? 0 : direction * 110) * dt);
     t.dashTime = Math.max(0, t.dashTime - dt);
     return dashing;
 }
 
-// Climbs while up is held inside a climb zone, stepping onto its ledge at the top; otherwise falls.
+// Climbs while up is held inside a climb zone, stepping onto a wall's ledge at the top or hanging
+// from the top of a rope; otherwise falls.
 function climbOrFall(t: Traveler, dt: number): void
 {
+    regrabTime = Math.max(0, regrabTime - dt);
     const zone = climbZones
         .near(t.x - halfWidth, t.x + halfWidth)
         .find(
             z =>
-                t.x + halfWidth > z.x && t.x - halfWidth < z.x + z.width && t.y > z.y && t.y <= z.y + z.height,
+                (z.ledge || regrabTime <= 0) &&
+                t.x + halfWidth > z.x &&
+                t.x - halfWidth < z.x + z.width &&
+                t.y >= z.y &&
+                t.y <= z.y + z.height,
         );
     const climbing = zone !== undefined && (held.has("KeyW") || held.has("ArrowUp"));
     t.climbing = climbing;
-    if (climbing)
+    rope = climbing && !zone.ledge ? zone : null;
+    if (rope)
+    {
+        // The climb pose reaches 3 px ahead of the soles, so the hands close on the rope.
+        t.x = rope.x + Math.floor(rope.width / 2) - 3 * t.facing;
+        t.vy = t.y > rope.y ? -72 : 0;
+        moveVertical(t.vy * dt);
+        t.y = Math.max(t.y, rope.y);
+    }
+    else if (climbing)
     {
         t.vy = -72;
-        const ledge = zone.ledge;
+        const ledge = required(zone.ledge, "a ledge");
         moveVertical(t.vy * dt);
         if (t.y <= ledge.y)
         {
