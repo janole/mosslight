@@ -1,0 +1,20 @@
+// Saves every baseline scene as a PNG. `npm run baseline:update` writes the reference set.
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { capture, openGame } from "./browser.mjs";
+import { scenes } from "./scenes.mjs";
+
+const outArg = process.argv.indexOf("--out");
+const out = outArg > 0 ? process.argv[outArg + 1] : fileURLToPath(new URL("../../baseline/reference/", import.meta.url));
+
+await rm(out, { recursive: true, force: true });
+await mkdir(out, { recursive: true });
+const { browser, page } = await openGame();
+try {
+    for (const scene of scenes()) {
+        await writeFile(`${out}/${scene.name}.png`, await capture(page, scene));
+        console.log(`captured ${scene.name}`);
+    }
+} finally {
+    await browser.close();
+}

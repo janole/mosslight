@@ -1,0 +1,12 @@
+{
+  "name": "mosslight",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "baseline:update": "node tools/baseline/capture.mjs",
+    "baseline:compare": "node tools/baseline/compare.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}
