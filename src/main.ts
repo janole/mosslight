@@ -6,6 +6,7 @@ import { clock, setClock } from "./clock.ts";
 import { level } from "./level.ts";
 import { clearInput, setDemonstrating, setTraveler, traveler, update } from "./movement.ts";
 import { color, drawKeyed, setScenePalette } from "./palette.ts";
+import { drawRopes, hangingSway } from "./ropes.ts";
 import { backdrop, bigTrees, drawClouds, foreground, forestFloor, sky } from "./scenery.ts";
 import { spatialRects } from "./spatial.ts";
 import { ruinLayer, structures } from "./stonework.ts";
@@ -33,6 +34,7 @@ function draw(): void
         fillWorldRect(bank.x, bank.y, bank.width, bank.height, color("bankFace"));
     }
     drawLayer(structures);
+    drawRopes();
     drawLayer(forestFloor);
     drawSplashes();
     drawRain(1);
@@ -41,7 +43,7 @@ function draw(): void
     fillWorldRect(level.finish.x - 3, level.finish.y - 2, 6, 2, color("finish"));
     const { image, origin } = travelerPose(traveler);
     ctx.save();
-    ctx.translate(Math.round(traveler.x - camera.x), Math.round(traveler.y));
+    ctx.translate(Math.round(traveler.x - camera.x) + hangingSway(traveler), Math.round(traveler.y));
     ctx.scale(traveler.facing, 1);
     drawKeyed(ctx, image, -origin, -image.height);
     ctx.restore();

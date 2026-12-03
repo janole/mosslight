@@ -2,6 +2,7 @@ import { required } from "./assert.ts";
 import { camera, canvas } from "./canvas.ts";
 import { advanceClock, startRun } from "./clock.ts";
 import { level } from "./level.ts";
+import { kickRope } from "./ropes.ts";
 import { spatial, spatialRects } from "./spatial.ts";
 import type { ClimbZone, Traveler } from "./types.ts";
 
@@ -269,8 +270,15 @@ export function update(dt: number): void
     const t = traveler;
     const airborne = !t.grounded && !t.climbing;
     const lastX = t.x;
+    const lastRope = rope;
     const dashing = steer(t, dt);
     climbOrFall(t, dt);
+    // Grabbing swings a rope the way the traveler came from; leaping off pushes it back.
+    if (rope !== lastRope)
+    {
+        if (lastRope) {kickRope(lastRope.x + 1, -t.facing);}
+        if (rope) {kickRope(rope.x + 1, t.facing);}
+    }
     animate(t, dt, airborne, dashing, Math.abs(t.x - lastX));
     for (const point of checkpoints.near(t.x - halfWidth, t.x + halfWidth))
     {

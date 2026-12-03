@@ -76,8 +76,8 @@ const aqueduct: Segment = {
     ruins: [{ kind: "pier", x: 318, y: 170, seed: 7106 }],
 };
 
-// How far above the soles a hanging traveler's hands are.
-const ropeReach = 22;
+/** How far above the soles a hanging traveler's hands are. */
+export const ropeReach = 22;
 
 /** The finish is local to the last segment. Align each entry with the preceding exit. */
 export function assemble(segments: Segment[], finish: Point): Level
