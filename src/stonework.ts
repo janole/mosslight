@@ -1,9 +1,14 @@
-import { seededRandom } from "./canvas.js";
-import { level } from "./level.js";
-import { jumpBank } from "./movement.js";
-import { scenery } from "./scenery.js";
+import { required } from "./assert.ts";
+import { seededRandom, type Random } from "./canvas.ts";
+import { level } from "./level.ts";
+import { jumpBank } from "./movement.ts";
+import { scenery } from "./scenery.ts";
+import type { Rect } from "./types.ts";
 
-function timberBridge(g, deck, random) {
+// Top and bottom of one column of a stone, counted from its left edge.
+type StoneBounds = (column: number) => [top: number, bottom: number];
+
+function timberBridge(g: CanvasRenderingContext2D, deck: Rect, random: Random): void {
     const { x, y, width, height } = deck;
     const bottom = y + height;
     g.fillStyle = "#49363b";
@@ -37,7 +42,13 @@ function timberBridge(g, deck, random) {
 }
 
 // Each column has a top and bottom, so the same chipped face can taper into a wedge.
-function stone(g, x, width, bounds, random) {
+function stone(
+    g: CanvasRenderingContext2D,
+    x: number,
+    width: number,
+    bounds: StoneBounds,
+    random: Random
+): void {
     const face = ["#686c60", "#5c655c", "#747465", "#606763"][Math.floor(random() * 4)];
     const moss = Math.floor(random() * width);
     const patch = 2 + Math.floor(random() * 6);
@@ -66,7 +77,15 @@ function stone(g, x, width, bounds, random) {
     }
 }
 
-function wall(g, x, top, width, height, course, random) {
+function wall(
+    g: CanvasRenderingContext2D,
+    x: number,
+    top: number,
+    width: number,
+    height: number,
+    course: number,
+    random: Random
+): void {
     for (let y = top, row = 0; y < top + height; y += course, row++) {
         for (let i = 0; i < width;) {
             const w = Math.min(width - i, (row % 2 && !i ? 7 : 12) + Math.floor(random() * 6));
@@ -76,10 +95,20 @@ function wall(g, x, top, width, height, course, random) {
     }
 }
 
-function crossing(g) {
+function crossing(g: CanvasRenderingContext2D): void {
     const random = seededRandom(32814);
-    timberBridge(g, level.solids.find(s => s.kind === "deck"), random);
-    const landing = level.solids.find(s => s.kind === "landing");
+    timberBridge(
+        g,
+        required(
+            level.solids.find(s => s.kind === "deck"),
+            "the bridge deck"
+        ),
+        random
+    );
+    const landing = required(
+        level.solids.find(s => s.kind === "landing"),
+        "the stone landing"
+    );
     wall(g, landing.x, landing.y, landing.width, landing.height, 8, random);
     for (const zone of level.climbZones) {
         for (let y = landing.y + 2; y < zone.y + zone.height; y += 8) {
@@ -89,7 +118,7 @@ function crossing(g) {
     }
     const a = level.arch;
     const radius = a.width / 2;
-    const rise = Math.round(a.height * 0.70);
+    const rise = Math.round(a.height * 0.7);
     const spring = a.y + rise;
     const pier = 15;
     for (const x of [a.x, a.x + a.width - pier]) {
@@ -97,39 +126,60 @@ function crossing(g) {
     }
     archRing(g, a.x, spring, radius, rise, pier, 17, 0, 17, random);
     for (const angle of [0.35, 0.53, 2.26, 2.38, 2.87]) {
-        hangVine(g, Math.round(a.x + radius + Math.cos(angle) * radius),
-            Math.round(spring - Math.sin(angle) * rise), random);
+        hangVine(
+            g,
+            Math.round(a.x + radius + Math.cos(angle) * radius),
+            Math.round(spring - Math.sin(angle) * rise),
+            random
+        );
     }
 }
 
 // Rasterize voussoirs first to last of a ring split into count stones between concentric half ellipses.
-function archRing(g, x0, spring, radius, rise, thickness, count, first, last, random) {
+function archRing(
+    g: CanvasRenderingContext2D,
+    x0: number,
+    spring: number,
+    radius: number,
+    rise: number,
+    thickness: number,
+    count: number,
+    first: number,
+    last: number,
+    random: Random
+): void {
     for (let k = first; k < last; k++) {
-        const start = k * Math.PI / count;
-        const end = (k + 1) * Math.PI / count;
-        const point = (angle, inset) => [
+        const start = (k * Math.PI) / count;
+        const end = ((k + 1) * Math.PI) / count;
+        const point = (angle: number, inset: number): [x: number, y: number] => [
             radius + Math.cos(angle) * (radius - inset),
             spring - Math.sin(angle) * (rise - inset)
         ];
         const corners = [point(start, 0), point(end, 0), point(end, thickness), point(start, thickness)];
         const left = Math.floor(Math.min(...corners.map(p => p[0])));
         const right = Math.ceil(Math.max(...corners.map(p => p[0])));
-        stone(g, x0 + left, right - left, i => {
-            const col = left + i + 0.5;
-            const hits = [];
-            for (let j = 0; j < 4; j++) {
-                const [x, y] = corners[j];
-                const [xx, yy] = corners[(j + 1) % 4];
-                if (col >= Math.min(x, xx) && col < Math.max(x, xx)) {
-                    hits.push(y + (yy - y) * (col - x) / (xx - x));
+        stone(
+            g,
+            x0 + left,
+            right - left,
+            i => {
+                const col = left + i + 0.5;
+                const hits: number[] = [];
+                for (let j = 0; j < 4; j++) {
+                    const [x, y] = corners[j];
+                    const [xx, yy] = corners[(j + 1) % 4];
+                    if (col >= Math.min(x, xx) && col < Math.max(x, xx)) {
+                        hits.push(y + ((yy - y) * (col - x)) / (xx - x));
+                    }
                 }
-            }
-            return hits.length ? [Math.round(Math.min(...hits)), Math.round(Math.max(...hits))] : [0, 0];
-        }, random);
+                return hits.length ? [Math.round(Math.min(...hits)), Math.round(Math.max(...hits))] : [0, 0];
+            },
+            random
+        );
     }
 }
 
-function hangVine(g, x, y, random) {
+function hangVine(g: CanvasRenderingContext2D, x: number, y: number, random: Random): void {
     const length = 6 + Math.floor(random() * 11);
     for (let n = 0; n < length; n++) {
         if (random() < 0.24) x += random() < 0.5 ? -1 : 1;
@@ -137,13 +187,21 @@ function hangVine(g, x, y, random) {
         g.fillRect(x, y + n, 1, 2);
         if (n % 3 === 0) {
             g.fillStyle = random() < 0.6 ? "#849064" : "#677a55";
-            g.fillRect(x - n % 2, y + n, 3, 1);
+            g.fillRect(x - (n % 2), y + n, 3, 1);
         }
     }
 }
 
 // Stacked drums that shift a pixel per course; the top courses break off in a sloping wedge.
-function brokenPier(g, x, base, width, courses, course, random) {
+function brokenPier(
+    g: CanvasRenderingContext2D,
+    x: number,
+    base: number,
+    width: number,
+    courses: number,
+    course: number,
+    random: Random
+): void {
     for (let row = 0; row < courses; row++) {
         const bottom = base - row * course;
         const shift = row % 3 === 1 ? 1 : row % 3 === 2 ? -1 : 0;
@@ -154,19 +212,31 @@ function brokenPier(g, x, base, width, courses, course, random) {
         for (let i = 0; i < w;) {
             const piece = Math.min(w - i, top ? w : 6 + Math.floor(random() * 8));
             const from = i;
-            stone(g, left + i, piece, c => {
-                const slope = Math.round(lean * ((from + c) / w - 0.5));
-                return [bottom - course + Math.max(0, slope), bottom];
-            }, random);
+            stone(
+                g,
+                left + i,
+                piece,
+                c => {
+                    const slope = Math.round(lean * ((from + c) / w - 0.5));
+                    return [bottom - course + Math.max(0, slope), bottom];
+                },
+                random
+            );
             i += piece;
         }
     }
 }
 
-function ruins(g) {
+function ruins(g: CanvasRenderingContext2D): void {
     const random = seededRandom(5521);
-    const middle = level.solids.find(s => s.kind === "bank" && s.x === jumpBank.x);
-    const east = level.solids.find(s => s.kind === "bank" && s.y === 170);
+    const middle = required(
+        level.solids.find(s => s.kind === "bank" && s.x === jumpBank.x),
+        "the middle bank"
+    );
+    const east = required(
+        level.solids.find(s => s.kind === "bank" && s.y === 170),
+        "the east bank"
+    );
     const climb = level.climbZones[0];
 
     // Each piece sits in a gap of the big trees: the arch under open sky on the middle bank,
@@ -180,8 +250,12 @@ function ruins(g) {
     const stump = span.x + span.width - span.pier;
     brokenPier(g, stump, middle.y, span.pier, 3, 7, random);
     for (const angle of [2.85, 2.0, 1.45]) {
-        hangVine(g, Math.round(span.x + radius + Math.cos(angle) * radius),
-            Math.round(spring - Math.sin(angle) * rise), random);
+        hangVine(
+            g,
+            Math.round(span.x + radius + Math.cos(angle) * radius),
+            Math.round(spring - Math.sin(angle) * rise),
+            random
+        );
     }
     stone(g, span.x - 11, 7, () => [middle.y - 4, middle.y], random);
 

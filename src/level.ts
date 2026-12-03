@@ -1,5 +1,7 @@
+import type { Level } from "./types.ts";
+
 // Positions are world pixels. Spawn and finish points sit at foot height.
-export const level = {
+export const level: Level = {
     width: 1040,
     height: 270,
     spawn: { x: 74, y: 180 },

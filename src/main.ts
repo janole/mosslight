@@ -1,13 +1,14 @@
-import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.js";
-import { setClock } from "./clock.js";
-import { level } from "./level.js";
-import { clearInput, setDemonstrating, setTraveler, traveler, update } from "./movement.js";
-import { backdrop, bigTrees, drawClouds, forestFloor, foreground, sky } from "./scenery.js";
-import { ruinLayer, structures } from "./stonework.js";
-import { travelerPose } from "./traveler.js";
-import { drawMotes, drawRain, drawRiver, drawSkyVeil, drawSplashes, drawWetScene } from "./atmosphere.js";
+import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.ts";
+import { setClock } from "./clock.ts";
+import { level } from "./level.ts";
+import { clearInput, setDemonstrating, setTraveler, traveler, update } from "./movement.ts";
+import { backdrop, bigTrees, drawClouds, forestFloor, foreground, sky } from "./scenery.ts";
+import { ruinLayer, structures } from "./stonework.ts";
+import { travelerPose } from "./traveler.ts";
+import { drawMotes, drawRain, drawRiver, drawSkyVeil, drawSplashes, drawWetScene } from "./atmosphere.ts";
+import type { Level, Point, Traveler } from "./types.ts";
 
-function draw() {
+function draw(): void {
     ctx.drawImage(sky.image, -Math.round(camera.x * sky.rate), 0);
     drawClouds();
     drawSkyVeil();
@@ -43,11 +44,11 @@ function draw() {
 }
 
 const step = 1 / 60;
-let previous = null;
+let previous: number | null = null;
 let accumulator = 0;
-let frameId;
+let frameId = 0;
 
-function frame(now) {
+function frame(now: number): void {
     if (previous !== null) {
         accumulator += Math.min((now - previous) / 1000, 0.1);
     }
@@ -60,7 +61,7 @@ function frame(now) {
     frameId = requestAnimationFrame(frame);
 }
 
-function syncLoop() {
+function syncLoop(): void {
     clearInput();
     cancelAnimationFrame(frameId);
     previous = null;
@@ -70,9 +71,32 @@ function syncLoop() {
 
 // The one deliberate global: the pixel baseline harness sets the clock, traveler and camera
 // through it and draws single frames (tools/baseline/browser.mjs).
+interface MosslightHandle {
+    canvas: HTMLCanvasElement;
+    camera: Point;
+    level: Level;
+    draw(): void;
+    setClock(time: number): void;
+    setDemonstrating(on: boolean): void;
+    setTraveler(next: Traveler): void;
+    readonly traveler: Traveler;
+}
+declare global {
+    interface Window {
+        mosslight: MosslightHandle;
+    }
+}
 window.mosslight = {
-    canvas, camera, level, draw, setClock, setDemonstrating, setTraveler,
-    get traveler() { return traveler; }
+    canvas,
+    camera,
+    level,
+    draw,
+    setClock,
+    setDemonstrating,
+    setTraveler,
+    get traveler() {
+        return traveler;
+    }
 };
 
 resize();

@@ -1,24 +1,48 @@
-import { camera, canvas } from "./canvas.js";
-import { advanceClock } from "./clock.js";
-import { level } from "./level.js";
+import { camera, canvas } from "./canvas.ts";
+import { advanceClock } from "./clock.ts";
+import { level } from "./level.ts";
+import { required } from "./assert.ts";
+import type { Traveler } from "./types.ts";
 
 const halfWidth = 3;
 const height = 14;
-function spawnTraveler() {
-    return { ...level.spawn, vy: 0, facing: 1, grounded: true, climbing: false,
-        dashTime: 0, dashReady: true, landingTime: 0, walking: false, stride: 0, idleTime: 0 };
+function spawnTraveler(): Traveler {
+    return {
+        ...level.spawn,
+        vy: 0,
+        facing: 1,
+        grounded: true,
+        climbing: false,
+        dashTime: 0,
+        dashReady: true,
+        landingTime: 0,
+        walking: false,
+        stride: 0,
+        idleTime: 0
+    };
 }
 export let traveler = spawnTraveler();
 let demonstrating = true;
 let landingTime = 0;
-export const jumpBank = level.solids.find(s => s.x === level.river.x + level.river.width);
-const bindings = {
-    ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
-    ArrowUp: "climb", KeyW: "climb", Space: "jump",
-    ShiftLeft: "dash", ShiftRight: "dash"
+export const jumpBank = required(
+    level.solids.find(s => s.x === level.river.x + level.river.width),
+    "the bank the jump starts from"
+);
+type Action = "left" | "right" | "climb" | "jump" | "dash";
+const bindings: Partial<Record<string, Action>> = {
+    ArrowLeft: "left",
+    KeyA: "left",
+    ArrowRight: "right",
+    KeyD: "right",
+    ArrowUp: "climb",
+    KeyW: "climb",
+    Space: "jump",
+    ShiftLeft: "dash",
+    ShiftRight: "dash"
 };
-const held = new Set();
-const pressed = new Set();
+// Held keys are event codes; presses are actions, consumed by the next update.
+const held = new Set<string>();
+const pressed = new Set<Action>();
 window.addEventListener("keydown", event => {
     const action = bindings[event.code];
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
@@ -27,7 +51,8 @@ window.addEventListener("keydown", event => {
         clearInput();
         traveler = spawnTraveler();
         camera.x = 0;
-        document.getElementById("prompt").hidden = true;
+        const prompt = document.getElementById("prompt");
+        if (prompt) prompt.hidden = true;
     }
     if (!action) return;
     event.preventDefault();
@@ -36,13 +61,13 @@ window.addEventListener("keydown", event => {
     pressed.add(action);
 });
 window.addEventListener("keyup", event => held.delete(event.code));
-export function clearInput() {
+export function clearInput(): void {
     held.clear();
     pressed.clear();
 }
 window.addEventListener("blur", clearInput);
 
-function moveAcross(dx) {
+function moveAcross(dx: number): void {
     const t = traveler;
     let x = Math.max(halfWidth, Math.min(level.width - halfWidth, t.x + dx));
     for (const s of level.solids) {
@@ -54,7 +79,7 @@ function moveAcross(dx) {
     t.x = x;
 }
 
-function moveVertical(dy) {
+function moveVertical(dy: number): void {
     const t = traveler;
     let y = t.y + dy;
     t.grounded = false;
@@ -74,7 +99,7 @@ function moveVertical(dy) {
     t.y = y;
 }
 
-function guideTraveler(dt) {
+function guideTraveler(dt: number): void {
     clearInput();
     if (traveler.x >= level.finish.x && traveler.grounded) {
         landingTime += dt;
@@ -95,15 +120,15 @@ function guideTraveler(dt) {
 }
 
 // The baseline harness poses the scene directly instead of playing up to it.
-export function setTraveler(next) {
+export function setTraveler(next: Traveler): void {
     traveler = next;
 }
 
-export function setDemonstrating(on) {
+export function setDemonstrating(on: boolean): void {
     demonstrating = on;
 }
 
-export function update(dt) {
+export function update(dt: number): void {
     advanceClock(dt);
     if (demonstrating) guideTraveler(dt);
     const t = traveler;
@@ -111,7 +136,7 @@ export function update(dt) {
     const left = held.has("ArrowLeft") || held.has("KeyA");
     const right = held.has("ArrowRight") || held.has("KeyD");
     const direction = Number(right) - Number(left);
-    if (direction && t.dashTime <= 0) t.facing = direction;
+    if (direction && t.dashTime <= 0) t.facing = direction > 0 ? 1 : -1;
     if (pressed.has("jump") && t.grounded) t.vy = -205;
     if (pressed.has("dash") && t.dashReady) {
         t.dashTime = 0.14;
@@ -123,10 +148,12 @@ export function update(dt) {
     moveAcross((dashing ? t.facing * 290 : direction * 110) * dt);
     t.dashTime = Math.max(0, t.dashTime - dt);
 
-    const zone = level.climbZones.find(z => t.x + halfWidth > z.x &&
-        t.x - halfWidth < z.x + z.width && t.y > z.y && t.y <= z.y + z.height);
-    t.climbing = Boolean(zone && (held.has("KeyW") || held.has("ArrowUp")));
-    if (t.climbing) {
+    const zone = level.climbZones.find(
+        z => t.x + halfWidth > z.x && t.x - halfWidth < z.x + z.width && t.y > z.y && t.y <= z.y + z.height
+    );
+    const climbing = zone !== undefined && (held.has("KeyW") || held.has("ArrowUp"));
+    t.climbing = climbing;
+    if (climbing) {
         t.vy = -72;
         const ledge = level.solids.find(s => s.x === zone.x + zone.width && s.kind === "landing");
         moveVertical(t.vy * dt);

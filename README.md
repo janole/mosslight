@@ -15,18 +15,20 @@ A missed jump returns you to the bridge approach.
 
 ## Working on the game
 
-The sources are ES modules under `src/`, built with [Vite](https://vite.dev).
+The sources are strict TypeScript modules under `src/`, built with [Vite](https://vite.dev).
 
 - `npm install` once.
 - `npm run dev` starts a local dev server; open the address it prints. Saving a file reloads the page.
 - `npm run build` writes the playable game to `dist/index.html`. Browsers refuse module scripts opened from a file, so the build (with `vite-plugin-singlefile`) inlines every script and the stylesheet into that one page. The root `index.html` is the source page and only runs through Vite.
 - `dist/` is not committed. Build it when you want a copy to play or share; it always comes from the current sources.
+- `npm run check` runs everything a change must pass: the type check (`tsc`, `strict` on), lint (ESLint with typescript-eslint's strict type-checked rules), the format check (Prettier) and the pixel baseline comparison below. Each also runs alone as `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run baseline:compare`. `npm run format` rewrites code and CSS in the house style; markup and Markdown stay hand-formatted.
 
 Where things live:
 
-- Edit the route, platforms, climb zones and finish in `src/level.js`. The current demo follows that route in `src/movement.js`, alongside keyboard input and collisions.
-- Draw terrain and vegetation in `src/scenery.js`, structures in `src/stonework.js`, character poses in `src/traveler.js`, and water, particles and the passing rain shower in `src/atmosphere.js`.
-- `src/canvas.js` sets up the drawing surface and camera, `src/clock.js` holds the play clock that weather and water follow, and `src/main.js` draws each frame and runs the fixed-step simulation. Modules share nothing through globals; `src/main.js` exposes only `window.mosslight` for the pixel baseline.
+- Shared shapes (level, solids, traveler, poses, layers) are typed in `src/types.ts`.
+- Edit the route, platforms, climb zones and finish in `src/level.ts`. The current demo follows that route in `src/movement.ts`, alongside keyboard input and collisions.
+- Draw terrain and vegetation in `src/scenery.ts`, structures in `src/stonework.ts`, character poses in `src/traveler.ts`, and water, particles and the passing rain shower in `src/atmosphere.ts`.
+- `src/canvas.ts` sets up the drawing surface and camera, `src/clock.ts` holds the play clock that weather and water follow, and `src/main.ts` draws each frame and runs the fixed-step simulation. Modules share nothing through globals; `src/main.ts` exposes only `window.mosslight` for the pixel baseline.
 - The page and controls live in `index.html` and `style.css`.
 
 ## Pixel baseline

@@ -1,9 +1,9 @@
-// Fixed points the baseline captures. Each scene sets the scene clock (atmosphereTime in src/clock.js), the
+// Fixed points the baseline captures. Each scene sets the scene clock (atmosphereTime in src/clock.ts), the
 // traveler and the camera directly, so no capture depends on how long the page has run.
 // Camera x is world pixels; it ranges from 0 to level.width - canvas.width (560).
 
 // Weather is a function of the clock: 0 s is the dry opening, 37 s full rain, 51 s half way
-// through the clearing (see weatherCycle in src/atmosphere.js).
+// through the clearing (see weatherCycle in src/atmosphere.ts).
 export const weathers = { dry: 0, rain: 37, clearing: 51 };
 
 const standing = { vy: 0, grounded: true, climbing: false, dashTime: 0, landingTime: 0,

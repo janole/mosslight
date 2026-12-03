@@ -1,17 +1,17 @@
-import { camera, canvas, ctx, seededRandom } from "./canvas.js";
-import { atmosphereTime } from "./clock.js";
-import { level } from "./level.js";
-import { weather } from "./atmosphere.js";
+import { camera, canvas, context2d, ctx, offscreen, seededRandom } from "./canvas.ts";
+import { atmosphereTime } from "./clock.ts";
+import { level } from "./level.ts";
+import { weather } from "./atmosphere.ts";
+import type { Color, Facing, Layer, Painter } from "./types.ts";
 
-export function scenery(rate, paint) {
-    const image = document.createElement("canvas");
-    image.width = canvas.width + Math.ceil((level.width - canvas.width) * rate);
-    image.height = canvas.height;
-    paint(image.getContext("2d"), image.width);
+// Paints a layer once, wide enough to cover the whole level at its scroll rate.
+export function scenery(rate: number, paint: Painter): Layer {
+    const image = offscreen(canvas.width + Math.ceil((level.width - canvas.width) * rate), canvas.height);
+    paint(context2d(image), image.width);
     return { image, rate };
 }
 
-function sunset(g, width) {
+function sunset(g: CanvasRenderingContext2D, width: number): void {
     const gradient = g.createLinearGradient(0, 0, 0, 160);
     gradient.addColorStop(0, "#978899");
     gradient.addColorStop(0.35, "#c29da0");
@@ -24,7 +24,12 @@ function sunset(g, width) {
     glow.addColorStop(1, "rgba(255,230,169,0)");
     g.fillStyle = glow;
     g.fillRect(240, 15, 80, 80);
-    const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+    const bayer = [
+        [0, 8, 2, 10],
+        [12, 4, 14, 6],
+        [3, 11, 1, 9],
+        [15, 7, 13, 5]
+    ];
     for (let y = -23; y <= 23; y++) {
         for (let x = -23; x <= 23; x++) {
             const radius = Math.hypot(x, y);
@@ -36,17 +41,15 @@ function sunset(g, width) {
     }
 }
 
-function makeCloudStrip() {
-    const strip = document.createElement("canvas");
-    strip.width = 768;
-    strip.height = 113;
-    const g = strip.getContext("2d");
+function makeCloudStrip(): HTMLCanvasElement {
+    const strip = offscreen(768, 113);
+    const g = context2d(strip);
     const random = seededRandom(782);
     for (let i = 0; i < 80; i++) {
         const start = Math.floor(random() * strip.width);
         const y = 2 + Math.floor(random() * 107);
         const span = 8 + Math.floor(random() * 53);
-        const crest = Math.floor(random() * span / 3);
+        const crest = Math.floor((random() * span) / 3);
         // Paint overhanging ends into the opposite edge of the tile.
         for (const x of [start - strip.width, start, start + strip.width]) {
             g.fillStyle = y < 59 ? "#ab909e" : "#dfaaa0";
@@ -62,12 +65,18 @@ function makeCloudStrip() {
 const cloudStrip = makeCloudStrip();
 
 // The same bands, spread a few pixels each way and filled with a rain-grey shadow.
-function makeStormStrip() {
-    const strip = document.createElement("canvas");
-    strip.width = cloudStrip.width;
-    strip.height = cloudStrip.height;
-    const g = strip.getContext("2d");
-    for (const [dx, dy] of [[0, 0], [-3, 0], [3, 0], [0, -2], [0, 2], [-2, 1], [2, -1]]) {
+function makeStormStrip(): HTMLCanvasElement {
+    const strip = offscreen(cloudStrip.width, cloudStrip.height);
+    const g = context2d(strip);
+    for (const [dx, dy] of [
+        [0, 0],
+        [-3, 0],
+        [3, 0],
+        [0, -2],
+        [0, 2],
+        [-2, 1],
+        [2, -1]
+    ]) {
         for (const wrap of [-strip.width, 0, strip.width]) g.drawImage(cloudStrip, dx + wrap, dy);
     }
     g.globalCompositeOperation = "source-in";
@@ -81,11 +90,15 @@ function makeStormStrip() {
 
 const stormStrip = makeStormStrip();
 
-export function drawClouds() {
+export function drawClouds(): void {
     const shift = Math.round(atmosphereTime * 1.6 - camera.x * sky.rate) % cloudStrip.width;
     const storm = weather();
     ctx.save();
-    for (const [strip, alpha] of [[stormStrip, 0.88 * storm], [cloudStrip, 0.56 + 0.2 * storm]]) {
+    const strips: [HTMLCanvasElement, number][] = [
+        [stormStrip, 0.88 * storm],
+        [cloudStrip, 0.56 + 0.2 * storm]
+    ];
+    for (const [strip, alpha] of strips) {
         if (alpha <= 0) continue;
         ctx.globalAlpha = alpha;
         for (let x = shift > 0 ? shift - strip.width : shift; x < canvas.width; x += strip.width) {
@@ -96,7 +109,12 @@ export function drawClouds() {
 }
 
 // Only the slopes rising toward the east catch the light; the rest keep the flat fill.
-function ridgeShoulders(g, width, ridge, color) {
+function ridgeShoulders(
+    g: CanvasRenderingContext2D,
+    width: number,
+    ridge: (x: number) => number,
+    color: Color
+): void {
     g.fillStyle = color;
     for (let x = 0; x < width; x++) {
         const rise = ridge(x - 2) - ridge(x + 2);
@@ -105,14 +123,19 @@ function ridgeShoulders(g, width, ridge, color) {
     }
 }
 
-function aqueduct(g, width) {
+function aqueduct(g: CanvasRenderingContext2D, width: number): void {
     const random = seededRandom(1349);
     for (let x = 0; x < width; x++) {
         const y = Math.round(141 + 11 * Math.sin(x / 68) + 8 * Math.sin(x / 26) + 2 * Math.cos(x / 7));
         g.fillStyle = "#bc9f98";
         g.fillRect(x, y, 1, canvas.height - y);
     }
-    ridgeShoulders(g, width, x => 141 + 11 * Math.sin(x / 68) + 8 * Math.sin(x / 26) + 2 * Math.cos(x / 7), "#c5a79a");
+    ridgeShoulders(
+        g,
+        width,
+        x => 141 + 11 * Math.sin(x / 68) + 8 * Math.sin(x / 26) + 2 * Math.cos(x / 7),
+        "#c5a79a"
+    );
     const face = "#ac9291";
     g.fillStyle = face;
     for (let x = 98; x < width - 18; x += 23) {
@@ -129,13 +152,21 @@ function aqueduct(g, width) {
         if (random() < 0.5) g.fillRect(x + 2, 112, 3 + Math.floor(random() * 6), 2);
         g.fillStyle = face;
     }
-    for (const [x, top, w] of [[144,95,5], [162,84,8], [174,91,16], [194,65,9],
-        [239,102,5], [391,89,6], [442,96,12], [486,77,8]]) {
+    for (const [x, top, w] of [
+        [144, 95, 5],
+        [162, 84, 8],
+        [174, 91, 16],
+        [194, 65, 9],
+        [239, 102, 5],
+        [391, 89, 6],
+        [442, 96, 12],
+        [486, 77, 8]
+    ]) {
         g.fillStyle = face;
         g.fillRect(x, top, w, 115 - top);
         g.fillRect(x - 1, top + 5, w + 2, 2);
         for (let u = 0; u < w; u++) {
-            const h = Math.floor((1 - Math.abs(2 * u / w - 1)) * w * 0.85);
+            const h = Math.floor((1 - Math.abs((2 * u) / w - 1)) * w * 0.85);
             g.fillRect(x + u, top - h, 1, h);
         }
         g.fillStyle = "#c4a398";
@@ -162,7 +193,7 @@ function aqueduct(g, width) {
     }
 }
 
-function woods(g, width, near) {
+function woods(g: CanvasRenderingContext2D, width: number, near: boolean): void {
     const random = seededRandom(near ? 434 : 289);
     // A separate stream picks the taller trees, so every existing tree keeps its place and shape.
     const tall = seededRandom(near ? 9434 : 9289);
@@ -176,7 +207,7 @@ function woods(g, width, near) {
         g.fillStyle = shade;
         g.fillRect(x - 4, base, 9, canvas.height - base);
         for (let y = 0; y <= h; y++) {
-            const r = Math.floor(radius * y / h * (y % 5 === 0 ? 0.72 : 1));
+            const r = Math.floor(((radius * y) / h) * (y % 5 === 0 ? 0.72 : 1));
             g.fillStyle = shade;
             g.fillRect(x - r, base - h + y, 2 * r + 1, 1);
             if (r > 0 && y % 5 === 1) {
@@ -188,17 +219,25 @@ function woods(g, width, near) {
 }
 
 // Knots give the trunk and each fork its own changing width in world pixels.
-function growTree(g, baseX, baseY, scale, facing, seed) {
+function growTree(
+    g: CanvasRenderingContext2D,
+    baseX: number,
+    baseY: number,
+    scale: number,
+    facing: Facing,
+    seed: number
+): void {
     const random = seededRandom(seed);
-    const px = x => Math.round(baseX + x * scale * facing);
-    const py = y => Math.round(baseY + y * scale);
-    function span(x, y, w, color) {
-        const a = px(x), b = px(x + w);
+    const px = (x: number): number => Math.round(baseX + x * scale * facing);
+    const py = (y: number): number => Math.round(baseY + y * scale);
+    function span(x: number, y: number, w: number, color: Color): void {
+        const a = px(x),
+            b = px(x + w);
         g.fillStyle = color;
-        g.fillRect(Math.min(a, b), py(y), Math.max(1, Math.abs(b - a)),
-            Math.max(1, py(y + 1) - py(y)));
+        g.fillRect(Math.min(a, b), py(y), Math.max(1, Math.abs(b - a)), Math.max(1, py(y + 1) - py(y)));
     }
-    function limb(knots) {
+    // Each knot is [x, y, width] in tree units.
+    function limb(knots: [x: number, y: number, width: number][]): void {
         for (let i = 1; i < knots.length; i++) {
             const [x, y, w] = knots[i - 1];
             const [endX, endY, endW] = knots[i];
@@ -213,24 +252,48 @@ function growTree(g, baseX, baseY, scale, facing, seed) {
             }
         }
     }
-    limb([[0,1,29],[-4,-13,17],[-2,-60,14],[-9,-112,11],[1,-154,9],[-6,-197,5]]);
-    const crowns = [[-6,-194,45], [-33,-161,46], [14,-146,37]];
-    for (const [side, joint, reach] of [[-1,-40,77],[1,-57,46],[-1,-94,106],
-        [1,-106,66],[-1,-133,75],[1,-149,49]]) {
+    limb([
+        [0, 1, 29],
+        [-4, -13, 17],
+        [-2, -60, 14],
+        [-9, -112, 11],
+        [1, -154, 9],
+        [-6, -197, 5]
+    ]);
+    const crowns: [x: number, y: number, radius: number][] = [
+        [-6, -194, 45],
+        [-33, -161, 46],
+        [14, -146, 37]
+    ];
+    for (const [side, joint, reach] of [
+        [-1, -40, 77],
+        [1, -57, 46],
+        [-1, -94, 106],
+        [1, -106, 66],
+        [-1, -133, 75],
+        [1, -149, 49]
+    ]) {
         const tip = side * (reach + Math.floor(random() * 9));
         const top = joint - 38 - Math.floor(random() * 18);
         const elbow = tip * 0.43;
         const middle = Math.floor((joint + top) / 2);
-        limb([[-5,joint,9],[elbow,middle,5],[tip,top,2]]);
-        limb([[elbow,middle,4],[tip * 0.64,top - 12,1]]);
-        crowns.push([tip,top - 2,28 + random() * 11], [tip * 0.64,top - 14,18]);
+        limb([
+            [-5, joint, 9],
+            [elbow, middle, 5],
+            [tip, top, 2]
+        ]);
+        limb([
+            [elbow, middle, 4],
+            [tip * 0.64, top - 12, 1]
+        ]);
+        crowns.push([tip, top - 2, 28 + random() * 11], [tip * 0.64, top - 14, 18]);
     }
-    function leaves(cx, cy, radius) {
+    function leaves(cx: number, cy: number, radius: number): void {
         for (let i = 0; i < 54; i++) {
             const angle = random() * Math.PI * 2;
             const r = Math.sqrt(random());
             const x = cx + Math.cos(angle) * r * radius;
-            const y = cy + Math.sin(angle) * r * radius * 0.40 - i / 12;
+            const y = cy + Math.sin(angle) * r * radius * 0.4 - i / 12;
             const w = 4 + random() * 6;
             const shade = i < 20 ? "#283638" : i < 38 ? "#364542" : random() < 0.45 ? "#58634a" : "#495744";
             for (let dy = -3; dy <= 3; dy++) {
@@ -246,7 +309,7 @@ function growTree(g, baseX, baseY, scale, facing, seed) {
     for (const crown of crowns) leaves(...crown);
 }
 
-function bankside(g) {
+function bankside(g: CanvasRenderingContext2D): void {
     const random = seededRandom(6724);
     for (const bank of level.solids.filter(s => s.kind === "bank")) {
         g.save();
@@ -263,8 +326,8 @@ function bankside(g) {
             const y = Math.floor(random() ** 1.5 * bank.height);
             const w = 3 + random() * 18;
             const h = 2 + Math.floor(random() * 5);
-            g.fillStyle = y < 30 ? (random() < 0.6 ? "#504042" : "#45373c") :
-                (random() < 0.5 ? "#302e35" : "#3e333a");
+            g.fillStyle =
+                y < 30 ? (random() < 0.6 ? "#504042" : "#45373c") : random() < 0.5 ? "#302e35" : "#3e333a";
             for (let row = -h; row <= h; row++) {
                 const span = Math.ceil(w * (1 - (row / (h + 1)) ** 2));
                 g.fillRect(x - span + row, y + row, 2 * span, 1);
@@ -345,13 +408,17 @@ function bankside(g) {
 }
 
 export const sky = scenery(0.04, sunset);
-export const backdrop = [
+export const backdrop: Layer[] = [
     scenery(0.16, aqueduct),
-    scenery(0.29, (g, w) => woods(g, w, false)),
-    scenery(0.48, (g, w) => woods(g, w, true))
+    scenery(0.29, (g, w) => {
+        woods(g, w, false);
+    }),
+    scenery(0.48, (g, w) => {
+        woods(g, w, true);
+    })
 ];
 export const bigTrees = scenery(1, g => {
-    growTree(g, -16, 180, 0.80, -1, 438);
+    growTree(g, -16, 180, 0.8, -1, 438);
     growTree(g, 451, 180, 1.05, 1, 811);
     growTree(g, 734, 170, 0.76, -1, 362);
     growTree(g, 1031, 170, 0.96, 1, 995);
@@ -359,7 +426,7 @@ export const bigTrees = scenery(1, g => {
 
 export const forestFloor = scenery(1, bankside);
 
-function foregroundPlants(g, width) {
+function foregroundPlants(g: CanvasRenderingContext2D, width: number): void {
     const random = seededRandom(3107);
     const rootY = canvas.height + 2;
     for (let center = -8; center < width + 35;) {
@@ -383,7 +450,7 @@ function foregroundPlants(g, width) {
                 if (leafy && row === nextLeaf) {
                     const length = Math.ceil((6 + random() * 6) * (1 - 0.55 * t));
                     for (let n = 0; n < length; n++) {
-                        const thickness = 1 + Math.round(3 * Math.sin(Math.PI * n / length));
+                        const thickness = 1 + Math.round(3 * Math.sin((Math.PI * n) / length));
                         g.fillRect(x + side * n, y - Math.floor(n * 0.6), 1, thickness);
                     }
                     side = -side;
