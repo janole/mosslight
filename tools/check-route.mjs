@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { gamePage } from "./baseline/browser.mjs";
 
+// Plays the built game offline on the single crossing and on ?stage=double, stepping frames by
+// hand. On each: the demo reaches the finish and loops, then keyboard play crosses again with a
+// deliberate miss at the second gap, which must respawn at the second checkpoint.
+
 const browser = await chromium.launch();
 try {
     const page = await browser.newPage({ offline: true });

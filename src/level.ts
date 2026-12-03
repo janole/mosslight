@@ -1,6 +1,11 @@
 import type { Level, Point, Rect, Segment } from "./types.ts";
 
 // Coordinates in a segment are relative to its left edge. Entry and exit are ground heights there.
+//
+// Each piece of art draws from its own seed. The crossing was once painted from one random stream
+// per kind (banks 6724, bridge and landing 32814, ruins 5521), so the large seeds below are where
+// that stream stood when the piece began: they keep the art pixel-identical. New pieces can use
+// any seed.
 const bridge: Segment = {
     width: 432,
     entryY: 180,
@@ -18,6 +23,8 @@ const gap: Segment = {
     banks: [{ x: 0, y: 180, width: 188, height: 90, seed: 2679794783 }],
     jumpEdges: [{ x: 188, y: 180 }],
     trees: [{ x: 19, y: 180, scale: 1.05, facing: 1, seed: 811 }],
+    // Ruins sit in gaps of the big trees: the arch under open sky on this bank, and on the next
+    // the pier and stump either side of the east trunk and below its lowest limbs.
     ruins: [{ kind: "brokenArch", x: 108, y: 180, seed: 5521 }]
 };
 const sanctuary: Segment = {
@@ -107,6 +114,7 @@ export function assemble(segments: Segment[], finish: Point): Level {
 }
 
 const crossing = [bridge, gap, sanctuary];
+// ?stage=double chains the crossing twice: the test stage for joins, checkpoints and the demo.
 const segments =
     new URLSearchParams(location.search).get("stage") === "double" ? [...crossing, ...crossing] : crossing;
 export const level = assemble(segments, { x: 278, y: 130 });
