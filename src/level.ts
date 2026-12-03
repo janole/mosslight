@@ -1,4 +1,4 @@
-import type { Level, Point, Segment } from "./types.ts";
+import type { Level, Point, Rect, Segment } from "./types.ts";
 
 // Coordinates in a segment are relative to its left edge. Entry and exit are ground heights there.
 const bridge: Segment = {
@@ -72,8 +72,14 @@ export function assemble(segments: Segment[], finish: Point): Level {
         function place<T extends Point>(p: T): T {
             return { ...p, x: p.x + dx, y: p.y + dy };
         }
-        for (const key of ["banks", "rivers", "arches"] as const)
-            stage[key].push(...(segment[key] ?? []).map(place));
+        // Banks and rivers stand on the floor of the stage, so a raised segment keeps them reaching it.
+        function grounded<T extends Rect>(r: T): T {
+            const placed = place(r);
+            return { ...placed, height: Math.max(r.height, stage.height - placed.y) };
+        }
+        stage.banks.push(...(segment.banks ?? []).map(grounded));
+        stage.rivers.push(...(segment.rivers ?? []).map(grounded));
+        stage.arches.push(...(segment.arches ?? []).map(place));
         stage.decks.push(...(segment.decks ?? []).map(d => ({ ...place(d), postBase: d.postBase + dy })));
         for (const local of segment.landings ?? []) {
             const landing = { ...place(local), holds: local.holds.map(place) };
