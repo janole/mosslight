@@ -1,6 +1,6 @@
 import { type Brush, camera, canvas, ctx, type Random,seededRandom } from "./canvas.ts";
 import { level } from "./level.ts";
-import { drawKeyed, type KeyedImage, type Paint,paintKeyed, sunset } from "./palette.ts";
+import { drawKeyed, type KeyedImage, type Paint, paintKeyed, type PalettePair, sunset } from "./palette.ts";
 import { type Spatial,spatial } from "./spatial.ts";
 
 // Scenery is drawn in fixed-width tiles, painted on demand around the camera and dropped once
@@ -19,11 +19,13 @@ export type Columns = (g: CanvasRenderingContext2D, left: number, right: number,
 /** A layer paints its passes in order; a pass is either columns or a set of pieces. */
 export type Pass = Columns | Spatial<Piece>;
 
-/** A scrolling layer; rate 1 moves with the world, less is further away, more passes in front. */
+/** A scrolling layer over [left, right) of its own pixels; rate 1 moves with the world, less is further away, more passes in front. */
 export interface Layer {
     rate: number;
-    width: number;
+    left: number;
+    right: number;
     passes: Pass[];
+    palettes: PalettePair;
     // Painted tiles by index; null marks a tile with nothing in it.
     tiles: Map<number, KeyedImage | null>;
 }
@@ -78,27 +80,47 @@ export function pieces(list: readonly Piece[]): Spatial<Piece>
 
 let tileWidth = 256;
 const layers: Layer[] = [];
+// The layers of the stage in view: the only ones drawn, prepared and holding tiles.
+let active: readonly Layer[] = [];
 
-/** A layer wide enough to cover the whole level at its scroll rate. */
-export function layer(rate: number, build: (width: number) => Pass[]): Layer
+/** How wide a layer at this scroll rate must be to cover the whole level. */
+export function levelWidth(rate: number): number
 {
-    const width = canvas.width + Math.ceil((level.width - canvas.width) * rate);
-    const made: Layer = { rate, width, passes: build(width), tiles: new Map() };
+    return canvas.width + Math.ceil((level.width - canvas.width) * rate);
+}
+
+/** A layer showing only the stretch [left, right) of passes built across the whole level; pieces outside it are dropped. */
+export function layer(rate: number, passes: readonly Pass[], left: number, right: number, palettes: PalettePair): Layer
+{
+    const kept = passes.map(pass =>
+        typeof pass === "function"
+            ? pass
+            : pieces(pass.near(left, right).filter(p => p.left < right && p.right > left)),
+    );
+    const made: Layer = { rate, left, right, passes: kept, palettes, tiles: new Map() };
     layers.push(made);
     return made;
+}
+
+/** Makes these the layers in use; every other layer lets go of its tiles. */
+export function useLayers(next: readonly Layer[]): void
+{
+    if (next === active) {return;}
+    for (const layer of active) {if (!next.includes(layer)) {layer.tiles.clear();}}
+    active = next;
 }
 
 function paintTile(layer: Layer, index: number): KeyedImage | null
 {
     const left = index * tileWidth;
-    const right = Math.min(layer.width, left + tileWidth);
+    const right = Math.min(layer.right, left + tileWidth);
     const passes = layer.passes.map(pass =>
         typeof pass === "function"
             ? pass
             : pass.near(left, right).filter(p => p.left < right && p.right > left),
     );
     if (passes.every(pass => typeof pass !== "function" && pass.length === 0)) {return null;}
-    return paintKeyed(right - left, canvas.height, (g, paint) =>
+    return paintKeyed(layer.palettes, right - left, canvas.height, (g, paint) =>
     {
         g.translate(-left, 0);
         for (const pass of passes)
@@ -120,23 +142,24 @@ function tile(layer: Layer, index: number): KeyedImage | null
     return image;
 }
 
-// The tiles in view, and one either side kept ready.
-function reach(layer: Layer): { offset: number; first: number; last: number; count: number }
+// The tiles in view, and one either side kept ready; tiles from lowest to highest exist.
+function reach(layer: Layer): { offset: number; first: number; last: number; lowest: number; highest: number }
 {
     const offset = Math.round(camera.x * layer.rate);
     return {
         offset,
         first: Math.floor(offset / tileWidth),
         last: Math.floor((offset + canvas.width - 1) / tileWidth),
-        count: Math.ceil(layer.width / tileWidth),
+        lowest: Math.floor(layer.left / tileWidth),
+        highest: Math.ceil(layer.right / tileWidth) - 1,
     };
 }
 
 /** Draws a layer's tiles in view, painting missing ones and dropping those far out of view. */
 export function drawLayer(layer: Layer): void
 {
-    const { offset, first, last, count } = reach(layer);
-    for (let index = Math.max(0, first); index <= Math.min(count - 1, last); index++)
+    const { offset, first, last, lowest, highest } = reach(layer);
+    for (let index = Math.max(lowest, first); index <= Math.min(highest, last); index++)
     {
         const image = tile(layer, index);
         if (image) {drawKeyed(ctx, image, index * tileWidth - offset, 0);}
@@ -150,12 +173,12 @@ export function drawLayer(layer: Layer): void
 /** Paints one tile just outside the view ahead of time; call after each frame is drawn. */
 export function prepareTiles(): void
 {
-    for (const layer of layers)
+    for (const layer of active)
     {
-        const { first, last, count } = reach(layer);
+        const { first, last, lowest, highest } = reach(layer);
         for (const index of [last + 1, first - 1])
         {
-            if (index >= 0 && index < count && !layer.tiles.has(index))
+            if (index >= lowest && index <= highest && !layer.tiles.has(index))
             {
                 tile(layer, index);
                 return;
@@ -171,7 +194,7 @@ export function setTileWidth(width: number): void
     for (const layer of layers) {layer.tiles.clear();}
 }
 
-/** Painted tile pictures held right now, counting each palette key's canvas once. */
+/** Painted tile pictures held right now, counting each key's canvas once. */
 export function tileStats(): { tiles: number; canvases: number; pixels: number }
 {
     const canvases = new Set<HTMLCanvasElement>();

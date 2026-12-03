@@ -75,10 +75,21 @@ export interface Segment extends Partial<Features> {
     exitY: number;
 }
 
-/** Where a stage of a chapter starts (its first checkpoint) and where it is finished. */
+/** The look a stage is drawn in (src/scenes.ts); the forest is the only one so far. */
+export type SceneName = "forest";
+
+/** A stage to assemble: its scene and its segments in order. */
+export interface StagePlan {
+    scene: SceneName;
+    segments: Segment[];
+}
+
+/** Where a stage of a chapter begins (its first segment's left edge), starts (its first checkpoint) and is finished. */
 export interface Stage {
+    left: number;
     start: Point;
     finish: Point;
+    scene: SceneName;
 }
 
 /** A whole assembled chapter, its stages in order, with its collision shapes. */

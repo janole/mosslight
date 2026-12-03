@@ -1,5 +1,5 @@
 import { required } from "./assert.ts";
-import type { Level, Point, Rect, Segment } from "./types.ts";
+import type { Level, Point, Rect, Segment, StagePlan } from "./types.ts";
 
 // Coordinates in a segment are relative to its left edge. Entry and exit are ground heights there.
 //
@@ -157,8 +157,8 @@ const step: Segment = {
     ],
 };
 
-/** Lays stages end to end with a step between; finish is local to each stage's last segment. */
-export function assemble(stageSegments: Segment[][], finish: Point): Level
+/** Lays stages end to end with a step between, each keeping its scene; finish is local to each stage's last segment. */
+export function assemble(plans: StagePlan[], finish: Point): Level
 {
     const stage: Level = {
         width: 0,
@@ -177,7 +177,7 @@ export function assemble(stageSegments: Segment[][], finish: Point): Level
         climbZones: [],
         solids: [],
     };
-    let ground = stageSegments[0]?.[0]?.entryY ?? 0;
+    let ground = plans[0]?.segments[0]?.entryY ?? 0;
     // Lays one segment at the end of the level and returns how it moved local points.
     function lay(segment: Segment): <T extends Point>(p: T) => T
     {
@@ -219,14 +219,17 @@ export function assemble(stageSegments: Segment[][], finish: Point): Level
         stage.width += segment.width;
         return place;
     }
-    for (const [i, list] of stageSegments.entries())
+    for (const [i, { scene, segments }] of plans.entries())
     {
         if (i) {lay(step);}
-        const places = list.map(lay);
-        const start = required(list[0]?.checkpoints?.[0], "a stage's first checkpoint");
+        const left = stage.width;
+        const places = segments.map(lay);
+        const start = required(segments[0]?.checkpoints?.[0], "a stage's first checkpoint");
         stage.stages.push({
+            left,
             start: required(places[0], "a stage's first segment")(start),
             finish: required(places.at(-1), "a stage's last segment")(finish),
+            scene,
         });
     }
     for (const [kind, pieces] of [
@@ -242,14 +245,14 @@ export function assemble(stageSegments: Segment[][], finish: Point): Level
 
 // Quiet stretches sit between the demanding ones, and no checkpoint is more than a screen behind a
 // place where a miss can fall.
-const full = [bridge, gap, sanctuary, glade, aqueduct, brook, overlook];
+const full: StagePlan = { scene: "forest", segments: [bridge, gap, sanctuary, glade, aqueduct, brook, overlook] };
 /** The chapter's title, shown on its cards. */
 export const chapterTitle = "Chapter I · The Long Crossing";
 // The chapter plays the stage three times, joined by fades. Test layouts: ?stage=double is one
 // stage of two copies, for joins, checkpoints and the demo; ?stage=long a chapter of six stages,
 // for chunked drawing on a level about twice the chapter's width.
-const layouts: Partial<Record<string, Segment[][]>> = {
-    double: [[...full, ...full]],
+const layouts: Partial<Record<string, StagePlan[]>> = {
+    double: [{ scene: "forest", segments: [...full.segments, ...full.segments] }],
     long: Array.from({ length: 6 }, () => full),
 };
 const chosen = layouts[new URLSearchParams(location.search).get("stage") ?? ""] ?? [full, full, full];

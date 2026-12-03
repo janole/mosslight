@@ -1,0 +1,151 @@
+import { required } from "./assert.ts";
+import { drawRain, drawSplashes, type RainLayer } from "./atmosphere.ts";
+import { camera, canvas } from "./canvas.ts";
+import { type Layer, layer, levelWidth, type Pass, pieces, useLayers } from "./chunks.ts";
+import { level } from "./level.ts";
+import { forestPalettes, type Paint, type PalettePair } from "./palette.ts";
+import { backdrop, bankside, bigTrees, drawClouds, foreground, sky, skyRate } from "./scenery.ts";
+import { ruins, structures } from "./stonework.ts";
+import type { SceneName, SeededRect, Stage } from "./types.ts";
+
+// A scene is the look a stage names: its palette pair, its far and near layers, the art of its
+// banks and its weather. Each stage builds its own layers, over the stretch its views can show,
+// and the stage under the middle of the view decides which layers and palette are drawn. In play
+// the view only moves from one stage to the next while the fade between them is dark.
+
+/** A layer's scroll rate and the passes it paints, built across the whole level's width at that rate. */
+interface LayerPlan {
+    rate: number;
+    build: (width: number) => Pass[];
+}
+
+/** Everything that gives a stage its look. */
+export interface Scene {
+    palettes: PalettePair;
+    sky: LayerPlan;
+    // Drawn over the sky every frame, such as drifting clouds.
+    overSky(): void;
+    backdrop: LayerPlan[];
+    trees: LayerPlan;
+    ground(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): void;
+    foreground: LayerPlan;
+    // What falls in the three depths of weather, and what it does where it lands.
+    weather: { fall(depth: RainLayer): void; settle(): void };
+}
+
+const scenes: Record<SceneName, Scene> = {
+    forest: {
+        palettes: forestPalettes,
+        sky: { rate: skyRate, build: sky },
+        overSky: drawClouds,
+        backdrop,
+        trees: { rate: 1, build: bigTrees },
+        ground: bankside,
+        foreground: { rate: 1.4, build: foreground },
+        weather: { fall: drawRain, settle: drawSplashes },
+    },
+};
+
+/** The layers a stage draws, in its scene's palette pair. */
+export interface Look {
+    scene: Scene;
+    sky: Layer;
+    backdrop: Layer[];
+    ruins: Layer;
+    trees: Layer;
+    structures: Layer;
+    floor: Layer;
+    foreground: Layer;
+    // Every layer above, in the order tiles are prepared ahead.
+    layers: Layer[];
+}
+
+// Stonework is the same in every scene; only its palette pair follows the stage.
+const ruinPlan: LayerPlan = { rate: 1, build: ruins };
+const structurePlan: LayerPlan = { rate: 1, build: structures };
+// Each scene's banks, drawn in its ground art.
+const floorPlans = new Map<Scene, LayerPlan>();
+function floorPlan(scene: Scene): LayerPlan
+{
+    let plan = floorPlans.get(scene);
+    if (!plan)
+    {
+        plan = {
+            rate: 1,
+            // Each bank paints inside its own clip, so its extent is the bank itself.
+            build: () => [
+                pieces(
+                    level.banks.map(bank => ({
+                        left: bank.x,
+                        right: bank.x + bank.width,
+                        draw: (g: CanvasRenderingContext2D, paint: Paint) =>
+                        {
+                            scene.ground(g, bank, paint);
+                        },
+                    })),
+                ),
+            ],
+        };
+        floorPlans.set(scene, plan);
+    }
+    return plan;
+}
+
+// Passes are built once per plan across the whole level and shared by every stage that uses it,
+// so art drawn from a stream lies where it would in one level-wide picture.
+const built = new Map<LayerPlan, Pass[]>();
+
+// The view belongs to the stage under its middle: a stage owns camera positions from where its
+// middle crosses the stage's left edge to where it crosses the next stage's.
+function cameraSpan(index: number): [from: number, to: number]
+{
+    const half = canvas.width / 2;
+    const end = level.width - canvas.width;
+    const clamp = (x: number): number => Math.max(0, Math.min(end, x));
+    const stage = required(level.stages[index], "a stage");
+    const next = level.stages[index + 1];
+    return [index === 0 ? 0 : clamp(stage.left - half), next ? clamp(next.left - half) : end];
+}
+
+function stageLook({ scene: name }: Stage, index: number): Look
+{
+    const scene = scenes[name];
+    const [from, to] = cameraSpan(index);
+    function make(plan: LayerPlan): Layer
+    {
+        let passes = built.get(plan);
+        if (!passes)
+        {
+            passes = plan.build(levelWidth(plan.rate));
+            built.set(plan, passes);
+        }
+        const left = Math.floor(from * plan.rate);
+        return layer(plan.rate, passes, left, Math.ceil(to * plan.rate) + canvas.width, scene.palettes);
+    }
+    const look = {
+        scene,
+        sky: make(scene.sky),
+        backdrop: scene.backdrop.map(make),
+        trees: make(scene.trees),
+        floor: make(floorPlan(scene)),
+        foreground: make(scene.foreground),
+        structures: make(structurePlan),
+        ruins: make(ruinPlan),
+    };
+    return {
+        ...look,
+        layers: [look.sky, ...look.backdrop, look.trees, look.floor, look.foreground, look.structures, look.ruins],
+    };
+}
+
+const looks = level.stages.map(stageLook);
+
+/** The look of the stage in view; its layers become the ones drawn and prepared ahead. */
+export function lookInView(): Look
+{
+    let index = 0;
+    while (index + 1 < looks.length && camera.x >= cameraSpan(index + 1)[0]) {index++;}
+    const look = required(looks[index], "a stage's look");
+    useLayers(look.layers);
+    return look;
+}

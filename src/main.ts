@@ -1,4 +1,4 @@
-import { drawMotes, drawRain, drawRiver, drawSplashes, drawSwarms, weather } from "./atmosphere.ts";
+import { drawMotes, drawRiver, drawSwarms, weather } from "./atmosphere.ts";
 import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.ts";
 import { fade } from "./chapter.ts";
 import { drawLayer, prepareTiles, setTileWidth, tileStats } from "./chunks.ts";
@@ -8,9 +8,8 @@ import { level } from "./level.ts";
 import { clearInput, currentStage, setDemonstrating, setTraveler, traveler, update } from "./movement.ts";
 import { color, drawKeyed, setScenePalette } from "./palette.ts";
 import { drawRopes, hangingSway } from "./ropes.ts";
-import { backdrop, bigTrees, drawClouds, foreground, forestFloor, sky } from "./scenery.ts";
+import { lookInView } from "./scenes.ts";
 import { spatialRects } from "./spatial.ts";
-import { ruinLayer, structures } from "./stonework.ts";
 import { travelerPose } from "./traveler.ts";
 import type { Level, Point, Traveler } from "./types.ts";
 
@@ -18,14 +17,15 @@ const banks = spatialRects(level.banks);
 
 function draw(): void
 {
-    // The shower blends the whole palette toward rain; nothing is overlaid afterwards.
-    setScenePalette(weather());
-    drawLayer(sky);
-    drawClouds();
-    backdrop.forEach(drawLayer);
-    drawRain(0);
-    drawLayer(ruinLayer);
-    drawLayer(bigTrees);
+    const look = lookInView();
+    // The shower blends the scene's whole palette toward wet; nothing is overlaid afterwards.
+    setScenePalette(look.scene.palettes, weather());
+    drawLayer(look.sky);
+    look.scene.overSky();
+    look.backdrop.forEach(drawLayer);
+    look.scene.weather.fall(0);
+    drawLayer(look.ruins);
+    drawLayer(look.trees);
 
     drawRiver();
     drawMotes(false);
@@ -34,12 +34,12 @@ function draw(): void
     {
         fillWorldRect(bank.x, bank.y, bank.width, bank.height, color("bankFace"));
     }
-    drawLayer(structures);
+    drawLayer(look.structures);
     drawRopes();
-    drawLayer(forestFloor);
+    drawLayer(look.floor);
     drawSwarms();
-    drawSplashes();
-    drawRain(1);
+    look.scene.weather.settle();
+    look.scene.weather.fall(1);
 
     drawMotes(true);
     for (const { finish } of level.stages) {fillWorldRect(finish.x - 3, finish.y - 2, 6, 2, color("finish"));}
@@ -49,8 +49,8 @@ function draw(): void
     ctx.scale(traveler.facing, 1);
     drawKeyed(ctx, image, -origin, -image.height);
     ctx.restore();
-    drawRain(2);
-    drawLayer(foreground);
+    look.scene.weather.fall(2);
+    drawLayer(look.foreground);
     const veil = fade();
     if (veil > 0)
     {

@@ -1,6 +1,6 @@
 import { required } from "./assert.ts";
 import { type Brush, type Random,seededRandom } from "./canvas.ts";
-import { layer, measured, pieces } from "./chunks.ts";
+import { measured, type Pass, pieces } from "./chunks.ts";
 import { level } from "./level.ts";
 import type { Paint } from "./palette.ts";
 import type { Deck, Ruin, SeededRect } from "./types.ts";
@@ -303,7 +303,7 @@ function drawRuin(g: Brush, ruin: Ruin, paint: Paint): void
 }
 
 /** Bridges, then landings with their handholds, then arches, each from its own seed. */
-export const structures = layer(1, () => [
+export const structures = (): Pass[] => [
     pieces([
         ...level.decks.map(deck =>
             measured((g, paint) =>
@@ -333,9 +333,9 @@ export const structures = layer(1, () => [
             }),
         ),
     ]),
-]);
+];
 /** Ruins sit between the far woods and the big trees, so trunks and crowns always pass in front. */
-export const ruinLayer = layer(1, () => [
+export const ruins = (): Pass[] => [
     pieces(
         level.ruins.map(r =>
             measured((g, paint) =>
@@ -344,4 +344,4 @@ export const ruinLayer = layer(1, () => [
             }),
         ),
     ),
-]);
+];

@@ -267,10 +267,13 @@ export const rain: Palette = {
     tan: "#d09261",
 };
 
-/** The palettes cached pictures are painted in, by key. */
-export const palettes = { sunset, rain } satisfies Record<string, Palette>;
-/** The name of a palette a cached picture is painted in. */
-export type PaletteKey = keyof typeof palettes;
+/** A scene's two looks: clear weather and the full shower it blends toward. */
+export interface PalettePair {
+    clear: Palette;
+    wet: Palette;
+}
+/** The forest's dry evening and its shower. */
+export const forestPalettes: PalettePair = { clear: sunset, wet: rain };
 
 type Rgba = [red: number, green: number, blue: number, alpha: number];
 
@@ -326,15 +329,16 @@ export function mixPalettes(from: Palette, to: Palette, t: number): Palette
     return mixed;
 }
 
-// The palette the current frame is drawn in: sunset, blended toward rain by the shower.
-const scene = { rain: 0, colors: sunset as Palette };
+// The palette the current frame is drawn in: the scene's clear key, blended toward wet by the shower.
+const scene = { pair: forestPalettes, rain: 0, colors: sunset as Palette };
 
-/** Called once per frame, before drawing, with how hard it rains (0 to 1). */
-export function setScenePalette(rainAmount: number): void
+/** Called once per frame, before drawing, with the scene in view and how hard it rains (0 to 1). */
+export function setScenePalette(pair: PalettePair, rainAmount: number): void
 {
-    if (rainAmount === scene.rain) {return;}
+    if (pair === scene.pair && rainAmount === scene.rain) {return;}
+    scene.pair = pair;
     scene.rain = rainAmount;
-    scene.colors = mixPalettes(sunset, rain, rainAmount);
+    scene.colors = mixPalettes(pair.clear, pair.wet, rainAmount);
 }
 
 /** A role in the current frame's colours, for what is drawn fresh every frame. */
@@ -346,17 +350,18 @@ export function color(role: Role): Color
 /** Looks a role up while painting a cached picture in one key. */
 export type Paint = (role: Role) => Color;
 
-/** A cached picture painted once per palette key; keys that look the same on it share one canvas. */
+/** A cached picture painted once per key of a palette pair; keys that look the same on it share one canvas. */
 export interface KeyedImage {
     width: number;
     height: number;
-    images: Record<PaletteKey, HTMLCanvasElement>;
+    images: Record<keyof PalettePair, HTMLCanvasElement>;
     // A scratch canvas holding the last blend, for pictures drawn translucent.
     blend?: { image: HTMLCanvasElement; rain: number };
 }
 
-/** Paints a picture per palette key; the painter must be pure in its key so only the colours change. */
+/** Paints a picture per key of a pair; the painter must be pure in its key so only the colours change. */
 export function paintKeyed(
+    pair: PalettePair,
     width: number,
     height: number,
     paint: (g: CanvasRenderingContext2D, paint: Paint) => void,
@@ -367,23 +372,23 @@ export function paintKeyed(
     paint(context2d(dry), role =>
     {
         used.add(role);
-        return sunset[role];
+        return pair.clear[role];
     });
     let wet = dry;
-    if ([...used].some(role => rain[role] !== sunset[role]))
+    if ([...used].some(role => pair.wet[role] !== pair.clear[role]))
     {
         wet = offscreen(width, height);
-        paint(context2d(wet), role => rain[role]);
+        paint(context2d(wet), role => pair.wet[role]);
     }
-    return { width, height, images: { sunset: dry, rain: wet } };
+    return { width, height, images: { clear: dry, wet } };
 }
 
-/** Draws a keyed picture in the current frame's palette by laying rain over sunset at the shower's strength. */
+/** Draws a keyed picture in the current frame's palette by laying wet over clear at the shower's strength. */
 export function drawKeyed(g: CanvasRenderingContext2D, picture: KeyedImage, x: number, y: number): void
 {
-    // Both keys share every opaque pixel's shape, so laying rain over sunset at the shower's
+    // Both keys share every opaque pixel's shape, so laying wet over clear at the shower's
     // strength equals painting the mixed colours, without repainting while the weather turns.
-    const { sunset: dry, rain: wet } = picture.images;
+    const { clear: dry, wet } = picture.images;
     if (scene.rain <= 0 || wet === dry)
     {
         g.drawImage(dry, x, y);
@@ -405,7 +410,7 @@ export function drawKeyed(g: CanvasRenderingContext2D, picture: KeyedImage, x: n
 /** The keyed picture blended into one canvas, for drawing it translucent or many times a frame. */
 export function blendedImage(picture: KeyedImage): HTMLCanvasElement
 {
-    const { sunset: dry, rain: wet } = picture.images;
+    const { clear: dry, wet } = picture.images;
     if (scene.rain <= 0 || wet === dry) {return dry;}
     if (scene.rain >= 1) {return wet;}
     picture.blend ??= { image: offscreen(picture.width, picture.height), rain: -1 };

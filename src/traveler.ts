@@ -1,5 +1,5 @@
 import { required } from "./assert.ts";
-import { type Paint, paintKeyed, type Role } from "./palette.ts";
+import { forestPalettes, type Paint, paintKeyed, type Role } from "./palette.ts";
 import type { Pose, Traveler } from "./types.ts";
 
 // Pattern letters for the palette's cloth roles: hood, red, mid, shadow, dark, kit (boots and
@@ -104,7 +104,8 @@ function pose(
             rows(Math.ceil(lean / 2) + arm[0], headY + 12, arm[1]);
         }
     }
-    return { image: paintKeyed(33, height, drawPose), origin };
+    // The traveler keeps the forest's cloth colours in every scene.
+    return { image: paintKeyed(forestPalettes, 33, height, drawPose), origin };
 }
 
 const hanging: Arm = [0, [".ms", ".sd", "..tf", "..bb"]];

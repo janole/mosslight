@@ -1,11 +1,14 @@
 import { required } from "./assert.ts";
 import { weather } from "./atmosphere.ts";
 import { type Brush, camera, canvas, ctx, type Random,seededRandom } from "./canvas.ts";
-import { type Layer, layer, measured, type Piece,pieces, streamPiece } from "./chunks.ts";
+import { measured, type Pass, type Piece, pieces, streamPiece } from "./chunks.ts";
 import { clock } from "./clock.ts";
 import { level } from "./level.ts";
-import { blendedImage, type Paint,paintKeyed } from "./palette.ts";
+import { blendedImage, forestPalettes, type Paint, paintKeyed } from "./palette.ts";
 import type { Color, Facing, SeededRect } from "./types.ts";
+
+/** How fast the sky and its clouds scroll with the camera. */
+export const skyRate = 0.04;
 
 function sunset(g: CanvasRenderingContext2D, left: number, right: number, paint: Paint): void
 {
@@ -41,7 +44,7 @@ function sunset(g: CanvasRenderingContext2D, left: number, right: number, paint:
     }
 }
 
-const cloudStrip = paintKeyed(768, 113, (g, paint) =>
+const cloudStrip = paintKeyed(forestPalettes, 768, 113, (g, paint) =>
 {
     const strip = g.canvas;
     const random = seededRandom(782);
@@ -66,7 +69,7 @@ const cloudStrip = paintKeyed(768, 113, (g, paint) =>
 // The same bands, spread a few pixels downward and filled with a rain-grey shadow, so a shower
 // gives them a heavy underside rather than an outline. Only the bands' shape is used, so either
 // key of the cloud strip will do.
-const stormStrip = paintKeyed(cloudStrip.width, cloudStrip.height, (g, paint) =>
+const stormStrip = paintKeyed(forestPalettes, cloudStrip.width, cloudStrip.height, (g, paint) =>
 {
     const strip = g.canvas;
     for (const [dx, dy] of [
@@ -79,7 +82,7 @@ const stormStrip = paintKeyed(cloudStrip.width, cloudStrip.height, (g, paint) =>
     ] as const)
     {
         for (const wrap of [-strip.width, 0, strip.width])
-        {g.drawImage(cloudStrip.images.sunset, dx + wrap, dy);}
+        {g.drawImage(cloudStrip.images.clear, dx + wrap, dy);}
     }
     g.globalCompositeOperation = "source-in";
     const shade = g.createLinearGradient(0, 0, 0, strip.height);
@@ -92,7 +95,7 @@ const stormStrip = paintKeyed(cloudStrip.width, cloudStrip.height, (g, paint) =>
 /** Draws the drifting cloud bands, darkening into the storm bank as the shower builds. */
 export function drawClouds(): void
 {
-    const shift = Math.round(clock.play * 1.6 - camera.x * sky.rate) % cloudStrip.width;
+    const shift = Math.round(clock.play * 1.6 - camera.x * skyRate) % cloudStrip.width;
     const storm = weather();
     ctx.save();
     for (const [keyed, alpha] of [
@@ -172,7 +175,7 @@ function tower(g: Brush, x: number, top: number, w: number, paint: Paint): void
 
 // A ridge with an arcade and towers, and a foothill that partly buries the piers, leaving
 // openings of uneven heights. Bays and stones share one stream, in that order.
-function aqueduct(width: number): Layer["passes"]
+function aqueduct(width: number): Pass[]
 {
     const random = seededRandom(1349);
     const bays: Piece[] = [];
@@ -269,7 +272,7 @@ function conifer(
     }
 }
 
-function woods(width: number, near: boolean): Layer["passes"]
+function woods(width: number, near: boolean): Pass[]
 {
     const random = seededRandom(near ? 434 : 289);
     // A separate stream picks the taller trees, so every existing tree keeps its place and shape.
@@ -529,7 +532,8 @@ function bankFerns(g: CanvasRenderingContext2D, bank: SeededRect, random: Random
     }
 }
 
-function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): void
+/** The forest's bank: earth, buried rocks, turf, tufts, roots and ferns, from the bank's seed. */
+export function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): void
 {
     const random = seededRandom(bank.seed);
     g.save();
@@ -549,38 +553,30 @@ function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): 
 }
 
 /** The sunset sky with its sun, the furthest layer. */
-export const sky = layer(0.04, () => [sunset]);
-/** The aqueduct and the two bands of far woods, back to front. */
-export const backdrop: Layer[] = [
-    layer(0.16, aqueduct),
-    layer(0.29, width => woods(width, false)),
-    layer(0.48, width => woods(width, true)),
+export function sky(): Pass[]
+{
+    return [sunset];
+}
+/** The aqueduct and the two bands of far woods, back to front, with their scroll rates. */
+export const backdrop: { rate: number; build: (width: number) => Pass[] }[] = [
+    { rate: 0.16, build: aqueduct },
+    { rate: 0.29, build: width => woods(width, false) },
+    { rate: 0.48, build: width => woods(width, true) },
 ];
 /** The big trees, moving with the world. */
-export const bigTrees = layer(1, () => [
-    pieces(
-        level.trees.map(tree =>
-            measured((g, paint) =>
-            {
-                growTree(g, tree.x, tree.y, tree.scale, tree.facing, tree.seed, paint);
-            }),
+export function bigTrees(): Pass[]
+{
+    return [
+        pieces(
+            level.trees.map(tree =>
+                measured((g, paint) =>
+                {
+                    growTree(g, tree.x, tree.y, tree.scale, tree.facing, tree.seed, paint);
+                }),
+            ),
         ),
-    ),
-]);
-
-/** Each bank paints inside its own clip, so its extent is the bank itself. */
-export const forestFloor = layer(1, () => [
-    pieces(
-        level.banks.map(bank => ({
-            left: bank.x,
-            right: bank.x + bank.width,
-            draw: (g: CanvasRenderingContext2D, paint: Paint) =>
-            {
-                bankside(g, bank, paint);
-            },
-        })),
-    ),
-]);
+    ];
+}
 
 function plantCluster(g: Brush, center: number, spread: number, random: Random, paint: Paint): void
 {
@@ -619,7 +615,7 @@ function plantCluster(g: Brush, center: number, spread: number, random: Random, 
 }
 
 /** Clusters of stalks share one stream: each cluster's spread and the gap after it come from it too. */
-export const foreground = layer(1.4, width =>
+export function foreground(width: number): Pass[]
 {
     const random = seededRandom(3107);
     const clusters: Piece[] = [];
@@ -636,4 +632,4 @@ export const foreground = layer(1.4, width =>
         center += spread * 2 + 11 + random() * 50;
     }
     return [pieces(clusters)];
-});
+}
