@@ -303,8 +303,9 @@ const glen: Segment = {
     trees: [{ x: 176, y: 170, scale: 0.8, facing: 1, seed: 9404 }],
     ruins: [{ kind: "pier", x: 120, y: 170, seed: 9405 }],
 };
-// The aqueduct's crossing again, further along its course: its own stones, trees and ruins, and a
-// breach under its crown that pours a waterfall between the ropes into the river.
+// The aqueduct's crossing again, further along its course: its own stones, trees and ruins. A
+// stretch of its old channel still stands on the crown and still carries water, which pours through
+// a breach in its front between the ropes into the river.
 const aqueductFalls: Segment = {
     ...aqueduct,
     banks: [
@@ -313,7 +314,7 @@ const aqueductFalls: Segment = {
     ],
     rivers: [{ x: 120, y: 227, width: 150, height: 43, seed: 9503 }],
     arches: [{ x: 105, y: 50, width: 180, height: 120, seed: 9504 }],
-    falls: [{ x: 188, y: 66, width: 14, height: 161, seed: 9507 }],
+    falls: [{ x: 188, y: 40, width: 14, height: 187, seed: 9507 }],
     trees: [{ x: 30, y: 170, scale: 0.85, facing: 1, seed: 9505 }],
     ruins: [{ kind: "brokenArch", x: 300, y: 170, seed: 9506 }],
 };

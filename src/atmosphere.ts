@@ -163,9 +163,17 @@ export function drawFalls(): void
                 ctx.fillRect(left + i, fall.y + Math.floor(top), 1, length);
             }
         }
-        // The lip where the water leaves the breach catches the light.
+        // The lip where the water leaves the channel catches the light, and the breach's broken
+        // stone shows dark either side of the water as it crosses the channel wall and the ring.
         ctx.fillStyle = color("fallLit");
         ctx.fillRect(left + 1, fall.y, fall.width - 2, 1);
+        ctx.fillStyle = color("mortar");
+        for (let row = 0; row < 28; row++)
+        {
+            const ragged = (row * 7) % 3 === 0 ? 1 : 0;
+            ctx.fillRect(left - 1 - ragged, fall.y + row, 1 + ragged, 1);
+            ctx.fillRect(left + fall.width, fall.y + row, 1 + ragged, 1);
+        }
         // Foam churns across the foot of the fall and a little beyond.
         for (let i = -6; i < fall.width + 6; i++)
         {

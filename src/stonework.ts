@@ -341,7 +341,57 @@ function ruinedTower(g: Brush, tower: Landing, paint: Paint): void
     hangVine(g, x + width - 6, y - 38, random, paint);
 }
 
-/** Bridges, then landings with their handholds, then arches and towers, each from its own seed. */
+// What is left of an aqueduct's channel on the crown of its arch, where a waterfall leaves it: a
+// trough whose front wall is filled down to the ring, broken off in steps at both ends, with water
+// glinting along its top. The fall itself is drawn over the front in src/atmosphere.ts.
+function channel(g: Brush, fall: SeededRect, paint: Paint): void
+{
+    const a = level.arches.find(arch => arch.x < fall.x && fall.x + fall.width < arch.x + arch.width);
+    if (!a) {return;}
+    const random = seededRandom(fall.seed + 1);
+    const radius = a.width / 2;
+    const rise = Math.round(a.height * 0.7);
+    const spring = a.y + rise;
+    // The ring's outer edge under a column, where the filling stops.
+    const ringTop = (x: number): number =>
+        Math.round(spring - rise * Math.sqrt(Math.max(0, 1 - ((x + 0.5 - a.x - radius) / radius) ** 2)));
+    const lip = fall.y - 2;
+    const left = fall.x - 30 - Math.floor(random() * 6);
+    const right = fall.x + fall.width + 30 + Math.floor(random() * 6);
+    // Toward each end the courses break off lower, a few pixels a column.
+    const top = (x: number): number =>
+        lip + Math.max(0, 9 - (x - left)) + Math.max(0, 9 - (right - 1 - x)) + (x - left < 9 || right - 1 - x < 9 ? Math.floor(random() * 3) : 0);
+    const tops = Array.from({ length: right - left }, (_, i) => top(left + i));
+    const course = 6;
+    for (let row = lip; row < spring; row += course)
+    {
+        for (let i = 0; i < right - left;)
+        {
+            const w = Math.min(right - left - i, 8 + Math.floor(random() * 7));
+            const from = i;
+            stone(
+                g,
+                left + i,
+                w,
+                c => [Math.max(row, required(tops[from + c], "a channel top")), Math.min(row + course, ringTop(left + from + c) + 1)],
+                random,
+                paint,
+            );
+            i += w;
+        }
+    }
+    // Water glints along the channel's top wherever the courses still hold it.
+    for (const [i, t] of tops.entries())
+    {
+        if (t > lip) {continue;}
+        g.fillStyle = (left + i) % 5 ? paint("fall") : paint("fallLit");
+        g.fillRect(left + i, lip, 1, 2);
+    }
+    hangVine(g, left + 4, lip + 8, random, paint);
+    hangVine(g, right - 6, lip + 7, random, paint);
+}
+
+/** Bridges, then landings with their handholds, then arches with any channel they carry, and towers, each from its own seed. */
 export const structures = (): Pass[] => [
     pieces([
         ...level.decks.map(deck =>
@@ -362,6 +412,12 @@ export const structures = (): Pass[] => [
             measured((g, paint) =>
             {
                 arch(g, a, paint);
+            }),
+        ),
+        ...level.falls.map(fall =>
+            measured((g, paint) =>
+            {
+                channel(g, fall, paint);
             }),
         ),
         ...level.towers.map(tower =>

@@ -28,7 +28,6 @@ function draw(): void
     drawLayer(look.trees);
 
     drawRiver();
-    drawFalls();
     drawMotes(false);
 
     for (const bank of banks.near(camera.x, camera.x + canvas.width))
@@ -36,6 +35,8 @@ function draw(): void
         fillWorldRect(bank.x, bank.y, bank.width, bank.height, color("bankFace"));
     }
     drawLayer(look.structures);
+    // The fall pours over the front of the aqueduct's channel and arch, behind the ropes.
+    drawFalls();
     drawRopes();
     drawLayer(look.floor);
     drawSwarms();
