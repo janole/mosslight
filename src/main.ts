@@ -1,10 +1,11 @@
 import { drawMotes, drawRain, drawRiver, drawSplashes, weather } from "./atmosphere.ts";
 import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.ts";
+import { fade } from "./chapter.ts";
 import { drawLayer, prepareTiles, setTileWidth, tileStats } from "./chunks.ts";
 import type { SceneClock } from "./clock.ts";
 import { clock, setClock } from "./clock.ts";
 import { level } from "./level.ts";
-import { clearInput, setDemonstrating, setTraveler, traveler, update } from "./movement.ts";
+import { clearInput, currentStage, setDemonstrating, setTraveler, traveler, update } from "./movement.ts";
 import { color, drawKeyed, setScenePalette } from "./palette.ts";
 import { drawRopes, hangingSway } from "./ropes.ts";
 import { backdrop, bigTrees, drawClouds, foreground, forestFloor, sky } from "./scenery.ts";
@@ -40,7 +41,7 @@ function draw(): void
     drawRain(1);
 
     drawMotes(true);
-    fillWorldRect(level.finish.x - 3, level.finish.y - 2, 6, 2, color("finish"));
+    for (const { finish } of level.stages) {fillWorldRect(finish.x - 3, finish.y - 2, 6, 2, color("finish"));}
     const { image, origin } = travelerPose(traveler);
     ctx.save();
     ctx.translate(Math.round(traveler.x - camera.x) + hangingSway(traveler), Math.round(traveler.y));
@@ -49,6 +50,14 @@ function draw(): void
     ctx.restore();
     drawRain(2);
     drawLayer(foreground);
+    const veil = fade();
+    if (veil > 0)
+    {
+        ctx.globalAlpha = veil;
+        ctx.fillStyle = color("veil");
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalAlpha = 1;
+    }
 }
 
 const step = 1 / 60;
@@ -95,6 +104,8 @@ interface MosslightHandle {
     setDemonstrating(on: boolean): void;
     setTraveler(next: Traveler): void;
     readonly traveler: Traveler;
+    // For the route check (tools/check-route.mjs): the stage being played.
+    readonly stage: number;
     // For the chunk check (tools/check-chunks.mjs).
     prepareTiles(): void;
     setTileWidth(width: number): void;
@@ -121,6 +132,10 @@ window.mosslight = {
     get traveler()
     {
         return traveler;
+    },
+    get stage()
+    {
+        return currentStage();
     },
 };
 

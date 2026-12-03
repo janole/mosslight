@@ -1,8 +1,8 @@
-/** The one scene clock: play time never restarts, weather time restarts with every run so each opens dry. */
+/** The one scene clock: play time never restarts, weather time restarts with every fresh run so each opens dry. */
 export interface SceneClock {
     /** Seconds since page load; drives clouds, water, motes and rain motion, so they never jump. */
     play: number;
-    /** Seconds since the run started; drives the shower cycle. */
+    /** Seconds since the run started; drives the shower cycle and runs on across respawns and stage joins. */
     weather: number;
     // Time of day joins here when nightfall needs it.
 }
@@ -17,7 +17,7 @@ export function advanceClock(dt: number): void
     clock.weather += dt;
 }
 
-/** A fresh run, the demo loop or a keyboard takeover, starts at the dry opening. */
+/** A fresh run (page load, keyboard takeover, the demo loop or the end of a chapter) starts dry. */
 export function startRun(): void
 {
     clock.weather = 0;

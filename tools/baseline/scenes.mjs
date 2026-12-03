@@ -1,7 +1,7 @@
 // Fixed points the baseline captures. Each scene sets the scene clock (play and weather time in
 // src/clock.ts), the traveler and the camera directly, so no capture depends on how long the page
 // has run.
-// Camera x is world pixels; it ranges from 0 to level.width - canvas.width (2010).
+// Camera x is world pixels; every place lies in the chapter's first stage.
 
 // Weather is a function of the clock's weather time; the harness sets play time to match. 0 s is
 // the dry opening, 13 s full rain, 20 s half way through the clearing (see weatherCycle in

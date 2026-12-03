@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { openGame } from "./baseline/browser.mjs";
 
-// Checks the chunked scenery on the built game, on the full stage, ?stage=double and the
-// six-times-longer ?stage=long:
+// Checks the chunked scenery on the built game, on the chapter, ?stage=double and the
+// six-stage ?stage=long:
 // - Seams: a full pan east then west, dry, in full rain and mid-clearing, must give the same
 //   pixels in 256 px tiles as with each layer painted as one picture.
 // - Cost: a second pan at running pace times each frame (drawing plus preparing the next tile)
@@ -103,7 +103,7 @@ for (const stage of ["", "double", "long"]) {
             },
             { tileWidth }
         );
-        results.push({ stage: stage || "full", ...outcome });
+        results.push({ stage: stage || "chapter", ...outcome });
     } finally {
         await browser.close();
     }
@@ -132,7 +132,7 @@ for (const r of results)
 // in two palette keys.
 const bound = 9 * 5 * 2 * tileWidth * 270;
 for (const r of results) assert.ok(r.tilePixels <= bound, `${r.stage}: tiles hold ${r.tilePixels} px`);
-// Frame time must not grow with the stage: the long stage's typical frames stay with the full stage's.
-const [full, , long] = results;
-assert.ok(long.median <= full.median * 2 + 0.5, "median frame time grew with the stage");
-assert.ok(long.p95 <= full.p95 * 2 + 0.5, "p95 frame time grew with the stage");
+// Frame time must not grow with the level: the long chapter's typical frames stay with the chapter's.
+const [chapter, , long] = results;
+assert.ok(long.median <= chapter.median * 2 + 0.5, "median frame time grew with the stage");
+assert.ok(long.p95 <= chapter.p95 * 2 + 0.5, "p95 frame time grew with the stage");

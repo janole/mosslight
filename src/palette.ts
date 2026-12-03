@@ -116,6 +116,8 @@ export const sunset = {
     undergrowth: "#19292b",
     undergrowthLit: "#30413b",
     finish: "#efc994",
+    // The dusk the scene fades through between stages.
+    veil: "#19171d",
     // The traveler.
     hoodLit: "#ffa273",
     cloak: "#c7583b",
@@ -135,7 +137,7 @@ export type Palette = Readonly<Record<Role, Color>>;
 
 /** The full shower: everything behind the traveler cooled and darkened, the sky and clouds a little more. */
 export const rain: Palette = {
-    // The near rain and motes, splashes, the foreground, the finish mark and the traveler keep their
+    // The near rain and motes, splashes, the foreground, the finish mark, the veil and the traveler keep their
     // dry colours, so the hood stays saturated and the route stays readable.
 
     // Sky and sun.
@@ -247,6 +249,8 @@ export const rain: Palette = {
     undergrowth: "#19292b",
     undergrowthLit: "#30413b",
     finish: "#efc994",
+    // The dusk the scene fades through between stages.
+    veil: "#19171d",
     // The traveler.
     hoodLit: "#ffa273",
     cloak: "#c7583b",

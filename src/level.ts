@@ -1,3 +1,4 @@
+import { required } from "./assert.ts";
 import type { Level, Point, Rect, Segment } from "./types.ts";
 
 // Coordinates in a segment are relative to its left edge. Entry and exit are ground heights there.
@@ -144,13 +145,25 @@ const overlook: Segment = {
 /** How far above the soles a hanging traveler's hands are. */
 export const ropeReach = 22;
 
-/** The finish is local to the last segment. Align each entry with the preceding exit. */
-export function assemble(segments: Segment[], finish: Point): Level
+// A short step back down to the bridge's ground height between stages, so a chapter never climbs
+// off the top of the screen. The fade between stages hides it.
+const step: Segment = {
+    width: 60,
+    entryY: 170,
+    exitY: 180,
+    banks: [
+        { x: 0, y: 170, width: 30, height: 100, seed: 61 },
+        { x: 30, y: 180, width: 30, height: 90, seed: 62 },
+    ],
+};
+
+/** Lays stages end to end with a step between; finish is local to each stage's last segment. */
+export function assemble(stageSegments: Segment[][], finish: Point): Level
 {
     const stage: Level = {
         width: 0,
         height: 270,
-        finish,
+        stages: [],
         banks: [],
         decks: [],
         rivers: [],
@@ -164,8 +177,9 @@ export function assemble(segments: Segment[], finish: Point): Level
         climbZones: [],
         solids: [],
     };
-    let ground = segments[0]?.entryY ?? 0;
-    for (const segment of segments)
+    let ground = stageSegments[0]?.[0]?.entryY ?? 0;
+    // Lays one segment at the end of the level and returns how it moved local points.
+    function lay(segment: Segment): <T extends Point>(p: T) => T
     {
         const dx = stage.width,
             dy = ground - segment.entryY;
@@ -201,9 +215,19 @@ export function assemble(segments: Segment[], finish: Point): Level
         stage.trees.push(...(segment.trees ?? []).map(place));
         stage.checkpoints.push(...(segment.checkpoints ?? []).map(place));
         stage.jumpEdges.push(...(segment.jumpEdges ?? []).map(place));
-        stage.finish = place(finish);
         ground = segment.exitY + dy;
         stage.width += segment.width;
+        return place;
+    }
+    for (const [i, list] of stageSegments.entries())
+    {
+        if (i) {lay(step);}
+        const places = list.map(lay);
+        const start = required(list[0]?.checkpoints?.[0], "a stage's first checkpoint");
+        stage.stages.push({
+            start: required(places[0], "a stage's first segment")(start),
+            finish: required(places.at(-1), "a stage's last segment")(finish),
+        });
     }
     for (const [kind, pieces] of [
         ["bank", stage.banks],
@@ -216,28 +240,18 @@ export function assemble(segments: Segment[], finish: Point): Level
     return stage;
 }
 
-// A short step back down to the bridge's ground height, so stages can repeat without climbing
-// off the top of the screen. Only the long test stage uses it.
-const step: Segment = {
-    width: 60,
-    entryY: 170,
-    exitY: 180,
-    banks: [
-        { x: 0, y: 170, width: 30, height: 100, seed: 61 },
-        { x: 30, y: 180, width: 30, height: 90, seed: 62 },
-    ],
-};
-
 // Quiet stretches sit between the demanding ones, and no checkpoint is more than a screen behind a
 // place where a miss can fall.
 const full = [bridge, gap, sanctuary, glade, aqueduct, brook, overlook];
-// Test stages: ?stage=double chains the stage twice, for joins, checkpoints and the demo.
-// ?stage=long repeats it six times with a step down between, for chunked drawing on a stage about
-// six times as wide.
-const stages: Partial<Record<string, Segment[]>> = {
-    double: [...full, ...full],
-    long: [...Array.from({ length: 5 }, () => [...full, step]).flat(), ...full],
+/** The chapter's title, shown on its cards. */
+export const chapterTitle = "Chapter I · The Long Crossing";
+// The chapter plays the stage three times, joined by fades. Test layouts: ?stage=double is one
+// stage of two copies, for joins, checkpoints and the demo; ?stage=long a chapter of six stages,
+// for chunked drawing on a level about twice the chapter's width.
+const layouts: Partial<Record<string, Segment[][]>> = {
+    double: [[...full, ...full]],
+    long: Array.from({ length: 6 }, () => full),
 };
-const segments = stages[new URLSearchParams(location.search).get("stage") ?? ""] ?? full;
-/** The stage being played, chosen by ?stage= and the full stage by default. */
-export const level = assemble(segments, { x: 290, y: 120 });
+const chosen = layouts[new URLSearchParams(location.search).get("stage") ?? ""] ?? [full, full, full];
+/** The chapter being played, chosen by ?stage= and three stages by default. */
+export const level = assemble(chosen, { x: 290, y: 120 });

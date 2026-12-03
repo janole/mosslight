@@ -75,11 +75,17 @@ export interface Segment extends Partial<Features> {
     exitY: number;
 }
 
-/** A whole assembled stage with its collision shapes. */
+/** Where a stage of a chapter starts (its first checkpoint) and where it is finished. */
+export interface Stage {
+    start: Point;
+    finish: Point;
+}
+
+/** A whole assembled chapter, its stages in order, with its collision shapes. */
 export interface Level extends Features {
     width: number;
     height: number;
-    finish: Point;
+    stages: Stage[];
     solids: Solid[];
     climbZones: ClimbZone[];
 }
