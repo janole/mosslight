@@ -2,7 +2,7 @@
 
 Cross a wooden bridge at sunset, jump the break in the forest path and climb into the ruined stone arch.
 
-Open `dist/index.html` directly in a desktop browser. It is one self-contained file: the game draws its pixel art locally and plays offline, with networking off. Build it once with `npm install` and `npm run build` (see below), then copy that single file anywhere. Watch the demonstration loop, or press a movement key to start a fresh crossing.
+Open `dist/index.html` directly in a desktop browser. It is one self-contained file: the game draws its pixel art locally and plays offline, with networking off. Build it once with `pnpm install` and `pnpm run build` (see below), then copy that single file anywhere. Watch the demonstration loop, or press a movement key to start a fresh crossing.
 
 | Action | Keys |
 | --- | --- |
@@ -17,11 +17,11 @@ A missed jump returns you to the bridge approach.
 
 The sources are strict TypeScript modules under `src/`, built with [Vite](https://vite.dev).
 
-- `npm install` once.
-- `npm run dev` starts a local dev server; open the address it prints. Saving a file reloads the page.
-- `npm run build` writes the playable game to `dist/index.html`. Browsers refuse module scripts opened from a file, so the build (with `vite-plugin-singlefile`) inlines every script and the stylesheet into that one page. The root `index.html` is the source page and only runs through Vite.
+- Node 22 or newer and [pnpm](https://pnpm.io) (the version is pinned in `package.json`; `corepack enable` picks it up). Run `pnpm install` once.
+- `pnpm run dev` starts a local dev server; open the address it prints. Saving a file reloads the page.
+- `pnpm run build` writes the playable game to `dist/index.html`. Browsers refuse module scripts opened from a file, so the build (with `vite-plugin-singlefile`) inlines every script and the stylesheet into that one page. The root `index.html` is the source page and only runs through Vite.
 - `dist/` is not committed. Build it when you want a copy to play or share; it always comes from the current sources.
-- `npm run check` runs everything a change must pass: the type check (`tsc`, `strict` on), lint (ESLint with typescript-eslint's strict type-checked rules), the format check (Prettier), the pixel baseline comparison below, an offline traversal of the single and doubled routes, and the chunk check below. Each also runs alone as `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run baseline:compare`, `npm run route:check` and `npm run chunks:check`. `npm run format` rewrites code and CSS in the house style; markup and Markdown stay hand-formatted.
+- `pnpm run ok` runs everything a change must pass: the build, the type check (`tsc`, `strict` with `noUncheckedIndexedAccess`), lint with fixes (ESLint with typescript-eslint's strict type-checked rules and the house formatting rules: Allman braces, double quotes, semicolons, trailing commas, sorted single-line imports), and `pnpm run test`. `test` runs the pixel baseline comparison below, an offline traversal of the single and doubled routes, and the chunk check below against the built game. `pnpm run qa` is the same without fixing lint and is what CI runs on every push. The parts also run alone as `pnpm run typecheck`, `pnpm run lint`, `pnpm run lint:fix`, `pnpm run baseline:compare`, `pnpm run route:check` and `pnpm run chunks:check`. `AGENTS.md` sums up the rules for changes.
 
 Where things live:
 
@@ -35,12 +35,16 @@ Where things live:
 
 ## Chunk check
 
-`npm run chunks:check` builds the game and opens the single crossing, `?stage=double` and `?stage=long` offline. Each stage is panned east and west, dry, in full rain and mid-clearing, and the 256 px tiles must give the same pixels as single full-width pictures. A second pan at running pace times each frame and records the tile pixels held. It fails when tiles differ, when the tile memory exceeds what nine layers can hold around the camera, or when the long stage's median or 95th-percentile frame time outgrows the crossing's.
+`pnpm run chunks:check` builds the game and opens the single crossing, `?stage=double` and `?stage=long` offline. Each stage is panned east and west, dry, in full rain and mid-clearing, and the 256 px tiles must give the same pixels as single full-width pictures. A second pan at running pace times each frame and records the tile pixels held. It fails when tiles differ, when the tile memory exceeds what nine layers can hold around the camera, or when the long stage's median or 95th-percentile frame time outgrows the crossing's.
 
 ## Pixel baseline
 
 `baseline/reference/` holds captures of the current game: the opening, bridge, gap, ruins and landing, each dry, at full rain and mid-clearing, plus the idle, run, jump and climb poses. A headless browser opens the built `dist/index.html` from file with networking off, stops the frame loop, sets the scene clock, traveler and camera directly through `window.mosslight` and saves the canvas's own 480 × 270 pixels. The scenes are listed in `tools/baseline/scenes.mjs`.
 
-- `npm install`, then `npx playwright install chromium` once.
-- `npm run baseline:compare` builds the game, captures it into `baseline/current/` and reports differing pixels per capture. Differing captures get a diff image in `baseline/diff/` with changed pixels in magenta. It exits non-zero when anything differs.
-- `npm run baseline:update` builds the game and replaces the references. Only run it after an intended visual change, and commit the new images with that change.
+- `pnpm install`, then `pnpm exec playwright install chromium` once.
+- `pnpm run baseline:compare` builds the game, captures it into `baseline/current/` and reports differing pixels per capture. Differing captures get a diff image in `baseline/diff/` with changed pixels in magenta. It exits non-zero when anything differs.
+- `pnpm run baseline:update` builds the game and replaces the references. Only run it after an intended visual change, and commit the new images with that change.
+
+## License
+
+Mosslight is licensed under the [Functional Source License, Version 1.1, ALv2 Future License](LICENSE) (FSL-1.1-ALv2). Each release becomes available under Apache 2.0 two years after it is published.

@@ -1,7 +1,0 @@
-dist/
-baseline/
-node_modules/
-package-lock.json
-# Markup and prose stay hand-formatted.
-*.html
-*.md

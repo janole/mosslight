@@ -1,4 +1,4 @@
-// Saves every baseline scene as a PNG. `npm run baseline:update` writes the reference set.
+// Saves every baseline scene as a PNG. `pnpm run baseline:update` writes the reference set.
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { capture, openGame } from "./browser.mjs";

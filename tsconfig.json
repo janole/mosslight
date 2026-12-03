@@ -9,10 +9,17 @@
         "erasableSyntaxOnly": true,
         "noEmit": true,
         "strict": true,
+        "noUncheckedIndexedAccess": true,
+        // Intentionally disabled: optional object fields may be assembled as
+        // `{ field }` even when the value is undefined.
+        "exactOptionalPropertyTypes": false,
+        "useUnknownInCatchVariables": true,
+        "noImplicitOverride": true,
         "noUnusedLocals": true,
         "noUnusedParameters": true,
         "noFallthroughCasesInSwitch": true,
         "noImplicitReturns": true,
+        "forceConsistentCasingInFileNames": true,
         "skipLibCheck": true,
         "types": []
     },
