@@ -1,4 +1,4 @@
-import { drawMotes, drawRain, drawRiver, drawSplashes, weather } from "./atmosphere.ts";
+import { drawMotes, drawRain, drawRiver, drawSplashes, drawSwarms, weather } from "./atmosphere.ts";
 import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.ts";
 import { fade } from "./chapter.ts";
 import { drawLayer, prepareTiles, setTileWidth, tileStats } from "./chunks.ts";
@@ -37,6 +37,7 @@ function draw(): void
     drawLayer(structures);
     drawRopes();
     drawLayer(forestFloor);
+    drawSwarms();
     drawSplashes();
     drawRain(1);
 

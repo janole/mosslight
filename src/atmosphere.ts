@@ -270,3 +270,91 @@ export function drawSplashes(): void
         ctx.fillRect(sx + 1 + Math.round(progress), top - 1 - lift, 1, 1);
     }
 }
+
+// hash() spans [-0.5, 0.5); the swarms want [0, 1).
+function unit(a: number, b: number): number
+{
+    return (hash(a, b) + 1) % 1;
+}
+
+// Mosquito swarms gather in sheltered pockets: low over the water against a bank's face, or just over
+// the grass on the wider banks. Each pocket has its own repeating sighting on play time: a swarm
+// gathers, hovers, disperses, then the pocket stays quiet for most of its cycle.
+interface SwarmSite extends Point {
+    seed: number;
+    period: number;
+    offset: number;
+    life: number;
+    count: number;
+    radius: number;
+}
+const swarmGather = 1.6;
+const swarmDisperse = 2.4;
+const swarmSites: SwarmSite[] = [];
+function addSwarmSite(x: number, y: number, radius: number): void
+{
+    const seed = swarmSites.length + 1;
+    const period = 24 + unit(seed, 1) * 20;
+    swarmSites.push({
+        x,
+        y,
+        seed,
+        period,
+        offset: unit(seed, 2) * period,
+        life: 7 + unit(seed, 3) * 4,
+        count: 8 + Math.floor(unit(seed, 4) * 7),
+        radius,
+    });
+}
+for (const water of level.rivers)
+{
+    // A bank meeting the water's end shelters the air above it.
+    for (const [edge, inward] of [[water.x, 1], [water.x + water.width, -1]] as const)
+    {
+        if (level.banks.some(b => b.x + b.width === edge || b.x === edge))
+        {
+            addSwarmSite(edge + inward * (9 + unit(edge, 5) * 6), water.y - 7 - unit(edge, 6) * 4, 5);
+        }
+    }
+}
+for (const bank of level.banks)
+{
+    for (let at = 0; at + 100 <= bank.width; at += 260)
+    {
+        const room = Math.min(260, bank.width - at);
+        addSwarmSite(bank.x + at + room * (0.25 + unit(bank.x, at) * 0.5), bank.y - 9 - unit(at, bank.x) * 3, 6);
+    }
+}
+// A gnat strays up to four radii plus its dispersal flight from its pocket.
+const swarmsNear = spatial(swarmSites, site => [site.x - site.radius * 4 - 26, site.x + site.radius * 4 + 26]);
+
+/** Draws the mosquito swarms in view; they keep to shelter while it rains. */
+export function drawSwarms(): void
+{
+    const shelter = Math.min(1, Math.max(0, 1 - weather() * 2.5));
+    if (shelter <= 0) {return;}
+    for (const site of swarmsNear.near(camera.x, camera.x + canvas.width))
+    {
+        const sighting = (clock.play + site.offset) % site.period;
+        if (sighting >= site.life) {continue;}
+        // Gnats arrive one by one from wide around, then leave the same way once the swarm breaks up.
+        const spread = Math.max(1 - sighting / swarmGather, (sighting - site.life + swarmDisperse) / swarmDisperse, 0);
+        const cx = site.x + Math.sin(clock.play * 0.7 + site.seed) * 3;
+        const cy = site.y + Math.sin(clock.play * 1.1 + site.seed * 2) * 1.5;
+        for (let i = 0; i < site.count; i++)
+        {
+            const r = (k: number): number => unit(site.seed * 31 + i, k);
+            if (spread > r(0) * 0.9 + 0.1 || r(1) > shelter) {continue;}
+            const t = clock.play;
+            const wobbleX = 0.55 * Math.sin(t * (4 + r(2) * 3) + r(3) * 6.3) + 0.45 * Math.sin(t * (11 + r(4) * 6) + r(5) * 6.3);
+            const wobbleY = 0.6 * Math.sin(t * (5 + r(6) * 3) + r(7) * 6.3) + 0.4 * Math.sin(t * (13 + r(8) * 5) + r(9) * 6.3);
+            const away = r(10) * Math.PI * 2;
+            const flight = spread * 26;
+            const x = cx + wobbleX * site.radius * (1 + spread) + Math.cos(away) * flight;
+            const y = cy + wobbleY * site.radius * 0.6 * (1 + spread) + Math.sin(away) * flight * 0.5 - spread * 6;
+            // Wings catch the low sun in brief glints.
+            ctx.fillStyle = Math.sin(t * (17 + r(11) * 9) + r(12) * 6.3) > 0.7 ? color("gnatLit") : color("gnat");
+            ctx.fillRect(Math.round(x - camera.x), Math.round(y), 1, 1);
+        }
+    }
+}
