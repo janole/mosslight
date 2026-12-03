@@ -6,5 +6,5 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 export default defineConfig({
     base: "./",
     plugins: [viteSingleFile()],
-    build: { target: "es2022", modulePreload: { polyfill: false } }
+    build: { target: "es2022", modulePreload: { polyfill: false } },
 });

@@ -1,20 +1,21 @@
+import { drawMotes, drawRain, drawRiver, drawSplashes, weather } from "./atmosphere.ts";
 import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.ts";
-import { clock, setClock } from "./clock.ts";
+import { drawLayer, prepareTiles, setTileWidth, tileStats } from "./chunks.ts";
 import type { SceneClock } from "./clock.ts";
+import { clock, setClock } from "./clock.ts";
 import { level } from "./level.ts";
 import { clearInput, setDemonstrating, setTraveler, traveler, update } from "./movement.ts";
-import { backdrop, bigTrees, drawClouds, forestFloor, foreground, sky } from "./scenery.ts";
+import { color, drawKeyed, setScenePalette } from "./palette.ts";
+import { backdrop, bigTrees, drawClouds, foreground, forestFloor, sky } from "./scenery.ts";
+import { spatialRects } from "./spatial.ts";
 import { ruinLayer, structures } from "./stonework.ts";
 import { travelerPose } from "./traveler.ts";
-import { drawMotes, drawRain, drawRiver, drawSplashes, weather } from "./atmosphere.ts";
-import { color, drawKeyed, setScenePalette } from "./palette.ts";
-import { drawLayer, prepareTiles, setTileWidth, tileStats } from "./chunks.ts";
-import { spatialRects } from "./spatial.ts";
 import type { Level, Point, Traveler } from "./types.ts";
 
 const banks = spatialRects(level.banks);
 
-function draw(): void {
+function draw(): void 
+{
     // The shower blends the whole palette toward rain; nothing is overlaid afterwards.
     setScenePalette(weather());
     drawLayer(sky);
@@ -27,7 +28,8 @@ function draw(): void {
     drawRiver();
     drawMotes(false);
 
-    for (const bank of banks.near(camera.x, camera.x + canvas.width)) {
+    for (const bank of banks.near(camera.x, camera.x + canvas.width)) 
+    {
         fillWorldRect(bank.x, bank.y, bank.width, bank.height, color("bankFace"));
     }
     drawLayer(structures);
@@ -52,12 +54,15 @@ let previous: number | null = null;
 let accumulator = 0;
 let frameId = 0;
 
-function frame(now: number): void {
-    if (previous !== null) {
+function frame(now: number): void 
+{
+    if (previous !== null) 
+    {
         accumulator += Math.min((now - previous) / 1000, 0.1);
     }
     previous = now;
-    while (accumulator >= step) {
+    while (accumulator >= step) 
+    {
         update(step);
         accumulator -= step;
     }
@@ -66,12 +71,13 @@ function frame(now: number): void {
     frameId = requestAnimationFrame(frame);
 }
 
-function syncLoop(): void {
+function syncLoop(): void 
+{
     clearInput();
     cancelAnimationFrame(frameId);
     previous = null;
     accumulator = 0;
-    if (!document.hidden) frameId = requestAnimationFrame(frame);
+    if (!document.hidden) {frameId = requestAnimationFrame(frame);}
 }
 
 // The one deliberate global: the pixel baseline harness sets the clock, traveler and camera
@@ -92,7 +98,8 @@ interface MosslightHandle {
     setTileWidth(width: number): void;
     tileStats(): ReturnType<typeof tileStats>;
 }
-declare global {
+declare global 
+{
     interface Window {
         mosslight: MosslightHandle;
     }
@@ -109,9 +116,10 @@ window.mosslight = {
     prepareTiles,
     setTileWidth,
     tileStats,
-    get traveler() {
+    get traveler() 
+    {
         return traveler;
-    }
+    },
 };
 
 resize();

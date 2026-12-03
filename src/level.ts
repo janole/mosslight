@@ -14,7 +14,7 @@ const bridge: Segment = {
     banks: [{ x: 0, y: 180, width: 98, height: 90, seed: 6724 }],
     rivers: [{ x: 98, y: 227, width: 334, height: 43, seed: 842 }],
     decks: [{ x: 98, y: 180, width: 334, height: 7, postBase: 230, seed: 32814 }],
-    trees: [{ x: -16, y: 180, scale: 0.8, facing: -1, seed: 438 }]
+    trees: [{ x: -16, y: 180, scale: 0.8, facing: -1, seed: 438 }],
 };
 const gap: Segment = {
     width: 220,
@@ -25,7 +25,7 @@ const gap: Segment = {
     trees: [{ x: 19, y: 180, scale: 1.05, facing: 1, seed: 811 }],
     // Ruins sit in gaps of the big trees: the arch under open sky on this bank, and on the next
     // the pier and stump either side of the east trunk and below its lowest limbs.
-    ruins: [{ kind: "brokenArch", x: 108, y: 180, seed: 5521 }]
+    ruins: [{ kind: "brokenArch", x: 108, y: 180, seed: 5521 }],
 };
 const sanctuary: Segment = {
     width: 388,
@@ -39,23 +39,24 @@ const sanctuary: Segment = {
             width: 150,
             height: 40,
             seed: 4214308772,
-            holds: [{ x: 188, y: 127, width: 14, height: 43 }]
-        }
+            holds: [{ x: 188, y: 127, width: 14, height: 43 }],
+        },
     ],
     arches: [{ x: 202, y: 81, width: 150, height: 49, seed: 46295374 }],
     trees: [
         { x: 82, y: 170, scale: 0.76, facing: -1, seed: 362 },
-        { x: 379, y: 170, scale: 0.96, facing: 1, seed: 995 }
+        { x: 379, y: 170, scale: 0.96, facing: 1, seed: 995 },
     ],
     ruins: [
         { kind: "pier", x: 28, y: 170, seed: 1383962893 },
         { kind: "wall", x: 106, y: 170, seed: 1059918501 },
-        { kind: "rubble", x: 179, y: 170, seed: 3706619604 }
-    ]
+        { kind: "rubble", x: 179, y: 170, seed: 3706619604 },
+    ],
 };
 
 // The finish is local to the last segment. Align each entry with the preceding exit.
-export function assemble(segments: Segment[], finish: Point): Level {
+export function assemble(segments: Segment[], finish: Point): Level 
+{
     const stage: Level = {
         width: 0,
         height: 270,
@@ -70,17 +71,20 @@ export function assemble(segments: Segment[], finish: Point): Level {
         checkpoints: [],
         jumpEdges: [],
         climbZones: [],
-        solids: []
+        solids: [],
     };
     let ground = segments[0]?.entryY ?? 0;
-    for (const segment of segments) {
+    for (const segment of segments) 
+    {
         const dx = stage.width,
             dy = ground - segment.entryY;
-        function place<T extends Point>(p: T): T {
+        function place<T extends Point>(p: T): T 
+        {
             return { ...p, x: p.x + dx, y: p.y + dy };
         }
         // Banks and rivers stand on the floor of the stage, so a raised segment keeps them reaching it.
-        function grounded<T extends Rect>(r: T): T {
+        function grounded<T extends Rect>(r: T): T 
+        {
             const placed = place(r);
             return { ...placed, height: Math.max(r.height, stage.height - placed.y) };
         }
@@ -88,11 +92,12 @@ export function assemble(segments: Segment[], finish: Point): Level {
         stage.rivers.push(...(segment.rivers ?? []).map(grounded));
         stage.arches.push(...(segment.arches ?? []).map(place));
         stage.decks.push(...(segment.decks ?? []).map(d => ({ ...place(d), postBase: d.postBase + dy })));
-        for (const local of segment.landings ?? []) {
+        for (const local of segment.landings ?? []) 
+        {
             const landing = { ...place(local), holds: local.holds.map(place) };
             stage.landings.push(landing);
             stage.climbZones.push(
-                ...landing.holds.map(z => ({ ...z, ledge: { x: landing.x, y: landing.y } }))
+                ...landing.holds.map(z => ({ ...z, ledge: { x: landing.x, y: landing.y } })),
             );
         }
         stage.ruins.push(...(segment.ruins ?? []).map(place));
@@ -106,8 +111,9 @@ export function assemble(segments: Segment[], finish: Point): Level {
     for (const [kind, pieces] of [
         ["bank", stage.banks],
         ["deck", stage.decks],
-        ["landing", stage.landings]
-    ] as const) {
+        ["landing", stage.landings],
+    ] as const) 
+    {
         stage.solids.push(...pieces.map(p => ({ ...p, kind })));
     }
     return stage;
@@ -121,8 +127,8 @@ const step: Segment = {
     exitY: 180,
     banks: [
         { x: 0, y: 170, width: 30, height: 100, seed: 61 },
-        { x: 30, y: 180, width: 30, height: 90, seed: 62 }
-    ]
+        { x: 30, y: 180, width: 30, height: 90, seed: 62 },
+    ],
 };
 
 const crossing = [bridge, gap, sanctuary];
@@ -131,7 +137,7 @@ const crossing = [bridge, gap, sanctuary];
 // ten times today's width.
 const stages: Partial<Record<string, Segment[]>> = {
     double: [...crossing, ...crossing],
-    long: [...Array.from({ length: 9 }, () => [...crossing, step]).flat(), ...crossing]
+    long: [...Array.from({ length: 9 }, () => [...crossing, step]).flat(), ...crossing],
 };
 const segments = stages[new URLSearchParams(location.search).get("stage") ?? ""] ?? crossing;
 export const level = assemble(segments, { x: 278, y: 130 });
