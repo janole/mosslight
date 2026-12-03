@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { gamePage } from "./baseline/browser.mjs";
 
-// Plays the built game offline on the chapter (three different stages), on ?stage=double and on
-// ?stage=grove (the second stage alone), stepping frames by hand. On each: the demo reaches every stage's finish, is
+// Plays the built game offline on the chapter (three different stages), on ?stage=double, and on
+// ?stage=grove and ?stage=fallen (the second and third stages alone), stepping frames by hand. On each: the demo reaches every stage's finish, is
 // carried to the next stage's start and loops to a fresh run, then keyboard play crosses again
-// with a deliberate miss at the first stage's second gap (the aqueduct's water, or the grove's
-// pond), which must respawn at the checkpoint before it. Weather time
-// must run on across joins and respawns and restart with a fresh run. Up is held throughout, so ropes and handholds are climbed on the way past; Space
-// leaps off each rope near its top.
+// with a deliberate miss at the first stage's second gap (the aqueduct's water, the grove's
+// pond or the fallen wood's rising brook), which must respawn at the checkpoint before it.
+// Weather time must run on across joins and respawns and restart with a fresh run. Up is held
+// throughout, so ropes and handholds are climbed on the way past; Space leaps off each rope near
+// its top.
 
 const browser = await chromium.launch();
 try {
@@ -33,14 +34,16 @@ try {
     });
     // The first stage has three rivers, two ropes and two handholds; ?stage=double is two copies.
     // The grove has one river (the pond), two climbs (the hollow stump and the terrace) and no
-    // ropes. The third stage has two rivers (the bridge's and the aqueduct's), the aqueduct's two
-    // ropes and two handholds.
+    // ropes. The third stage has three rivers (the rising brook, the aqueduct's and the one below
+    // the stump), the aqueduct's two ropes and two handholds.
     const crossing = { rivers: 3, climbZones: 4, ropes: 2 };
     const grove = { rivers: 1, climbZones: 2, ropes: 0 };
+    const fallen = { rivers: 3, climbZones: 4, ropes: 2 };
     for (const [query, expected] of [
-        ["", { rivers: 3 + 1 + 2, climbZones: 4 + 2 + 4, ropes: 2 + 0 + 2 }],
+        ["", { rivers: 3 + 1 + 3, climbZones: 4 + 2 + 4, ropes: 2 + 0 + 2 }],
         ["?stage=double", { rivers: 2 * crossing.rivers, climbZones: 2 * crossing.climbZones, ropes: 2 * crossing.ropes }],
-        ["?stage=grove", grove]
+        ["?stage=grove", grove],
+        ["?stage=fallen", fallen]
     ]) {
         await page.goto(gamePage + query);
         const level = await page.evaluate(() => window.mosslight.level);

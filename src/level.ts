@@ -227,6 +227,122 @@ const hollow: Segment = {
     ruins: [{ kind: "pier", x: 300, y: 182, seed: 8406 }],
 };
 
+// Variants for the third stage: the same kinds of crossing with their own heights, gaps and art,
+// so the stage reads apart from the first two.
+
+// A quiet way in under two big trees, past a fallen wall.
+const thicket: Segment = {
+    width: 300,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 30, y: 170 }],
+    banks: [{ x: 0, y: 170, width: 300, height: 100, seed: 9101 }],
+    trees: [
+        { x: -10, y: 170, scale: 0.9, facing: 1, seed: 9102 },
+        { x: 160, y: 170, scale: 1.15, facing: -1, seed: 9103 },
+    ],
+    ruins: [
+        { kind: "wall", x: 70, y: 170, seed: 9104 },
+        { kind: "pier", x: 250, y: 170, seed: 9105 },
+    ],
+};
+// A shorter log over a ravine whose far lip is lower: a longer jump down from its crown.
+const lowRavine: Segment = {
+    width: 300,
+    entryY: 170,
+    exitY: 182,
+    checkpoints: [{ x: 24, y: 170 }],
+    banks: [
+        { x: 0, y: 170, width: 110, height: 100, seed: 9201 },
+        { x: 250, y: 182, width: 50, height: 88, seed: 9202 },
+    ],
+    logs: [{ x: 88, y: 170, width: 118, height: 11, seed: 9203 }],
+    ravines: [{ x: 110, y: 176, width: 140, height: 94, seed: 9204 }],
+    jumpEdges: [{ x: 206, y: 170 }],
+    trees: [
+        { x: 60, y: 170, scale: 0.75, facing: 1, seed: 9205 },
+        { x: 284, y: 182, scale: 0.95, facing: -1, seed: 9206 },
+    ],
+};
+// A brook climbed on two rocks, each higher than the last, then down to the far bank.
+const risingBrook: Segment = {
+    width: 400,
+    entryY: 170,
+    exitY: 158,
+    checkpoints: [{ x: 30, y: 170 }],
+    banks: [
+        { x: 0, y: 170, width: 120, height: 100, seed: 9301 },
+        { x: 154, y: 160, width: 35, height: 110, seed: 9302 },
+        { x: 223, y: 150, width: 35, height: 120, seed: 9303 },
+        { x: 292, y: 158, width: 108, height: 112, seed: 9304 },
+    ],
+    rivers: [{ x: 120, y: 196, width: 172, height: 74, seed: 9305 }],
+    jumpEdges: [
+        { x: 120, y: 170 },
+        { x: 189, y: 160 },
+        { x: 258, y: 150 },
+    ],
+    trees: [
+        { x: 60, y: 170, scale: 1.05, facing: -1, seed: 9306 },
+        { x: 384, y: 158, scale: 0.8, facing: 1, seed: 9307 },
+    ],
+    ruins: [{ kind: "rubble", x: 330, y: 158, seed: 9308 }],
+};
+// A rest in two patches of tall grass.
+const glen: Segment = {
+    width: 300,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 40, y: 170 }],
+    banks: [{ x: 0, y: 170, width: 300, height: 100, seed: 9401 }],
+    meadows: [
+        { x: 24, y: 170, width: 130, height: 30, seed: 9402 },
+        { x: 196, y: 170, width: 84, height: 30, seed: 9403 },
+    ],
+    trees: [{ x: 176, y: 170, scale: 0.8, facing: 1, seed: 9404 }],
+    ruins: [{ kind: "pier", x: 120, y: 170, seed: 9405 }],
+};
+// The aqueduct's crossing again, further along its course: its own stones, trees and ruins.
+const aqueductEast: Segment = {
+    ...aqueduct,
+    banks: [
+        { x: 0, y: 170, width: 120, height: 100, seed: 9501 },
+        { x: 270, y: 170, width: 130, height: 100, seed: 9502 },
+    ],
+    rivers: [{ x: 120, y: 227, width: 150, height: 43, seed: 9503 }],
+    arches: [{ x: 105, y: 50, width: 180, height: 120, seed: 9504 }],
+    trees: [{ x: 30, y: 170, scale: 0.85, facing: 1, seed: 9505 }],
+    ruins: [{ kind: "brokenArch", x: 300, y: 170, seed: 9506 }],
+};
+// A hollow stump at the edge of a brook: climb it and leap over the water; a walk off the top
+// falls in.
+const stumpBrook: Segment = {
+    width: 360,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 20, y: 170 }],
+    banks: [
+        { x: 0, y: 170, width: 214, height: 100, seed: 9601 },
+        { x: 270, y: 170, width: 90, height: 100, seed: 9602 },
+    ],
+    stumps: [
+        {
+            x: 150,
+            y: 124,
+            width: 64,
+            height: 46,
+            seed: 9603,
+            holds: [{ x: 136, y: 121, width: 14, height: 49 }],
+        },
+    ],
+    rivers: [{ x: 214, y: 196, width: 56, height: 74, seed: 9604 }],
+    jumpEdges: [{ x: 214, y: 124 }],
+    trees: [
+        { x: 40, y: 170, scale: 0.95, facing: -1, seed: 9605 },
+        { x: 330, y: 170, scale: 0.85, facing: 1, seed: 9606 },
+    ],
+};
+
 /** How far above the soles a hanging traveler's hands are. */
 export const ropeReach = 22;
 
@@ -365,23 +481,25 @@ const crossing: StagePlan = {
 };
 // The newer segments, with the glade as a rest between the ravine and the pond.
 const grove: StagePlan = { name: "The Grove", scene: "forest", segments: [meadow, ravine, glade, pond, hollow, overlook] };
-// Both kinds mixed: the bridge and the gap, then the meadow, the ravine straight into the aqueduct,
-// and the hollow stump.
+// The same kinds of crossing as the first two, in variants of their own: a low ravine, a rising
+// brook, the aqueduct further along and a stump over water, with quiet stretches between.
 const fallenWood: StagePlan = {
     name: "The Fallen Wood",
     scene: "forest",
-    segments: [bridge, gap, meadow, ravine, aqueduct, hollow, overlook],
+    segments: [thicket, lowRavine, risingBrook, glen, aqueductEast, stumpBrook, overlook],
 };
 /** The chapter's title, shown on its cards. */
 export const chapterTitle = "Chapter I · Through the Forest";
-// The chapter plays three different stages, joined by fades. Test layouts: ?stage=double is one
-// stage of two copies of the first, for joins, checkpoints and the demo; ?stage=long a chapter of
-// six copies of it, for chunked drawing on a level about twice the chapter's width; ?stage=grove
-// the second stage alone.
+// The chapter plays three different stages, joined by fades. ?stage=crossing, ?stage=grove and
+// ?stage=fallen play one stage alone. Test layouts: ?stage=double is one stage of two copies of
+// the first, for joins, checkpoints and the demo; ?stage=long a chapter of six copies of it, for
+// chunked drawing on a level about twice the chapter's width.
 const layouts: Partial<Record<string, StagePlan[]>> = {
     double: [{ ...crossing, segments: [...crossing.segments, ...crossing.segments] }],
     long: Array.from({ length: 6 }, () => crossing),
+    crossing: [crossing],
     grove: [grove],
+    fallen: [fallenWood],
 };
 const chosen = layouts[new URLSearchParams(location.search).get("stage") ?? ""] ?? [crossing, grove, fallenWood];
 /** The chapter being played, chosen by ?stage= and three stages by default. */
