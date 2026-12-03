@@ -42,7 +42,7 @@ function draw(): void
     drawLayer(look.floor);
     drawSwarms();
     drawFireflies();
-    drawCreatures();
+    drawCreatures(traveler);
     look.scene.weather.settle();
     look.scene.weather.fall(1);
 
@@ -131,7 +131,7 @@ window.mosslight = {
     setClock,
     setDemonstrating,
     setTraveler,
-    creatureAt: i => creatureAt(i),
+    creatureAt: i => creatureAt(i, traveler),
     prepareTiles,
     setTileWidth,
     tileStats,

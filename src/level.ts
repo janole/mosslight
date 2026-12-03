@@ -13,6 +13,26 @@ function duskMoth(x: number, y: number, seed: number): Creature
 {
     return { x, y, kind: "duskMoth", behaviour: "wander", seed };
 }
+// The forest's uncommon rosy maple moth wanders like the dusk moth; its rare hawk moth darts about
+// a home off the main line, caught only with a well-timed jump.
+function rosyMaple(x: number, y: number, seed: number): Creature
+{
+    return { x, y, kind: "rosyMaple", behaviour: "wander", seed };
+}
+function hawkMoth(x: number, y: number, seed: number): Creature
+{
+    return { x, y, kind: "hawkMoth", behaviour: "dart", seed };
+}
+// The deep forest's uncommon owlet perches on a trunk (x, y on its bark) or flies and keeps its
+// distance; its rare luna moth circles the light at (x, y).
+function owlet(x: number, y: number, behaviour: "perch" | "flee", seed: number): Creature
+{
+    return { x, y, kind: "owlet", behaviour, seed };
+}
+function luna(x: number, y: number, seed: number): Creature
+{
+    return { x, y, kind: "luna", behaviour: "light", seed };
+}
 
 const bridge: Segment = {
     width: 432,
@@ -62,7 +82,8 @@ const sanctuary: Segment = {
         { kind: "wall", x: 106, y: 170, seed: 1059918501 },
         { kind: "rubble", x: 179, y: 170, seed: 3706619604 },
     ],
-    creatures: [duskMoth(60, 134, 2.7)],
+    // The rosy maple moth wanders at chest height over the landing, under the arch.
+    creatures: [duskMoth(60, 134, 2.7), rosyMaple(286, 112, 3.4)],
 };
 // The aqueduct carries the path over water too wide to jump. Two ropes hang from the soffit of its
 // arch: grab one with Up on the way past, climb, and leap on to the next.
@@ -85,6 +106,9 @@ const aqueduct: Segment = {
     ],
     trees: [{ x: 388, y: 170, scale: 0.9, facing: -1, seed: 7105 }],
     ruins: [{ kind: "pier", x: 318, y: 170, seed: 7106 }],
+    // The hawk moth darts in the arch's opening between the rope tops: a serve while leaping from
+    // one rope to the next can catch it.
+    creatures: [hawkMoth(195, 90, 14.2)],
 };
 
 // A quiet walk between the ruins and the aqueduct: open forest floor, a fallen wall and a pier.
@@ -166,7 +190,7 @@ const meadow: Segment = {
     meadows: [{ x: 56, y: 170, width: 224, height: 30, seed: 8102 }],
     trees: [{ x: 300, y: 170, scale: 0.9, facing: -1, seed: 8103 }],
     ruins: [{ kind: "rubble", x: 50, y: 170, seed: 8104 }],
-    creatures: [duskMoth(110, 134, 6.4), duskMoth(226, 130, 7.9)],
+    creatures: [duskMoth(110, 134, 6.4), rosyMaple(168, 126, 15.1), duskMoth(226, 130, 7.9)],
 };
 // A fallen trunk bridges most of a ravine; jump up from its broken crown to the far lip. A miss
 // falls into the ravine and returns to the bank before the log.
@@ -238,7 +262,8 @@ const hollow: Segment = {
         { x: 352, y: 182, scale: 0.8, facing: -1, seed: 8405 },
     ],
     ruins: [{ kind: "pier", x: 300, y: 182, seed: 8406 }],
-    creatures: [duskMoth(40, 152, 8.3)],
+    // The hawk moth darts over the drop, in reach of a serve at the top of the leap from the stump.
+    creatures: [duskMoth(40, 152, 8.3), hawkMoth(240, 78, 16.7)],
 };
 
 // Variants for the third stage: the same kinds of crossing with their own heights, gaps and art,
@@ -259,7 +284,8 @@ const thicket: Segment = {
         { kind: "wall", x: 70, y: 170, seed: 9104 },
         { kind: "pier", x: 250, y: 170, seed: 9105 },
     ],
-    creatures: [duskMoth(100, 152, 9.6)],
+    // An owlet perches on the big tree's trunk.
+    creatures: [duskMoth(100, 152, 9.6), owlet(163, 146, "perch", 17.3)],
 };
 // A shorter log over a ravine whose far lip is lower: a longer jump down from its crown.
 const lowRavine: Segment = {
@@ -333,6 +359,9 @@ const aqueductFalls: Segment = {
     falls: [{ x: 188, y: 40, width: 14, height: 187, seed: 9507 }],
     trees: [{ x: 30, y: 170, scale: 0.85, facing: 1, seed: 9505 }],
     ruins: [{ kind: "brokenArch", x: 300, y: 170, seed: 9506 }],
+    // The luna moth circles the glint where the water pours from the breach, in reach of a serve
+    // at the top of the leap between the ropes.
+    creatures: [luna(195, 62, 18.9)],
 };
 
 // Pieces only the third stage has.
@@ -362,6 +391,8 @@ const deadfall: Segment = {
         { x: 30, y: 170, scale: 1.05, facing: -1, seed: 9707 },
         { x: 344, y: 170, scale: 0.8, facing: 1, seed: 9708 },
     ],
+    // An owlet on the far bank keeps away from the traveler; a dash startles it off.
+    creatures: [owlet(330, 150, "flee", 19.6)],
 };
 // The end of the third stage: a ruined tower on a broken plinth. Climb the plinth's handholds, then
 // the tower's, to the finish on its top. Its crown stands up in a broken corner on the east side.
@@ -400,7 +431,7 @@ const ruinedTower: Segment = {
         { kind: "rubble", x: 140, y: 170, seed: 9806 },
         { kind: "wall", x: 300, y: 170, seed: 9807 },
     ],
-    creatures: [duskMoth(56, 152, 13.4)],
+    creatures: [duskMoth(56, 152, 13.4), owlet(87, 146, "perch", 20.4)],
 };
 
 /** How far above the soles a hanging traveler's hands are. */

@@ -84,11 +84,11 @@ export interface Features {
     jumpEdges: Point[];
 }
 
-/** A kind of creature the net catches; so far the common dusk moth. */
-export type CreatureKind = "duskMoth";
+/** A kind of creature the net catches: the forest's dusk moth, rosy maple moth and hawk moth, and the deep forest's owlet and luna moth. */
+export type CreatureKind = "duskMoth" | "rosyMaple" | "hawkMoth" | "owlet" | "luna";
 
-/** How a creature moves about its home point: wander drifts on a smooth path around it. */
-export type Behaviour = "wander";
+/** How a creature moves about its home point: wander drifts around it, dart hovers and bolts, perch sits there until disturbed, flee keeps away from the traveler, light spirals around a light there. */
+export type Behaviour = "wander" | "dart" | "perch" | "flee" | "light";
 
 /** A creature's home point, kind, behaviour and the seed its path is drawn from. */
 export interface Creature extends Point {

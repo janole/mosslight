@@ -139,6 +139,15 @@ export const sunset = {
     skin: "#f6c18a",
     leather: "#a16d50",
     tan: "#d09261",
+    // Moths keep their dry colours too, so each species stays readable.
+    rosyWing: "#e58aa6",
+    rosyBand: "#f3d672",
+    hawkWing: "#7f8350",
+    hawkEdge: "#3f3f2e",
+    owletWing: "#c2bab0",
+    owletEdge: "#7d7470",
+    lunaWing: "#cdeab4",
+    lunaEdge: "#6f9a6a",
 } as const satisfies Record<string, Color>;
 
 /** A colour role: what a colour is for, such as the sky top, a conifer or the hood. */
@@ -283,6 +292,15 @@ export const rain: Palette = {
     skin: "#f6c18a",
     leather: "#a16d50",
     tan: "#d09261",
+    // Moths keep their dry colours too, so each species stays readable.
+    rosyWing: "#e58aa6",
+    rosyBand: "#f3d672",
+    hawkWing: "#7f8350",
+    hawkEdge: "#3f3f2e",
+    owletWing: "#c2bab0",
+    owletEdge: "#7d7470",
+    lunaWing: "#cdeab4",
+    lunaEdge: "#6f9a6a",
 };
 
 /** A scene's two looks: clear weather and the full shower it blends toward. */
@@ -415,6 +433,15 @@ export const deepWood: Palette = {
     skin: "#f6c18a",
     leather: "#a16d50",
     tan: "#d09261",
+    // Moths keep their dry colours too, so each species stays readable.
+    rosyWing: "#e58aa6",
+    rosyBand: "#f3d672",
+    hawkWing: "#7f8350",
+    hawkEdge: "#3f3f2e",
+    owletWing: "#c2bab0",
+    owletEdge: "#7d7470",
+    lunaWing: "#cdeab4",
+    lunaEdge: "#6f9a6a",
 };
 
 /** The deep forest's shower. */
@@ -539,6 +566,15 @@ export const deepRain: Palette = {
     skin: "#f6c18a",
     leather: "#a16d50",
     tan: "#d09261",
+    // Moths keep their dry colours too, so each species stays readable.
+    rosyWing: "#e58aa6",
+    rosyBand: "#f3d672",
+    hawkWing: "#7f8350",
+    hawkEdge: "#3f3f2e",
+    owletWing: "#c2bab0",
+    owletEdge: "#7d7470",
+    lunaWing: "#cdeab4",
+    lunaEdge: "#6f9a6a",
 };
 
 /** The deep forest's dry evening and its shower. */

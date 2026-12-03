@@ -48,10 +48,19 @@ export const poses = {
 };
 
 // The dusk moths of the glade (the first stage's quiet walk, which no other capture shows): in
-// flight on a dry evening, and resting on the trunks they shelter on at full rain.
+// flight on a dry evening, and resting on the trunks they shelter on at full rain. Then a moth of
+// each other species, dry: the rosy maple moth over the sanctuary's landing, the hawk moth between
+// the aqueduct's ropes, the owlet perched on the thicket's big tree, an owlet keeping its distance
+// above the traveler on the deadfall's far bank, and the luna moth circling the waterfall's lip.
+const hanging = { grounded: false, climbing: true, vy: -72, idleTime: 0 };
 export const moths = {
     flight: { time: 3, camera: 1040, traveler: { x: 1070, y: 170 } },
-    shelter: { time: weathers.rain, camera: 1040, traveler: { x: 1070, y: 170 } }
+    shelter: { time: weathers.rain, camera: 1040, traveler: { x: 1070, y: 170 } },
+    rosy: { time: 4.5, camera: 560, traveler: { x: 850, y: 130 } },
+    hawk: { time: 3, camera: 1300, traveler: { x: 1470, y: 110, ...hanging } },
+    perch: { query: "?stage=fallen", time: 3, camera: 0, traveler: { x: 40, y: 170 } },
+    flee: { query: "?stage=fallen", time: 3, camera: 1850, traveler: { x: 2036, y: 170, facing: -1 } },
+    luna: { query: "?stage=fallen", time: 3.2, camera: 1290, traveler: { x: 1460, y: 110, ...hanging } }
 };
 
 export function scenes() {
@@ -64,8 +73,8 @@ export function scenes() {
     for (const [name, traveler] of Object.entries(poses)) {
         list.push({ name: `pose-${name}`, query: "", time: weathers.dry, camera: null, traveler: { ...standing, ...traveler } });
     }
-    for (const [name, { time, camera, traveler }] of Object.entries(moths)) {
-        list.push({ name: `moth-${name}`, query: "", time, camera, traveler: { ...standing, ...traveler } });
+    for (const [name, { query = "", time, camera, traveler }] of Object.entries(moths)) {
+        list.push({ name: `moth-${name}`, query, time, camera, traveler: { ...standing, ...traveler } });
     }
     return list;
 }

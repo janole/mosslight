@@ -2,7 +2,7 @@ import { required } from "./assert.ts";
 import { camera, canvas } from "./canvas.ts";
 import { advanceJoin, beginJoin, cancelJoin, joining, showCard, waiting } from "./chapter.ts";
 import { advanceClock, startRun } from "./clock.ts";
-import { catchIn, clearCatches, creatureIn } from "./creatures.ts";
+import { catchIn, clearCatches, creatureIn, disturbCreatures } from "./creatures.ts";
 import { level } from "./level.ts";
 import { kickRope } from "./ropes.ts";
 import { spatial, spatialRects } from "./spatial.ts";
@@ -178,7 +178,7 @@ function guideTraveler(): void
     if (rope && traveler.y <= rope.y + 12) {pressed.add("jump");}
     // Swing at a moth just ahead, for show: the demo's way never depends on a catch.
     const ahead = forehandBox(traveler);
-    if (traveler.grounded && creatureIn({ ...ahead, x: ahead.x + 10 * traveler.facing })) {pressed.add("swing");}
+    if (traveler.grounded && creatureIn({ ...ahead, x: ahead.x + 10 * traveler.facing }, traveler)) {pressed.add("swing");}
 }
 
 /** The baseline harness poses the scene directly instead of playing up to it. */
@@ -331,7 +331,7 @@ function swingNet(t: Traveler, dt: number): void
     }
     if (t.swing <= 0) {return;}
     const box = netBox(t);
-    if (box && catchIn(box) > 0) {showCard(stage);}
+    if (box && catchIn(box, t) > 0) {showCard(stage);}
     t.swing = Math.max(0, t.swing - dt);
     if (t.swing === 0)
     {
@@ -379,6 +379,7 @@ function move(dt: number): void
         if (rope) {kickRope(rope.x + 1, t.facing);}
     }
     animate(t, dt, airborne, dashing, Math.abs(t.x - lastX));
+    disturbCreatures(t);
     swingNet(t, dt);
     for (const point of checkpoints.near(t.x - halfWidth, t.x + halfWidth))
     {
