@@ -1,4 +1,7 @@
-"use strict";
+import { camera, canvas, ctx, seededRandom } from "./canvas.js";
+import { atmosphereTime } from "./clock.js";
+import { level } from "./level.js";
+import { sky } from "./scenery.js";
 
 const airRandom = seededRandom(7632);
 const motes = Array.from({ length: 42 }, (_, i) => ({
@@ -8,7 +11,7 @@ const motes = Array.from({ length: 42 }, (_, i) => ({
     near: i % 3 === 0
 }));
 
-function drawMotes(near) {
+export function drawMotes(near) {
     for (const mote of motes) {
         if (mote.near !== near || mote.phase / (Math.PI * 2) < weather() * 0.85) continue;
         const phase = mote.phase + atmosphereTime * (near ? 0.6 : 0.35);
@@ -33,7 +36,7 @@ riverMirror.height = level.river.height;
 const mirrorContext = riverMirror.getContext("2d");
 mirrorContext.imageSmoothingEnabled = false;
 
-function drawRiver() {
+export function drawRiver() {
     const water = level.river;
     const left = water.x - Math.round(camera.x);
     if (left + water.width <= 0 || left >= canvas.width) return;
@@ -68,7 +71,7 @@ function drawRiver() {
 // A shower repeats every 80 s of play: dry opening, build, full rain, clearing, dry.
 const weatherCycle = { period: 80, onset: 20, full: 30, clearing: 45, dry: 57 };
 
-function weather(time = atmosphereTime) {
+export function weather(time = atmosphereTime) {
     const t = time % weatherCycle.period;
     const ease = x => x * x * (3 - 2 * x);
     if (t < weatherCycle.onset || t >= weatherCycle.dry) return 0;
@@ -93,7 +96,7 @@ for (const depth of rainDepths) {
     }));
 }
 
-function drawRain(layer) {
+export function drawRain(layer) {
     const amount = weather();
     if (amount <= 0) return;
     const depth = rainDepths[layer];
@@ -134,7 +137,7 @@ function hash(a, b) {
 const splashSlots = 70;
 const splashPeriod = 0.55;
 const splashLife = 0.22;
-function drawSplashes() {
+export function drawSplashes() {
     const amount = weather();
     if (amount <= 0) return;
     for (let i = 0; i < splashSlots; i++) {
@@ -167,14 +170,14 @@ function drawSplashes() {
 }
 
 // Cool the sky and the wet scene; the traveler is drawn afterwards and keeps the red hood.
-function drawSkyVeil() {
+export function drawSkyVeil() {
     const amount = weather();
     if (amount <= 0) return;
     ctx.fillStyle = `rgba(104,100,122,${(0.34 * amount).toFixed(3)})`;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 }
 
-function drawWetScene() {
+export function drawWetScene() {
     const amount = weather();
     if (amount <= 0) return;
     ctx.save();

@@ -1,4 +1,7 @@
-"use strict";
+import { seededRandom } from "./canvas.js";
+import { level } from "./level.js";
+import { jumpBank } from "./movement.js";
+import { scenery } from "./scenery.js";
 
 function timberBridge(g, deck, random) {
     const { x, y, width, height } = deck;
@@ -204,6 +207,6 @@ function ruins(g) {
     stone(g, rubble - 19, 8, i => [east.y - 13 + Math.floor(i / 2), east.y - 8], random);
 }
 
-const structures = scenery(1, crossing);
+export const structures = scenery(1, crossing);
 // Ruins sit between the far woods and the big trees, so trunks and crowns always pass in front.
-const ruinLayer = scenery(1, ruins);
+export const ruinLayer = scenery(1, ruins);

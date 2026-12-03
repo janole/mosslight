@@ -1,6 +1,9 @@
-"use strict";
+import { camera, canvas, ctx, seededRandom } from "./canvas.js";
+import { atmosphereTime } from "./clock.js";
+import { level } from "./level.js";
+import { weather } from "./atmosphere.js";
 
-function scenery(rate, paint) {
+export function scenery(rate, paint) {
     const image = document.createElement("canvas");
     image.width = canvas.width + Math.ceil((level.width - canvas.width) * rate);
     image.height = canvas.height;
@@ -78,7 +81,7 @@ function makeStormStrip() {
 
 const stormStrip = makeStormStrip();
 
-function drawClouds() {
+export function drawClouds() {
     const shift = Math.round(atmosphereTime * 1.6 - camera.x * sky.rate) % cloudStrip.width;
     const storm = weather();
     ctx.save();
@@ -341,20 +344,20 @@ function bankside(g) {
     }
 }
 
-const sky = scenery(0.04, sunset);
-const backdrop = [
+export const sky = scenery(0.04, sunset);
+export const backdrop = [
     scenery(0.16, aqueduct),
     scenery(0.29, (g, w) => woods(g, w, false)),
     scenery(0.48, (g, w) => woods(g, w, true))
 ];
-const bigTrees = scenery(1, g => {
+export const bigTrees = scenery(1, g => {
     growTree(g, -16, 180, 0.80, -1, 438);
     growTree(g, 451, 180, 1.05, 1, 811);
     growTree(g, 734, 170, 0.76, -1, 362);
     growTree(g, 1031, 170, 0.96, 1, 995);
 });
 
-const forestFloor = scenery(1, bankside);
+export const forestFloor = scenery(1, bankside);
 
 function foregroundPlants(g, width) {
     const random = seededRandom(3107);
@@ -392,4 +395,4 @@ function foregroundPlants(g, width) {
     }
 }
 
-const foreground = scenery(1.4, foregroundPlants);
+export const foreground = scenery(1.4, foregroundPlants);

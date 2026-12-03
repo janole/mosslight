@@ -1,4 +1,6 @@
-"use strict";
+import { camera, canvas } from "./canvas.js";
+import { advanceClock } from "./clock.js";
+import { level } from "./level.js";
 
 const halfWidth = 3;
 const height = 14;
@@ -6,10 +8,10 @@ function spawnTraveler() {
     return { ...level.spawn, vy: 0, facing: 1, grounded: true, climbing: false,
         dashTime: 0, dashReady: true, landingTime: 0, walking: false, stride: 0, idleTime: 0 };
 }
-let traveler = spawnTraveler();
+export let traveler = spawnTraveler();
 let demonstrating = true;
 let landingTime = 0;
-const jumpBank = level.solids.find(s => s.x === level.river.x + level.river.width);
+export const jumpBank = level.solids.find(s => s.x === level.river.x + level.river.width);
 const bindings = {
     ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
     ArrowUp: "climb", KeyW: "climb", Space: "jump",
@@ -34,7 +36,7 @@ window.addEventListener("keydown", event => {
     pressed.add(action);
 });
 window.addEventListener("keyup", event => held.delete(event.code));
-function clearInput() {
+export function clearInput() {
     held.clear();
     pressed.clear();
 }
@@ -92,10 +94,17 @@ function guideTraveler(dt) {
     }
 }
 
-let atmosphereTime = 0;
+// The baseline harness poses the scene directly instead of playing up to it.
+export function setTraveler(next) {
+    traveler = next;
+}
 
-function update(dt) {
-    atmosphereTime += dt;
+export function setDemonstrating(on) {
+    demonstrating = on;
+}
+
+export function update(dt) {
+    advanceClock(dt);
     if (demonstrating) guideTraveler(dt);
     const t = traveler;
     const airborne = !t.grounded && !t.climbing;

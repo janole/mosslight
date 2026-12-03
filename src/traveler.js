@@ -1,5 +1,3 @@
-"use strict";
-
 const cloth = {
     h: "#ffa273", r: "#c7583b", m: "#9b4036", s: "#75363a", d: "#43303b",
     k: "#302c33", f: "#f6c18a", b: "#a16d50", t: "#d09261"
@@ -129,7 +127,7 @@ const climbPoses = [
     pose(-24, gathered, [[-7, -13], [-10, -5], [-4, -3]], true)
 ];
 
-function travelerPose(t) {
+export function travelerPose(t) {
     if (t.climbing) return climbPoses[Math.floor(t.y / 5) % 2];
     if (t.dashTime > 0) return dashPose;
     if (!t.grounded) {

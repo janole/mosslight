@@ -1,7 +1,5 @@
-"use strict";
-
 // Positions are world pixels. Spawn and finish points sit at foot height.
-const level = {
+export const level = {
     width: 1040,
     height: 270,
     spawn: { x: 74, y: 180 },

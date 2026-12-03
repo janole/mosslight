@@ -2,7 +2,8 @@ import { chromium } from "playwright";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-export const gamePage = pathToFileURL(root + "index.html").href;
+// The built single-file game, so captures check what players open. Run `vite build` first.
+export const gamePage = pathToFileURL(root + "dist/index.html").href;
 
 // Opens the game from a file with networking off, the way a player double-clicks it, and
 // freezes the frame loop so only the harness advances the scene.
@@ -18,7 +19,7 @@ export async function openGame() {
         window.cancelAnimationFrame = () => {};
     });
     await page.goto(gamePage);
-    await page.waitForFunction(() => typeof draw === "function" && typeof traveler === "object");
+    await page.waitForFunction(() => typeof window.mosslight?.draw === "function");
     if (errors.length) throw errors[0];
     return { browser, page };
 }
@@ -26,13 +27,15 @@ export async function openGame() {
 // Returns the canvas buffer as PNG bytes: its own 480 × 270 pixels, unscaled.
 export async function capture(page, scene) {
     const dataUrl = await page.evaluate(scene => {
-        atmosphereTime = scene.time;
-        demonstrating = false;
-        traveler = { ...traveler, ...scene.traveler };
+        const game = window.mosslight;
+        const { camera, canvas, level } = game;
+        game.setClock(scene.time);
+        game.setDemonstrating(false);
+        game.setTraveler({ ...game.traveler, ...scene.traveler });
         camera.x = scene.camera ?? Math.max(0, Math.min(level.width - canvas.width,
-            traveler.x - canvas.width * 0.42));
+            game.traveler.x - canvas.width * 0.42));
         camera.y = 0;
-        draw();
+        game.draw();
         return canvas.toDataURL("image/png");
     }, scene);
     return Buffer.from(dataUrl.split(",")[1], "base64");

@@ -1,4 +1,4 @@
-// Fixed points the baseline captures. Each scene sets the scene clock (atmosphereTime), the
+// Fixed points the baseline captures. Each scene sets the scene clock (atmosphereTime in src/clock.js), the
 // traveler and the camera directly, so no capture depends on how long the page has run.
 // Camera x is world pixels; it ranges from 0 to level.width - canvas.width (560).
 

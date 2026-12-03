@@ -1,4 +1,11 @@
-"use strict";
+import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.js";
+import { setClock } from "./clock.js";
+import { level } from "./level.js";
+import { clearInput, setDemonstrating, setTraveler, traveler, update } from "./movement.js";
+import { backdrop, bigTrees, drawClouds, forestFloor, foreground, sky } from "./scenery.js";
+import { ruinLayer, structures } from "./stonework.js";
+import { travelerPose } from "./traveler.js";
+import { drawMotes, drawRain, drawRiver, drawSkyVeil, drawSplashes, drawWetScene } from "./atmosphere.js";
 
 function draw() {
     ctx.drawImage(sky.image, -Math.round(camera.x * sky.rate), 0);
@@ -60,6 +67,13 @@ function syncLoop() {
     accumulator = 0;
     if (!document.hidden) frameId = requestAnimationFrame(frame);
 }
+
+// The one deliberate global: the pixel baseline harness sets the clock, traveler and camera
+// through it and draws single frames (tools/baseline/browser.mjs).
+window.mosslight = {
+    canvas, camera, level, draw, setClock, setDemonstrating, setTraveler,
+    get traveler() { return traveler; }
+};
 
 resize();
 draw();

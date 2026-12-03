@@ -3,10 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "baseline:update": "node tools/baseline/capture.mjs",
-    "baseline:compare": "node tools/baseline/compare.mjs"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "baseline:update": "vite build && node tools/baseline/capture.mjs",
+    "baseline:compare": "vite build && node tools/baseline/compare.mjs"
   },
   "devDependencies": {
-    "playwright": "1.65.2"
+    "playwright": "1.65.2",
+    "vite": "8.4.1",
+    "vite-plugin-singlefile": "2.3.4"
   }
 }
