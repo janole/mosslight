@@ -1,6 +1,7 @@
 import { required } from "./assert.ts";
-import { forestPalettes, type Paint, paintKeyed, type Role } from "./palette.ts";
-import type { Pose, Traveler } from "./types.ts";
+import { camera, ctx } from "./canvas.ts";
+import { color, drawKeyed, forestPalettes, type KeyedImage, type Paint, paintKeyed, type Role } from "./palette.ts";
+import type { Point, Pose, Traveler } from "./types.ts";
 
 // Pattern letters for the palette's cloth roles: hood, red, mid, shadow, dark, kit (boots and
 // belt), face, brown and tan.
@@ -32,7 +33,7 @@ function pose(
     contour: Contour,
     reaching = false,
     lean = 0,
-    arm: Arm = hanging,
+    arm: Arm | null = hanging,
 ): Pose
 {
     const origin = 26;
@@ -99,13 +100,25 @@ function pose(
         {
             rows(1, headY - 1, ["..ff", "..fb", "..dk", ".sk", ".sk", "ss"]);
         }
-        else
+        else if (arm)
         {
             rows(Math.ceil(lean / 2) + arm[0], headY + 12, arm[1]);
         }
     }
     // The traveler keeps the forest's cloth colours in every scene.
-    return { image: paintKeyed(forestPalettes, 33, height, drawPose), origin };
+    return {
+        image: paintKeyed(forestPalettes, 33, height, drawPose),
+        origin,
+        shoulder: { x: Math.ceil(lean / 2) + 1, y: headY + 12 },
+    };
+}
+// A pose with its hanging arm, and the same body without it, painted when first needed, for while
+// the net arm swings.
+function withNetArm(body: (arm: Arm | null) => Pose): (armless: boolean) => Pose
+{
+    const armed = body(hanging);
+    let bare: Pose | undefined;
+    return armless => (armless ? (bare ??= body(null)) : armed);
 }
 
 const hanging: Arm = [0, [".ms", ".sd", "..tf", "..bb"]];
@@ -168,11 +181,20 @@ const idlePoses = Array.from({ length: 48 }, (_, frame) =>
     const shoulder = Math.sin(phase);
     const fold = Math.sin(phase - 0.8);
     const hem = Math.sin(phase - 1.6);
-    return pose(-25, planted, [
-        [-7.5 + 0.8 * shoulder, -14],
-        [-12 + 1.6 * fold, -5],
-        [-6 + 1.4 * hem, -3],
-    ]);
+    return withNetArm(arm =>
+        pose(
+            -25,
+            planted,
+            [
+                [-7.5 + 0.8 * shoulder, -14],
+                [-12 + 1.6 * fold, -5],
+                [-6 + 1.4 * hem, -3],
+            ],
+            false,
+            0,
+            arm,
+        ),
+    );
 });
 // While running the cape streams behind on its own slow ripple, decoupled
 // from the four-step leg cycle so it trails the stride instead of flapping.
@@ -190,12 +212,12 @@ const armFrames = 12;
 const runPoses = new Map<string, Pose>();
 // The arm swings on a smooth curve over the 28 px leg cycle, forward at the
 // first stride pose and back at the third.
-function runPose(stride: number): Pose
+function runPose(stride: number, armless: boolean): Pose
 {
     const leg = Math.floor(stride / 7) % runLegs.length;
     const ripple = Math.floor((stride / rippleLength) * rippleFrames) % rippleFrames;
     const arm = Math.floor((stride / 28) * armFrames) % armFrames;
-    const key = leg + "," + ripple + "," + arm;
+    const key = leg + "," + ripple + "," + (armless ? "net" : arm);
     let cached = runPoses.get(key);
     if (!cached)
     {
@@ -212,37 +234,82 @@ function runPose(stride: number): Pose
             ],
             false,
             runLean,
-            swungArm(swing),
+            armless ? null : swungArm(swing),
         );
         runPoses.set(key, cached);
     }
     return cached;
 }
-const pushOff = pose(-24, extended, [
-    [-8, -13],
-    [-14, -3],
-    [-6, -2],
-]);
-const apex = pose(-21, tucked, [
-    [-12, -12],
-    [-20, -13],
-    [-10, -5],
-]);
-const falling = pose(-23, planted, [
-    [-10, -19],
-    [-18, -22],
-    [-10, -9],
-]);
-const landing = pose(-21, planted, [
-    [-9, -14],
-    [-17, -18],
-    [-11, -6],
-]);
-const dashPose = pose(-19, extended, [
-    [-14, -12],
-    [-26, -14],
-    [-17, -6],
-]);
+const pushOff = withNetArm(arm =>
+    pose(
+        -24,
+        extended,
+        [
+            [-8, -13],
+            [-14, -3],
+            [-6, -2],
+        ],
+        false,
+        0,
+        arm,
+    ),
+);
+const apex = withNetArm(arm =>
+    pose(
+        -21,
+        tucked,
+        [
+            [-12, -12],
+            [-20, -13],
+            [-10, -5],
+        ],
+        false,
+        0,
+        arm,
+    ),
+);
+const falling = withNetArm(arm =>
+    pose(
+        -23,
+        planted,
+        [
+            [-10, -19],
+            [-18, -22],
+            [-10, -9],
+        ],
+        false,
+        0,
+        arm,
+    ),
+);
+const landing = withNetArm(arm =>
+    pose(
+        -21,
+        planted,
+        [
+            [-9, -14],
+            [-17, -18],
+            [-11, -6],
+        ],
+        false,
+        0,
+        arm,
+    ),
+);
+const dashPose = withNetArm(arm =>
+    pose(
+        -19,
+        extended,
+        [
+            [-14, -12],
+            [-26, -14],
+            [-17, -6],
+        ],
+        false,
+        0,
+        arm,
+    ),
+);
 const climbPoses = [
     pose(
         -23,
@@ -266,21 +333,168 @@ const climbPoses = [
     ),
 ];
 
-/** Picks the pre-drawn frame for the traveler's current state. */
-export function travelerPose(t: Traveler): Pose
+// Picks the pre-drawn frame for the traveler's current state; armless while the net is out.
+function travelerPose(t: Traveler, armless: boolean): Pose
 {
     if (t.climbing) {return required(climbPoses[Math.floor(t.y / 5) % 2], "a climb pose");}
-    if (t.dashTime > 0) {return dashPose;}
+    if (t.dashTime > 0) {return dashPose(armless);}
     if (!t.grounded)
     {
-        if (t.vy < -55) {return pushOff;}
-        if (t.vy > 55) {return falling;}
-        return apex;
+        if (t.vy < -55) {return pushOff(armless);}
+        if (t.vy > 55) {return falling(armless);}
+        return apex(armless);
     }
-    if (t.landingTime > 0) {return landing;}
-    if (t.walking) {return runPose(t.stride);}
+    if (t.landingTime > 0) {return landing(armless);}
+    if (t.walking) {return runPose(t.stride, armless);}
     return required(
         idlePoses[Math.floor((t.idleTime / idlePeriod) * idlePoses.length) % idlePoses.length],
         "an idle pose",
-    );
+    )(armless);
+}
+
+/** How long a swing of the net takes, in seconds. */
+export const swingDuration = 0.24;
+
+// The swing's angle around the shoulder, in radians (0 ahead, a quarter turn up), u from 0 at the
+// start of the swing to 1 at its end. Both start behind the back. The forehand dips to the waist
+// as it comes through, reaches chest height in front and follows through upward; the serve goes
+// up and over the head and down forward.
+function swingAngle(serve: boolean, u: number): number
+{
+    const v = Math.min(1, Math.max(0, u));
+    const e = v * v * (3 - 2 * v);
+    return ((serve ? 200 - 235 * e : 200 + 205 * e) * Math.PI) / 180;
+}
+
+function swingProgress(t: Traveler, ago = 0): number
+{
+    return t.swing > 0 ? 1 - (t.swing + ago) / swingDuration : 1;
+}
+
+// The forehand sweeps an ellipse around the shoulder, 14 px across and 7 deep, so the handle
+// foreshortens as it passes the body; the serve a 14 px circle. Relative to the shoulder, facing east.
+function hoopOffset(serve: boolean, u: number): Point
+{
+    const a = swingAngle(serve, u);
+    return { x: Math.cos(a) * 14, y: -Math.sin(a) * (serve ? 14 : 7) };
+}
+
+/** Whether the net has come round in front far enough to catch: the forehand once it is ahead, the serve once it is overhead. */
+export function netInFront(t: Traveler): boolean
+{
+    return t.swing > 0 && Math.cos(swingAngle(t.serve, swingProgress(t))) >= (t.serve ? -0.3 : -0.1);
+}
+
+// The net arm in 16 directions: the sleeve from the shoulder and the hand 2 px out, where the
+// handle starts. Each frame is 7 × 7 with the shoulder in its middle.
+const netArms = Array.from({ length: 16 }, (_, k): KeyedImage =>
+    paintKeyed(forestPalettes, 7, 7, (g, paint) =>
+    {
+        const a = (k * Math.PI) / 8;
+        const parts: [distance: number, role: Role][] = [
+            [0, "cloakMid"],
+            [1, "cloakShadow"],
+            [2, "skin"],
+        ];
+        for (const [d, role] of parts)
+        {
+            g.fillStyle = paint(role);
+            g.fillRect(3 + Math.round(d * Math.cos(a)), 3 + Math.round(d * Math.sin(a)), 1, 1);
+        }
+    }),
+);
+
+function worldPixel(x: number, y: number, role: Role): void
+{
+    ctx.fillStyle = color(role);
+    ctx.fillRect(Math.round(x - camera.x), Math.round(y), 1, 1);
+}
+
+// The rim, 7 px round, as offsets from the hoop's middle.
+const rim: [number, number][] = [
+    [-1, -3], [0, -3], [1, -3], [-2, -2], [2, -2], [-3, -1], [3, -1], [-3, 0],
+    [3, 0], [-3, 1], [3, 1], [-2, 2], [2, 2], [-1, 3], [0, 3], [1, 3],
+];
+
+// The handle from the hand to the rim, a checkered mesh across the hoop and a short tapering bag
+// that trails against the motion while swinging and hangs down once the net stops.
+function drawNet(t: Traveler, shoulder: Point, flash: boolean): void
+{
+    const u = swingProgress(t);
+    const offset = hoopOffset(t.serve, u);
+    const hx = shoulder.x + offset.x * t.facing;
+    const hy = shoulder.y + offset.y;
+    const length = Math.hypot(offset.x, offset.y);
+    for (let d = 3; d < length - 2.5; d += 0.7)
+    {
+        worldPixel(shoulder.x + (offset.x * t.facing * d) / length, shoulder.y + (offset.y * d) / length, "leather");
+    }
+    let bx = 0;
+    let by = 1;
+    if (t.swing > 0)
+    {
+        const before = hoopOffset(t.serve, swingProgress(t, 1 / 60));
+        const vx = (offset.x - before.x) * t.facing;
+        const vy = offset.y - before.y;
+        const v = Math.hypot(vx, vy);
+        if (v > 0.3)
+        {
+            const n = Math.hypot(-vx / v, -vy / v + 0.4);
+            bx = -vx / v / n;
+            by = (-vy / v + 0.4) / n;
+        }
+    }
+    const mesh: Role = flash ? "firefly" : "foam";
+    for (let k = 1; k <= 5; k++)
+    {
+        const half = Math.max(0, 2.5 - k * 0.5);
+        const cx = hx + bx * (2 + k);
+        const cy = hy + by * (2 + k);
+        for (let w = -half; w <= half; w += 1)
+        {
+            const qx = cx - by * w;
+            const qy = cy + bx * w;
+            if ((Math.round(qx) + Math.round(qy)) % 2 === 0) {worldPixel(qx, qy, mesh);}
+        }
+    }
+    for (const [dx, dy] of rim) {worldPixel(hx + dx, hy + dy, flash ? "firefly" : "tan");}
+    for (let dy = -2; dy <= 2; dy++)
+    {
+        for (let dx = -2; dx <= 2; dx++)
+        {
+            if (Math.abs(dx) + Math.abs(dy) <= 3 && (dx + dy) % 2 === 0) {worldPixel(hx + dx, hy + dy, mesh);}
+        }
+    }
+}
+
+/** Draws the traveler at its soles, shifted by sway; while the net is out, the net and the arm holding it too, lit by flash after a catch. */
+export function drawTraveler(t: Traveler, sway: number, flash: boolean): void
+{
+    const netOut = !t.climbing && (t.swing > 0 || t.netHold > 0);
+    const { image, origin, shoulder } = travelerPose(t, netOut);
+    const x = Math.round(t.x - camera.x) + sway;
+    const y = Math.round(t.y);
+    // The shoulder pixel's left edge in the world; a traveler facing west is drawn mirrored.
+    const at = { x: t.x + sway + (t.facing > 0 ? shoulder.x : -shoulder.x - 1), y: t.y + shoulder.y };
+    const offset = hoopOffset(t.serve, swingProgress(t));
+    // The net and its arm pass behind the body while they are behind the back.
+    const behind = netOut && offset.x < -1;
+    const arm = netArms[(Math.round(Math.atan2(offset.y, offset.x) / (Math.PI / 8)) + 16) % 16];
+    function drawArm(): void
+    {
+        if (!arm) {return;}
+        drawNet(t, at, flash);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(t.facing, 1);
+        drawKeyed(ctx, arm, shoulder.x - 3, shoulder.y - 3);
+        ctx.restore();
+    }
+    if (behind) {drawArm();}
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(t.facing, 1);
+    drawKeyed(ctx, image, -origin, -image.height);
+    ctx.restore();
+    if (netOut && !behind) {drawArm();}
 }

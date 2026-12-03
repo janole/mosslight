@@ -4,13 +4,14 @@ import { fade } from "./chapter.ts";
 import { drawLayer, prepareTiles, setTileWidth, tileStats } from "./chunks.ts";
 import type { SceneClock } from "./clock.ts";
 import { clock, setClock } from "./clock.ts";
+import { creatureAt, drawCreatures, lastCatch, tally } from "./creatures.ts";
 import { level } from "./level.ts";
 import { clearInput, currentStage, setDemonstrating, setTraveler, traveler, update } from "./movement.ts";
-import { color, drawKeyed, setScenePalette } from "./palette.ts";
+import { color, setScenePalette } from "./palette.ts";
 import { drawRopes, hangingSway } from "./ropes.ts";
 import { lookInView } from "./scenes.ts";
 import { spatialRects } from "./spatial.ts";
-import { travelerPose } from "./traveler.ts";
+import { drawTraveler } from "./traveler.ts";
 import type { Level, Point, Traveler } from "./types.ts";
 
 const banks = spatialRects(level.banks);
@@ -41,17 +42,14 @@ function draw(): void
     drawLayer(look.floor);
     drawSwarms();
     drawFireflies();
+    drawCreatures();
     look.scene.weather.settle();
     look.scene.weather.fall(1);
 
     drawMotes(true);
     for (const { finish } of level.stages) {fillWorldRect(finish.x - 3, finish.y - 2, 6, 2, color("finish"));}
-    const { image, origin } = travelerPose(traveler);
-    ctx.save();
-    ctx.translate(Math.round(traveler.x - camera.x) + hangingSway(traveler), Math.round(traveler.y));
-    ctx.scale(traveler.facing, 1);
-    drawKeyed(ctx, image, -origin, -image.height);
-    ctx.restore();
+    // The net flashes for a moment after a catch.
+    drawTraveler(traveler, hangingSway(traveler), clock.play - lastCatch() < 0.12);
     look.scene.weather.fall(2);
     drawLayer(look.foreground);
     const veil = fade();
@@ -108,8 +106,11 @@ interface MosslightHandle {
     setDemonstrating(on: boolean): void;
     setTraveler(next: Traveler): void;
     readonly traveler: Traveler;
-    // For the route check (tools/check-route.mjs): the stage being played.
+    // For the route check (tools/check-route.mjs): the stage being played and the moths caught
+    // this run, of the whole chapter.
     readonly stage: number;
+    readonly moths: number;
+    creatureAt(i: number): Point;
     // For the chunk check (tools/check-chunks.mjs).
     prepareTiles(): void;
     setTileWidth(width: number): void;
@@ -130,6 +131,7 @@ window.mosslight = {
     setClock,
     setDemonstrating,
     setTraveler,
+    creatureAt: i => creatureAt(i),
     prepareTiles,
     setTileWidth,
     tileStats,
@@ -140,6 +142,10 @@ window.mosslight = {
     get stage()
     {
         return currentStage();
+    },
+    get moths()
+    {
+        return tally().caught;
     },
 };
 

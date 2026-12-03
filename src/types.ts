@@ -78,8 +78,23 @@ export interface Features {
     falls: SeededRect[];
     // Ruined towers, climbed by their handholds like a landing.
     towers: Landing[];
+    // Creatures the net catches, each at its home point.
+    creatures: Creature[];
     checkpoints: Point[];
     jumpEdges: Point[];
+}
+
+/** A kind of creature the net catches; so far the common dusk moth. */
+export type CreatureKind = "duskMoth";
+
+/** How a creature moves about its home point: wander drifts on a smooth path around it. */
+export type Behaviour = "wander";
+
+/** A creature's home point, kind, behaviour and the seed its path is drawn from. */
+export interface Creature extends Point {
+    kind: CreatureKind;
+    behaviour: Behaviour;
+    seed: number;
 }
 
 /** A stretch of stage in its own coordinates, joined to its neighbours at entryY and exitY; a stage's last segment holds its finish. */
@@ -133,12 +148,21 @@ export interface Traveler extends Point {
     walking: boolean;
     stride: number;
     idleTime: number;
+    // The net: seconds left of a swing, whether it is a serve (started in the air), how long the
+    // net stays out after it, the cooldown before the next and the time since leaving the ground.
+    swing: number;
+    serve: boolean;
+    netHold: number;
+    swingCool: number;
+    airTime: number;
 }
 
 /** A pre-drawn traveler frame. Origin is the x of the soles inside the image; the soles sit on its bottom edge. */
 export interface Pose {
     image: KeyedImage;
     origin: number;
+    // Where the arm hangs from, relative to the soles of a traveler facing east.
+    shoulder: Point;
 }
 
 /** A CSS colour string: "#rrggbb" or rgba(...). Palette roles name them (src/palette.ts). */

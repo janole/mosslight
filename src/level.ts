@@ -1,5 +1,5 @@
 import { required } from "./assert.ts";
-import type { Level, Point, Rect, Segment, StagePlan } from "./types.ts";
+import type { Creature, Level, Point, Rect, Segment, StagePlan } from "./types.ts";
 
 // Coordinates in a segment are relative to its left edge. Entry and exit are ground heights there.
 //
@@ -7,6 +7,13 @@ import type { Level, Point, Rect, Segment, StagePlan } from "./types.ts";
 // per kind (banks 6724, bridge and landing 32814, ruins 5521), so the large seeds below are where
 // that stream stood when the piece began: they keep the art pixel-identical. New pieces can use
 // any seed.
+// A dusk moth at home in a segment: at chest height (y 18 above the ground) the forehand on the run
+// reaches it; higher up (and always over tall grass, which hides it) it takes a jump and a serve.
+function duskMoth(x: number, y: number, seed: number): Creature
+{
+    return { x, y, kind: "duskMoth", behaviour: "wander", seed };
+}
+
 const bridge: Segment = {
     width: 432,
     entryY: 180,
@@ -25,6 +32,7 @@ const gap: Segment = {
     banks: [{ x: 0, y: 180, width: 188, height: 90, seed: 2679794783 }],
     jumpEdges: [{ x: 188, y: 180 }],
     trees: [{ x: 19, y: 180, scale: 1.05, facing: 1, seed: 811 }],
+    creatures: [duskMoth(80, 162, 1.3)],
     // Ruins sit in gaps of the big trees: the arch under open sky on this bank, and on the next
     // the pier and stump either side of the east trunk and below its lowest limbs.
     ruins: [{ kind: "brokenArch", x: 108, y: 180, seed: 5521 }],
@@ -54,6 +62,7 @@ const sanctuary: Segment = {
         { kind: "wall", x: 106, y: 170, seed: 1059918501 },
         { kind: "rubble", x: 179, y: 170, seed: 3706619604 },
     ],
+    creatures: [duskMoth(60, 134, 2.7)],
 };
 // The aqueduct carries the path over water too wide to jump. Two ropes hang from the soffit of its
 // arch: grab one with Up on the way past, climb, and leap on to the next.
@@ -93,6 +102,7 @@ const glade: Segment = {
         { kind: "rubble", x: 58, y: 170, seed: 7204 },
         { kind: "wall", x: 176, y: 170, seed: 7205 },
     ],
+    creatures: [duskMoth(86, 152, 3.1), duskMoth(214, 136, 4.6)],
 };
 // A brook below the aqueduct, crossed on two mossy rocks: up onto the first, down onto the second,
 // down again to the far bank. Each gap is a plain jump; a miss returns to the bank before it.
@@ -115,6 +125,7 @@ const brook: Segment = {
     ],
     trees: [{ x: 72, y: 170, scale: 1, facing: 1, seed: 7306 }],
     ruins: [{ kind: "pier", x: 350, y: 170, seed: 7307 }],
+    creatures: [duskMoth(40, 152, 5.2)],
 };
 // The end of the stage: a high stone terrace under a gate arch, climbed by its handholds, with the
 // finish on top. The path carries on past it at ground level, so stages can follow.
@@ -155,6 +166,7 @@ const meadow: Segment = {
     meadows: [{ x: 56, y: 170, width: 224, height: 30, seed: 8102 }],
     trees: [{ x: 300, y: 170, scale: 0.9, facing: -1, seed: 8103 }],
     ruins: [{ kind: "rubble", x: 50, y: 170, seed: 8104 }],
+    creatures: [duskMoth(110, 134, 6.4), duskMoth(226, 130, 7.9)],
 };
 // A fallen trunk bridges most of a ravine; jump up from its broken crown to the far lip. A miss
 // falls into the ravine and returns to the bank before the log.
@@ -226,6 +238,7 @@ const hollow: Segment = {
         { x: 352, y: 182, scale: 0.8, facing: -1, seed: 8405 },
     ],
     ruins: [{ kind: "pier", x: 300, y: 182, seed: 8406 }],
+    creatures: [duskMoth(40, 152, 8.3)],
 };
 
 // Variants for the third stage: the same kinds of crossing with their own heights, gaps and art,
@@ -246,6 +259,7 @@ const thicket: Segment = {
         { kind: "wall", x: 70, y: 170, seed: 9104 },
         { kind: "pier", x: 250, y: 170, seed: 9105 },
     ],
+    creatures: [duskMoth(100, 152, 9.6)],
 };
 // A shorter log over a ravine whose far lip is lower: a longer jump down from its crown.
 const lowRavine: Segment = {
@@ -288,6 +302,7 @@ const risingBrook: Segment = {
         { x: 384, y: 158, scale: 0.8, facing: 1, seed: 9307 },
     ],
     ruins: [{ kind: "rubble", x: 330, y: 158, seed: 9308 }],
+    creatures: [duskMoth(350, 140, 10.2)],
 };
 // A rest in two patches of tall grass.
 const glen: Segment = {
@@ -302,6 +317,7 @@ const glen: Segment = {
     ],
     trees: [{ x: 176, y: 170, scale: 0.8, facing: 1, seed: 9404 }],
     ruins: [{ kind: "pier", x: 120, y: 170, seed: 9405 }],
+    creatures: [duskMoth(90, 132, 11.8), duskMoth(175, 152, 12.5)],
 };
 // The aqueduct's crossing again, further along its course: its own stones, trees and ruins. A
 // stretch of its old channel still stands on the crown and still carries water, which pours through
@@ -384,6 +400,7 @@ const ruinedTower: Segment = {
         { kind: "rubble", x: 140, y: 170, seed: 9806 },
         { kind: "wall", x: 300, y: 170, seed: 9807 },
     ],
+    creatures: [duskMoth(56, 152, 13.4)],
 };
 
 /** How far above the soles a hanging traveler's hands are. */
@@ -427,6 +444,7 @@ export function assemble(plans: StagePlan[]): Level
         meadows: [],
         falls: [],
         towers: [],
+        creatures: [],
         checkpoints: [],
         jumpEdges: [],
         climbZones: [],
@@ -482,6 +500,7 @@ export function assemble(plans: StagePlan[]): Level
         placeAll(stage.stones, segment.stones);
         placeAll(stage.meadows, segment.meadows);
         placeAll(stage.falls, segment.falls);
+        placeAll(stage.creatures, segment.creatures);
         stage.ruins.push(...(segment.ruins ?? []).map(place));
         stage.trees.push(...(segment.trees ?? []).map(place));
         stage.checkpoints.push(...(segment.checkpoints ?? []).map(place));

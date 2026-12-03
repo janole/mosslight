@@ -1,4 +1,5 @@
 import { required } from "./assert.ts";
+import { tally } from "./creatures.ts";
 import { chapterTitle, level } from "./level.ts";
 
 // Finishing a stage: a moment's rest on the finish, a fade to dusk, then the next stage (or a fresh
@@ -15,15 +16,17 @@ const card = document.getElementById("card");
 const cardTitle = card?.querySelector("strong");
 const cardLine = card?.querySelector("span");
 
-/** Shows the chapter card for a stage (an index into level.stages), or "complete" at the end. */
+/** Shows the chapter card for a stage (an index into level.stages), or "complete" at the end, with the moths caught there. */
 export function showCard(stage: number | "complete"): void
 {
     if (!card || !cardTitle || !cardLine) {return;}
+    const moths = tally(stage === "complete" ? undefined : stage);
+    const count = `Moths ${String(moths.caught)}/${String(moths.total)}`;
     cardTitle.textContent = chapterTitle;
     cardLine.textContent =
         stage === "complete"
-            ? "Chapter complete"
-            : `Stage ${String(stage + 1)} of ${String(level.stages.length)} · ${required(level.stages[stage], "the stage").name}`;
+            ? `Chapter complete · ${count}`
+            : `Stage ${String(stage + 1)} of ${String(level.stages.length)} · ${required(level.stages[stage], "the stage").name} · ${count}`;
     card.hidden = false;
     cardLeft = cardTime;
 }

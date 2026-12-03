@@ -12,7 +12,8 @@
 export const weathers = { dry: 0, rain: 13, clearing: 20 };
 
 const standing = { vy: 0, grounded: true, climbing: false, dashTime: 0, landingTime: 0,
-    walking: false, stride: 0, idleTime: 0.6, facing: 1 };
+    walking: false, stride: 0, idleTime: 0.6, facing: 1, swing: 0, serve: false, netHold: 0,
+    swingCool: 0, airTime: 0 };
 
 export const places = {
     opening: { camera: 0, traveler: { x: 74, y: 180 } },
@@ -40,7 +41,17 @@ export const poses = {
     run: { x: 300, y: 180, walking: true, stride: 23, idleTime: 0 },
     jump: { x: 628, y: 150, grounded: false, vy: -150, idleTime: 0 },
     climb: { x: 846, y: 152, grounded: false, climbing: true, vy: -72, idleTime: 0 },
-    rope: { x: 1482, y: 120, grounded: false, climbing: true, vy: -72, idleTime: 0 }
+    rope: { x: 1482, y: 120, grounded: false, climbing: true, vy: -72, idleTime: 0 },
+    // The net half way through a forehand while running, and a serve over the head in the air.
+    swing: { x: 300, y: 180, walking: true, stride: 23, idleTime: 0, swing: 0.1 },
+    serve: { x: 628, y: 150, grounded: false, vy: -40, idleTime: 0, swing: 0.12, serve: true }
+};
+
+// The dusk moths of the glade (the first stage's quiet walk, which no other capture shows): in
+// flight on a dry evening, and resting on the trunks they shelter on at full rain.
+export const moths = {
+    flight: { time: 3, camera: 1040, traveler: { x: 1070, y: 170 } },
+    shelter: { time: weathers.rain, camera: 1040, traveler: { x: 1070, y: 170 } }
 };
 
 export function scenes() {
@@ -52,6 +63,9 @@ export function scenes() {
     }
     for (const [name, traveler] of Object.entries(poses)) {
         list.push({ name: `pose-${name}`, query: "", time: weathers.dry, camera: null, traveler: { ...standing, ...traveler } });
+    }
+    for (const [name, { time, camera, traveler }] of Object.entries(moths)) {
+        list.push({ name: `moth-${name}`, query: "", time, camera, traveler: { ...standing, ...traveler } });
     }
     return list;
 }

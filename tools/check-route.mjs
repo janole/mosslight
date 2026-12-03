@@ -7,7 +7,9 @@ import { gamePage } from "./baseline/browser.mjs";
 // carried to the next stage's start and loops to a fresh run, then keyboard play crosses again
 // with a deliberate miss at the first stage's second gap (the aqueduct's water, the grove's
 // pond or the fallen wood's rising brook), which must respawn at the checkpoint before it.
-// Weather time must run on across joins and respawns and restart with a fresh run. Up is held
+// Weather time must run on across joins and respawns and restart with a fresh run. Keyboard play
+// also catches the first stage's first chest-height moth with the net (X); the catch must last
+// through the respawn and the joins and be gone with the next fresh run. Up is held
 // throughout, so ropes and handholds are climbed on the way past; Space leaps off each rope near
 // its top.
 
@@ -83,6 +85,8 @@ try {
         await page.keyboard.down("ArrowRight");
         await page.keyboard.down("ArrowUp");
         assert.equal(await page.evaluate(() => window.mosslight.stage), 0);
+        const moths = () => page.evaluate(() => window.mosslight.moths);
+        assert.equal(await moths(), 0, "a fresh run starts with no moths caught");
         const leapOff = async rope => {
             await page.evaluate(
                 z => window.advanceUntil(({ traveler: t }) =>
@@ -93,10 +97,31 @@ try {
         };
         for (const [index, { start, finish }] of stages.entries()) {
             const inStage = x => x > start.x && x < finish.x;
+            // The stage's first moth at chest height, which the forehand reaches on the run.
+            const moth = level.creatures.find(c => inStage(c.x) && level.solids.some(s =>
+                c.x >= s.x && c.x <= s.x + s.width && s.y - c.y >= 12 && s.y - c.y <= 24));
+            if (index === 0) assert.ok(moth, "the first stage has a moth at chest height");
             const edges = level.jumpEdges.filter(edge => inStage(edge.x));
             const stageRopes = ropes.filter(rope => inStage(rope.x));
             for (const [n, edge] of edges.entries()) {
                 const before = edges[n - 1]?.x ?? -Infinity;
+                // Swing when the moth is 12 to 22 px ahead: the forehand opens a few frames later,
+                // with the moth inside its box ahead of the chest.
+                if (index === 0 && moth.x > before && moth.x < edge.x) {
+                    await page.evaluate(
+                        i => window.advanceUntil(game => {
+                            const at = game.creatureAt(i);
+                            const t = game.traveler;
+                            return t.grounded && at.x - t.x >= 12 && at.x - t.x <= 22;
+                        }),
+                        level.creatures.indexOf(moth)
+                    );
+                    await page.keyboard.press("KeyX");
+                    await page.evaluate(() =>
+                        window.advanceUntil(({ moths, traveler: t }) => moths > 0 || t.swingCool > 0)
+                    );
+                    assert.equal(await moths(), 1, "the forehand catches the moth ahead");
+                }
                 for (const rope of stageRopes.filter(z => z.x > before && z.x < edge.x)) await leapOff(rope);
                 const approach = () =>
                     page.evaluate(
@@ -114,6 +139,7 @@ try {
                         checkpoint
                     );
                     assert.ok((await weatherNow()) > before, "a respawn keeps the weather");
+                    assert.equal(await moths(), 1, "a respawn keeps the catch");
                     await approach();
                 }
                 await page.keyboard.press("Space");
@@ -122,7 +148,9 @@ try {
             for (const rope of stageRopes.filter(z => z.x > last)) await leapOff(rope);
             await reachFinish(index);
             await enter((index + 1) % stages.length);
+            if (index + 1 < stages.length) assert.equal(await moths(), 1, "a stage join keeps the catch");
         }
+        assert.equal(await moths(), 0, "a fresh run lets the moths go");
         assert.equal(await page.locator("#prompt").isHidden(), true);
         await page.keyboard.up("ArrowRight");
         await page.keyboard.up("ArrowUp");

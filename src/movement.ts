@@ -2,10 +2,12 @@ import { required } from "./assert.ts";
 import { camera, canvas } from "./canvas.ts";
 import { advanceJoin, beginJoin, cancelJoin, joining, showCard, waiting } from "./chapter.ts";
 import { advanceClock, startRun } from "./clock.ts";
+import { catchIn, clearCatches, creatureIn } from "./creatures.ts";
 import { level } from "./level.ts";
 import { kickRope } from "./ropes.ts";
 import { spatial, spatialRects } from "./spatial.ts";
-import type { ClimbZone, Traveler } from "./types.ts";
+import { netInFront, swingDuration } from "./traveler.ts";
+import type { ClimbZone, Rect, Traveler } from "./types.ts";
 
 // Collision, climbing and the demo only look at the level near the traveler.
 const solids = spatialRects(level.solids);
@@ -36,6 +38,11 @@ function spawnTraveler(): Traveler
         walking: false,
         stride: 0,
         idleTime: 0,
+        swing: 0,
+        serve: false,
+        netHold: 0,
+        swingCool: 0,
+        airTime: 0,
     };
 }
 /** The traveler as the player or the demo moves it. */
@@ -43,16 +50,21 @@ export let traveler = spawnTraveler();
 let demonstrating = true;
 showCard(0);
 
-// Enters a stage at its start; stage 0 is a fresh run, which restarts the weather dry.
+// Enters a stage at its start; stage 0 is a fresh run, which restarts the weather dry and lets
+// every caught moth go.
 function enterStage(index: number): void
 {
     stage = index;
     checkpoint = required(level.stages[index], "a stage").start;
     traveler = spawnTraveler();
-    if (index === 0) {startRun();}
+    if (index === 0)
+    {
+        startRun();
+        clearCatches();
+    }
     showCard(index);
 }
-type Action = "left" | "right" | "climb" | "jump" | "dash";
+type Action = "left" | "right" | "climb" | "jump" | "dash" | "swing";
 const bindings: Partial<Record<string, Action>> = {
     ArrowLeft: "left",
     KeyA: "left",
@@ -63,6 +75,7 @@ const bindings: Partial<Record<string, Action>> = {
     Space: "jump",
     ShiftLeft: "dash",
     ShiftRight: "dash",
+    KeyX: "swing",
 };
 // Held keys are event codes; presses are actions, consumed by the next update.
 const held = new Set<string>();
@@ -163,6 +176,9 @@ function guideTraveler(): void
     }
     // Leap on from a rope a little below its top, so the next rope is still caught on the way down.
     if (rope && traveler.y <= rope.y + 12) {pressed.add("jump");}
+    // Swing at a moth just ahead, for show: the demo's way never depends on a catch.
+    const ahead = forehandBox(traveler);
+    if (traveler.grounded && creatureIn({ ...ahead, x: ahead.x + 10 * traveler.facing })) {pressed.add("swing");}
 }
 
 /** The baseline harness poses the scene directly instead of playing up to it. */
@@ -190,6 +206,7 @@ function steer(t: Traveler, dt: number): boolean
         t.dashTime = 0.14;
         t.dashReady = false;
     }
+    swingOnPress(t);
     // Hands stay on a rope until a jump or dash leaps off it.
     if (rope && (pressed.has("jump") || pressed.has("dash")))
     {
@@ -270,6 +287,59 @@ function checkFinish(t: Traveler): void
     if (stage === level.stages.length - 1) {showCard("complete");}
 }
 
+// The net: a swing, a short cooldown after it, and the time the net stays out before it is tucked
+// away. X within 4 frames of leaving the ground still swings a forehand.
+const swingCooldown = 0.12;
+const netHoldTime = 0.4;
+const forehandWindow = 4 / 60;
+
+// The forehand catches in 20 × 16 px ahead of the chest.
+function forehandBox(t: Traveler): Rect
+{
+    return { x: t.facing > 0 ? t.x + 2 : t.x - 22, y: t.y - 26, width: 20, height: 16 };
+}
+
+// Where the net catches while it is in front: the forehand's box, or the serve's 24 × 30 px above
+// and ahead.
+function netBox(t: Traveler): Rect | null
+{
+    if (!netInFront(t)) {return null;}
+    if (!t.serve) {return forehandBox(t);}
+    return { x: t.facing > 0 ? t.x - 4 : t.x - 20, y: t.y - 42, width: 24, height: 30 };
+}
+
+// Starts a swing on X, though not on a rope or a climb. In the air it is a serve, except right at
+// takeoff.
+function swingOnPress(t: Traveler): void
+{
+    if (!pressed.has("swing") || rope || t.climbing || t.swing > 0 || t.swingCool > 0) {return;}
+    t.swing = swingDuration;
+    t.serve = !t.grounded && t.airTime >= forehandWindow;
+    t.netHold = 0;
+}
+
+// Runs the swing's timers and catches what the net sweeps; a catch shows the stage's tally.
+function swingNet(t: Traveler, dt: number): void
+{
+    t.airTime = t.grounded || t.climbing ? 0 : t.airTime + dt;
+    t.swingCool = Math.max(0, t.swingCool - dt);
+    t.netHold = Math.max(0, t.netHold - dt);
+    if (t.climbing)
+    {
+        t.swing = 0;
+        t.netHold = 0;
+    }
+    if (t.swing <= 0) {return;}
+    const box = netBox(t);
+    if (box && catchIn(box) > 0) {showCard(stage);}
+    t.swing = Math.max(0, t.swing - dt);
+    if (t.swing === 0)
+    {
+        t.swingCool = swingCooldown;
+        t.netHold = netHoldTime;
+    }
+}
+
 /** The stage being played, an index into level.stages. */
 export function currentStage(): number
 {
@@ -309,6 +379,7 @@ function move(dt: number): void
         if (rope) {kickRope(rope.x + 1, t.facing);}
     }
     animate(t, dt, airborne, dashing, Math.abs(t.x - lastX));
+    swingNet(t, dt);
     for (const point of checkpoints.near(t.x - halfWidth, t.x + halfWidth))
     {
         if (Math.abs(t.x - point.x) <= halfWidth && t.grounded && t.y === point.y) {checkpoint = point;}
