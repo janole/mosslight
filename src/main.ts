@@ -1,4 +1,4 @@
-import { drawMotes, drawRiver, drawSwarms, weather } from "./atmosphere.ts";
+import { drawFireflies, drawMotes, drawRiver, drawSwarms, weather } from "./atmosphere.ts";
 import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.ts";
 import { fade } from "./chapter.ts";
 import { drawLayer, prepareTiles, setTileWidth, tileStats } from "./chunks.ts";
@@ -38,6 +38,7 @@ function draw(): void
     drawRopes();
     drawLayer(look.floor);
     drawSwarms();
+    drawFireflies();
     look.scene.weather.settle();
     look.scene.weather.fall(1);
 

@@ -1,7 +1,8 @@
 // Fixed points the baseline captures. Each scene sets the scene clock (play and weather time in
 // src/clock.ts), the traveler and the camera directly, so no capture depends on how long the page
 // has run.
-// Camera x is world pixels; every place lies in the chapter's first stage.
+// Camera x is world pixels. Places lie in the chapter's first stage unless they name a test layout
+// (a ?stage= query): the newer forest segments are captured in ?stage=grove.
 
 // Weather is a function of the clock's weather time; the harness sets play time to match. 0 s is
 // the dry opening, 13 s full rain, 20 s half way through the clearing (see weatherCycle in
@@ -19,7 +20,11 @@ export const places = {
     landing: { camera: 560, traveler: { x: 930, y: 130 } },
     aqueduct: { camera: 1240, traveler: { x: 1380, y: 170 } },
     brook: { camera: 1700, traveler: { x: 1790, y: 170 } },
-    overlook: { camera: 1990, traveler: { x: 2400, y: 120 } }
+    overlook: { camera: 1990, traveler: { x: 2400, y: 120 } },
+    meadow: { query: "?stage=grove", camera: 0, traveler: { x: 150, y: 170 } },
+    ravine: { query: "?stage=grove", camera: 330, traveler: { x: 470, y: 170 } },
+    pond: { query: "?stage=grove", camera: 620, traveler: { x: 760, y: 168 } },
+    hollow: { query: "?stage=grove", camera: 1020, traveler: { x: 1190, y: 112 } }
 };
 
 // Poses are captured dry with the camera following the traveler as the game does.
@@ -33,13 +38,23 @@ export const poses = {
 
 export function scenes() {
     const list = [];
-    for (const [place, { camera, traveler }] of Object.entries(places)) {
+    for (const [place, { query = "", camera, traveler }] of Object.entries(places)) {
         for (const [name, time] of Object.entries(weathers)) {
-            list.push({ name: `${place}-${name}`, time, camera, traveler: { ...standing, ...traveler } });
+            list.push({ name: `${place}-${name}`, query, time, camera, traveler: { ...standing, ...traveler } });
         }
     }
     for (const [name, traveler] of Object.entries(poses)) {
-        list.push({ name: `pose-${name}`, time: weathers.dry, camera: null, traveler: { ...standing, ...traveler } });
+        list.push({ name: `pose-${name}`, query: "", time: weathers.dry, camera: null, traveler: { ...standing, ...traveler } });
     }
     return list;
+}
+
+// The scenes grouped by the layout they open, so each layout is loaded once.
+export function scenesByQuery() {
+    const groups = new Map();
+    for (const scene of scenes()) {
+        if (!groups.has(scene.query)) groups.set(scene.query, []);
+        groups.get(scene.query).push(scene);
+    }
+    return groups;
 }

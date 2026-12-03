@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { gamePage } from "./baseline/browser.mjs";
 
-// Plays the built game offline on the chapter and on ?stage=double, stepping frames by hand.
-// On each: the demo reaches every stage's finish, is carried to the next stage's start and loops
-// to a fresh run, then keyboard play crosses again with a deliberate miss at the first stage's
-// second gap (the aqueduct's water), which must respawn at the checkpoint before it. Weather time
+// Plays the built game offline on the chapter, on ?stage=double and on ?stage=grove (the newer
+// forest segments), stepping frames by hand. On each: the demo reaches every stage's finish, is
+// carried to the next stage's start and loops to a fresh run, then keyboard play crosses again
+// with a deliberate miss at the first stage's second gap (the aqueduct's water, or the grove's
+// pond), which must respawn at the checkpoint before it. Weather time
 // must run on across joins and respawns and restart with a fresh run. Up is held throughout, so ropes and handholds are climbed on the way past; Space
 // leaps off each rope near its top.
 
@@ -31,13 +32,19 @@ try {
         };
     });
     // The chapter is three stages of one copy each; ?stage=double is one stage of two copies.
-    for (const [query, copies] of [["", 3], ["?stage=double", 2]]) {
+    // The grove has one river (the pond), two climbs (the hollow stump and the terrace) and no ropes.
+    const copiesOf = copies => ({ rivers: 3 * copies, climbZones: 4 * copies, ropes: 2 * copies });
+    for (const [query, expected] of [
+        ["", copiesOf(3)],
+        ["?stage=double", copiesOf(2)],
+        ["?stage=grove", { rivers: 1, climbZones: 2, ropes: 0 }]
+    ]) {
         await page.goto(gamePage + query);
         const level = await page.evaluate(() => window.mosslight.level);
-        assert.equal(level.rivers.length, 3 * copies);
-        assert.equal(level.climbZones.length, 4 * copies);
+        assert.equal(level.rivers.length, expected.rivers);
+        assert.equal(level.climbZones.length, expected.climbZones);
         const ropes = level.climbZones.filter(zone => !zone.ledge);
-        assert.equal(ropes.length, 2 * copies);
+        assert.equal(ropes.length, expected.ropes);
         const stages = level.stages;
         const weatherNow = () => page.evaluate(() => window.mosslight.clock.weather);
         const reachFinish = index =>
@@ -91,7 +98,7 @@ try {
                         edge.x
                     );
                 await approach();
-                // A deliberate miss at the first stage's aqueduct water returns to the checkpoint
+                // A deliberate miss at the first stage's second gap returns to the checkpoint
                 // before it, and the weather carries on through the respawn.
                 if (index === 0 && n === 1) {
                     const checkpoint = level.checkpoints.findLast(p => p.x < edge.x);

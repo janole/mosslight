@@ -71,6 +71,9 @@ export const sunset = {
     fernDark: "#535f47",
     fernMid: "#788559",
     fernLit: "#99a168",
+    ravineHigh: "#2e262e",
+    ravineMid: "#272128",
+    ravineDeep: "#201b22",
     // Timber bridge.
     deckShadow: "#49363b",
     post: "#483a3a",
@@ -100,7 +103,7 @@ export const sunset = {
     rope: "#8a6a4c",
     ropeLit: "#b8915f",
     ropeIron: "#3b3438",
-    // River, motes, gnats and rain.
+    // River, motes, gnats, fireflies and rain.
     water: "#486768",
     ripple: "#799596",
     rippleSun: "#c4ae8f",
@@ -111,6 +114,8 @@ export const sunset = {
     moteNear: "#efd59a",
     gnat: "#2b2529",
     gnatLit: "#e3c991",
+    firefly: "#f4f7b0",
+    fireflyGlow: "rgba(207,232,122,0.45)",
     rainFar: "#b4b2c0",
     rainMid: "#c3c6cf",
     rainNear: "#dde3e8",
@@ -207,6 +212,9 @@ export const rain: Palette = {
     fernDark: "#3f4a3a",
     fernMid: "#5a6749",
     fernLit: "#737d56",
+    ravineHigh: "#241e26",
+    ravineMid: "#1f1a21",
+    ravineDeep: "#19161c",
     // Timber bridge.
     deckShadow: "#372a31",
     post: "#362d30",
@@ -235,7 +243,7 @@ export const rain: Palette = {
     rope: "#66513f",
     ropeLit: "#87704f",
     ropeIron: "#2c282c",
-    // River, motes, gnats and rain.
+    // River, motes, gnats, fireflies and rain.
     water: "#365056",
     ripple: "#5b747b",
     rippleSun: "#948776",
@@ -246,6 +254,8 @@ export const rain: Palette = {
     moteNear: "#efd59a",
     gnat: "#242226",
     gnatLit: "#a39886",
+    firefly: "#f4f7b0",
+    fireflyGlow: "rgba(207,232,122,0.45)",
     rainFar: "#888a9e",
     rainMid: "#c3c6cf",
     rainNear: "#dde3e8",

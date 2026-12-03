@@ -14,8 +14,8 @@ export interface Rect extends Point {
     height: number;
 }
 
-/** Banks are earth the forest floor grows on, the deck is the bridge, the landing is the stone ledge. */
-export type SolidKind = "bank" | "deck" | "landing";
+/** Banks are earth the forest floor grows on, the deck is the bridge, the landing is the stone ledge; logs, stepping stones and hollow stumps are the newer forest pieces. */
+export type SolidKind = "bank" | "deck" | "landing" | "log" | "stone" | "stump";
 
 /** A rectangle the traveler stands on and cannot pass through. */
 export interface Solid extends Rect {
@@ -64,6 +64,16 @@ export interface Features {
     ruins: Ruin[];
     trees: Tree[];
     ropes: Rope[];
+    // A fallen trunk lying across a ravine; its top is the walking surface.
+    logs: SeededRect[];
+    // The shadowed far wall of a ravine, from just below the path down to the floor.
+    ravines: SeededRect[];
+    // Mossy boulders standing out of water, from their tops down to just below the surface.
+    stones: SeededRect[];
+    // Hollow tree stumps, climbed by their handholds like a landing.
+    stumps: Landing[];
+    // Fields of tall grass that fireflies rise from; y is the ground they grow on.
+    meadows: SeededRect[];
     checkpoints: Point[];
     jumpEdges: Point[];
 }

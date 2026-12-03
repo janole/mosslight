@@ -7,6 +7,7 @@ import { forestPalettes, type Paint, type PalettePair } from "./palette.ts";
 import { backdrop, bankside, bigTrees, drawClouds, foreground, sky, skyRate } from "./scenery.ts";
 import { ruins, structures } from "./stonework.ts";
 import type { SceneName, SeededRect, Stage } from "./types.ts";
+import { woodland } from "./woodland.ts";
 
 // A scene is the look a stage names: its palette pair, its far and near layers, the art of its
 // banks and its weather. Each stage builds its own layers, over the stretch its views can show,
@@ -60,9 +61,9 @@ export interface Look {
     layers: Layer[];
 }
 
-// Stonework is the same in every scene; only its palette pair follows the stage.
+// Stonework and the woodland pieces are the same in every scene; only their palette pair follows the stage.
 const ruinPlan: LayerPlan = { rate: 1, build: ruins };
-const structurePlan: LayerPlan = { rate: 1, build: structures };
+const structurePlan: LayerPlan = { rate: 1, build: () => [...structures(), ...woodland()] };
 // Each scene's banks, drawn in its ground art.
 const floorPlans = new Map<Scene, LayerPlan>();
 function floorPlan(scene: Scene): LayerPlan

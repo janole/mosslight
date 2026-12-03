@@ -209,7 +209,7 @@ export function drawRain(layer: RainLayer): void
     ctx.restore();
 }
 
-const groundTops = spatialRects(level.solids.filter(s => s.kind === "bank" || s.kind === "landing"));
+const groundTops = spatialRects(level.solids.filter(s => s.kind !== "deck"));
 const rivers = spatialRects(level.rivers);
 function groundAt(x: number, tops: readonly Rect[]): number | null
 {
@@ -356,5 +356,56 @@ export function drawSwarms(): void
             ctx.fillStyle = Math.sin(t * (17 + r(11) * 9) + r(12) * 6.3) > 0.7 ? color("gnatLit") : color("gnat");
             ctx.fillRect(Math.round(x - camera.x), Math.round(y), 1, 1);
         }
+    }
+}
+
+// Fireflies rise from the tall grass of a meadow, each wandering about its own spot and glowing for
+// a moment of its own blink cycle. Like the motes, they keep out of the rain.
+interface Firefly extends Point {
+    period: number;
+    offset: number;
+    phase: number;
+    threshold: number;
+}
+const fireflies = level.meadows.flatMap(field =>
+    Array.from({ length: Math.floor(field.width / 6) }, (_, i): Firefly =>
+    {
+        const r = (k: number): number => unit(field.seed * 53 + i, k);
+        return {
+            x: field.x + 6 + r(0) * (field.width - 12),
+            y: field.y - 6 - r(1) ** 1.5 * (field.height + 16),
+            period: 2.4 + r(2) * 2.6,
+            offset: r(3) * 5,
+            phase: r(4) * Math.PI * 2,
+            threshold: r(5),
+        };
+    }),
+);
+// A firefly wanders up to 9 px and its glow reaches 1 px further.
+const firefliesNear = spatial(fireflies, fly => [fly.x - 10, fly.x + 10]);
+
+/** Draws the fireflies over the meadows in view; they hide as the rain comes. */
+export function drawFireflies(): void
+{
+    const shown = 1 - weather() * 1.5;
+    if (shown <= 0) {return;}
+    for (const fly of firefliesNear.near(camera.x, camera.x + canvas.width))
+    {
+        if (fly.threshold > shown) {continue;}
+        const blink = ((clock.play + fly.offset) % fly.period) / fly.period;
+        // Lit for the first third of the cycle, brightest in its middle.
+        if (blink >= 0.34) {continue;}
+        const glow = Math.sin((blink / 0.34) * Math.PI);
+        const t = clock.play * 0.5 + fly.phase;
+        const x = Math.round(fly.x + Math.sin(t) * 7 + Math.sin(t * 2.3) * 2 - camera.x);
+        const y = Math.round(fly.y + Math.cos(t * 0.8) * 4);
+        if (glow > 0.45)
+        {
+            ctx.fillStyle = color("fireflyGlow");
+            ctx.fillRect(x - 1, y, 3, 1);
+            ctx.fillRect(x, y - 1, 1, 3);
+        }
+        ctx.fillStyle = glow > 0.3 ? color("firefly") : color("fireflyGlow");
+        ctx.fillRect(x, y, 1, 1);
     }
 }

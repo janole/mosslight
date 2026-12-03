@@ -142,6 +142,92 @@ const overlook: Segment = {
     ruins: [{ kind: "brokenArch", x: 130, y: 170, seed: 7406 }],
 };
 
+// The newer forest segments. They play in the ?stage=grove test layout until a stage is built
+// from them.
+
+// A quiet field of tall grass that fireflies rise from as the light goes.
+const meadow: Segment = {
+    width: 320,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 30, y: 170 }],
+    banks: [{ x: 0, y: 170, width: 320, height: 100, seed: 8101 }],
+    meadows: [{ x: 56, y: 170, width: 224, height: 30, seed: 8102 }],
+    trees: [{ x: 300, y: 170, scale: 0.9, facing: -1, seed: 8103 }],
+    ruins: [{ kind: "rubble", x: 50, y: 170, seed: 8104 }],
+};
+// A fallen trunk bridges most of a ravine; jump up from its broken crown to the far lip. A miss
+// falls into the ravine and returns to the bank before the log.
+const ravine: Segment = {
+    width: 300,
+    entryY: 170,
+    exitY: 158,
+    checkpoints: [{ x: 24, y: 170 }],
+    banks: [
+        { x: 0, y: 170, width: 110, height: 100, seed: 8201 },
+        { x: 262, y: 158, width: 38, height: 112, seed: 8202 },
+    ],
+    // The root plate rests on the near lip, so the log's top meets the path.
+    logs: [{ x: 88, y: 170, width: 142, height: 11, seed: 8203 }],
+    ravines: [{ x: 110, y: 176, width: 152, height: 94, seed: 8205 }],
+    jumpEdges: [{ x: 230, y: 170 }],
+    trees: [{ x: 44, y: 170, scale: 0.82, facing: -1, seed: 8204 }],
+};
+// A pond crossed on three mossy stepping stones of uneven heights. Each stone is wide enough that
+// a jump from the edge before it lands short of its far edge.
+const pond: Segment = {
+    width: 400,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 24, y: 170 }],
+    banks: [
+        { x: 0, y: 170, width: 96, height: 100, seed: 8301 },
+        { x: 316, y: 170, width: 84, height: 100, seed: 8302 },
+    ],
+    rivers: [{ x: 96, y: 196, width: 220, height: 74, seed: 8303 }],
+    stones: [
+        { x: 126, y: 180, width: 34, height: 19, seed: 8304 },
+        { x: 190, y: 176, width: 32, height: 23, seed: 8305 },
+        { x: 252, y: 182, width: 34, height: 17, seed: 8306 },
+    ],
+    jumpEdges: [
+        { x: 96, y: 170 },
+        { x: 160, y: 180 },
+        { x: 222, y: 176 },
+        { x: 286, y: 182 },
+    ],
+    trees: [{ x: 364, y: 170, scale: 0.95, facing: -1, seed: 8307 }],
+};
+// A hollow stump stands at the edge of a drop. Climb its handholds and leap from the top: the far
+// bank is too far to reach from the path, and a walk off the top falls short.
+const hollow: Segment = {
+    width: 380,
+    entryY: 170,
+    exitY: 182,
+    checkpoints: [{ x: 20, y: 170 }],
+    banks: [
+        { x: 0, y: 170, width: 214, height: 100, seed: 8401 },
+        { x: 280, y: 182, width: 100, height: 88, seed: 8402 },
+    ],
+    stumps: [
+        {
+            x: 150,
+            y: 124,
+            width: 64,
+            height: 46,
+            seed: 8403,
+            holds: [{ x: 136, y: 121, width: 14, height: 49 }],
+        },
+    ],
+    ravines: [{ x: 214, y: 176, width: 66, height: 94, seed: 8407 }],
+    jumpEdges: [{ x: 214, y: 124 }],
+    trees: [
+        { x: 66, y: 170, scale: 0.88, facing: 1, seed: 8404 },
+        { x: 352, y: 182, scale: 0.8, facing: -1, seed: 8405 },
+    ],
+    ruins: [{ kind: "pier", x: 300, y: 182, seed: 8406 }],
+};
+
 /** How far above the soles a hanging traveler's hands are. */
 export const ropeReach = 22;
 
@@ -172,6 +258,11 @@ export function assemble(plans: StagePlan[], finish: Point): Level
         ruins: [],
         trees: [],
         ropes: [],
+        logs: [],
+        ravines: [],
+        stones: [],
+        stumps: [],
+        meadows: [],
         checkpoints: [],
         jumpEdges: [],
         climbZones: [],
@@ -187,6 +278,10 @@ export function assemble(plans: StagePlan[], finish: Point): Level
         {
             return { ...p, x: p.x + dx, y: p.y + dy };
         }
+        function placeAll<T extends Point>(into: T[], locals: readonly T[] | undefined, move = place<T>): void
+        {
+            into.push(...(locals ?? []).map(move));
+        }
         // Banks and rivers stand on the floor of the stage, so a raised segment keeps them reaching it.
         function grounded<T extends Rect>(r: T): T
         {
@@ -197,13 +292,19 @@ export function assemble(plans: StagePlan[], finish: Point): Level
         stage.rivers.push(...(segment.rivers ?? []).map(grounded));
         stage.arches.push(...(segment.arches ?? []).map(place));
         stage.decks.push(...(segment.decks ?? []).map(d => ({ ...place(d), postBase: d.postBase + dy })));
-        for (const local of segment.landings ?? [])
+        for (const [locals, placed] of [
+            [segment.landings, stage.landings],
+            [segment.stumps, stage.stumps],
+        ] as const)
         {
-            const landing = { ...place(local), holds: local.holds.map(place) };
-            stage.landings.push(landing);
-            stage.climbZones.push(
-                ...landing.holds.map(z => ({ ...z, ledge: { x: landing.x, y: landing.y } })),
-            );
+            for (const local of locals ?? [])
+            {
+                const landing = { ...place(local), holds: local.holds.map(place) };
+                placed.push(landing);
+                stage.climbZones.push(
+                    ...landing.holds.map(z => ({ ...z, ledge: { x: landing.x, y: landing.y } })),
+                );
+            }
         }
         for (const rope of (segment.ropes ?? []).map(place))
         {
@@ -211,6 +312,10 @@ export function assemble(plans: StagePlan[], finish: Point): Level
             // Soles may range from where the hands reach the anchor to just past the rope's end.
             stage.climbZones.push({ x: rope.x - 1, y: rope.y + ropeReach, width: 3, height: rope.length - 14 });
         }
+        placeAll(stage.logs, segment.logs);
+        placeAll(stage.ravines, segment.ravines, grounded);
+        placeAll(stage.stones, segment.stones);
+        placeAll(stage.meadows, segment.meadows);
         stage.ruins.push(...(segment.ruins ?? []).map(place));
         stage.trees.push(...(segment.trees ?? []).map(place));
         stage.checkpoints.push(...(segment.checkpoints ?? []).map(place));
@@ -236,6 +341,9 @@ export function assemble(plans: StagePlan[], finish: Point): Level
         ["bank", stage.banks],
         ["deck", stage.decks],
         ["landing", stage.landings],
+        ["log", stage.logs],
+        ["stone", stage.stones],
+        ["stump", stage.stumps],
     ] as const)
     {
         stage.solids.push(...pieces.map(p => ({ ...p, kind })));
@@ -250,10 +358,12 @@ const full: StagePlan = { scene: "forest", segments: [bridge, gap, sanctuary, gl
 export const chapterTitle = "Chapter I · The Long Crossing";
 // The chapter plays the stage three times, joined by fades. Test layouts: ?stage=double is one
 // stage of two copies, for joins, checkpoints and the demo; ?stage=long a chapter of six stages,
-// for chunked drawing on a level about twice the chapter's width.
+// for chunked drawing on a level about twice the chapter's width; ?stage=grove one stage of the
+// newer forest segments, ending at the terrace.
 const layouts: Partial<Record<string, StagePlan[]>> = {
     double: [{ scene: "forest", segments: [...full.segments, ...full.segments] }],
     long: Array.from({ length: 6 }, () => full),
+    grove: [{ scene: "forest", segments: [meadow, ravine, pond, hollow, overlook] }],
 };
 const chosen = layouts[new URLSearchParams(location.search).get("stage") ?? ""] ?? [full, full, full];
 /** The chapter being played, chosen by ?stage= and three stages by default. */
