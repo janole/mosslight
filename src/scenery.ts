@@ -63,19 +63,19 @@ const cloudStrip = paintKeyed(768, 113, (g, paint) =>
     }
 });
 
-// The same bands, spread a few pixels each way and filled with a rain-grey shadow. Only the
-// bands' shape is used, so either key of the cloud strip will do.
+// The same bands, spread a few pixels downward and filled with a rain-grey shadow, so a shower
+// gives them a heavy underside rather than an outline. Only the bands' shape is used, so either
+// key of the cloud strip will do.
 const stormStrip = paintKeyed(cloudStrip.width, cloudStrip.height, (g, paint) =>
 {
     const strip = g.canvas;
     for (const [dx, dy] of [
         [0, 0],
-        [-3, 0],
-        [3, 0],
-        [0, -2],
+        [0, 1],
         [0, 2],
-        [-2, 1],
-        [2, -1],
+        [-1, 1],
+        [1, 2],
+        [0, 3],
     ] as const)
     {
         for (const wrap of [-strip.width, 0, strip.width])

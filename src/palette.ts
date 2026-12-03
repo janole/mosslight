@@ -152,10 +152,10 @@ export const rain: Palette = {
     sunDisc: "#9a9586",
     sunHalo: "rgba(154,144,129,0.42)",
     // Cloud bands and the storm shadow behind them.
-    cloudHigh: "#706478",
-    cloudHighLit: "#7e6e7b",
-    cloudLow: "#8a7179",
-    cloudLowLit: "#937d77",
+    cloudHigh: "#5e5870",
+    cloudHighLit: "#6a6176",
+    cloudLow: "#6e6474",
+    cloudLowLit: "#7a6e76",
     stormTop: "#514f64",
     stormBase: "#5f5b6e",
     // Far ridge, aqueduct and foothill.
