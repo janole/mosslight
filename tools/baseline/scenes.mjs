@@ -3,8 +3,8 @@
 // has run.
 // Camera x is world pixels. Places lie in the chapter's first stage unless they name a test layout
 // (a ?stage= query): the newer forest segments are captured in ?stage=grove, the second stage
-// alone, and the third stage's variants (the low ravine, the rising brook and the stump over a
-// brook) in ?stage=fallen.
+// alone, and the third stage's pieces (the low ravine, the rising brook, the aqueduct's waterfall,
+// the deadfall and the ruined tower) in ?stage=fallen.
 
 // Weather is a function of the clock's weather time; the harness sets play time to match. 0 s is
 // the dry opening, 13 s full rain, 20 s half way through the clearing (see weatherCycle in
@@ -29,7 +29,9 @@ export const places = {
     hollow: { query: "?stage=grove", camera: 1300, traveler: { x: 1470, y: 100 } },
     lowRavine: { query: "?stage=fallen", camera: 330, traveler: { x: 470, y: 170 } },
     risingBrook: { query: "?stage=fallen", camera: 640, traveler: { x: 770, y: 172 } },
-    stumpBrook: { query: "?stage=fallen", camera: 1640, traveler: { x: 1880, y: 124 } }
+    falls: { query: "?stage=fallen", camera: 1290, traveler: { x: 1523, y: 140, grounded: false, climbing: true, vy: -72, idleTime: 0 } },
+    deadfall: { query: "?stage=fallen", camera: 1700, traveler: { x: 1890, y: 156 } },
+    tower: { query: "?stage=fallen", camera: 1960, traveler: { x: 2290, y: 74 } }
 };
 
 // Poses are captured dry with the camera following the traveler as the game does.

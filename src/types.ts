@@ -74,15 +74,20 @@ export interface Features {
     stumps: Landing[];
     // Fields of tall grass that fireflies rise from; y is the ground they grow on.
     meadows: SeededRect[];
+    // Falling water from its lip (y) down to the river surface it pours into.
+    falls: SeededRect[];
+    // Ruined towers, climbed by their handholds like a landing.
+    towers: Landing[];
     checkpoints: Point[];
     jumpEdges: Point[];
 }
 
-/** A stretch of stage in its own coordinates, joined to its neighbours at entryY and exitY. */
+/** A stretch of stage in its own coordinates, joined to its neighbours at entryY and exitY; a stage's last segment holds its finish. */
 export interface Segment extends Partial<Features> {
     width: number;
     entryY: number;
     exitY: number;
+    finish?: Point;
 }
 
 /** The look a stage is drawn in (src/scenes.ts); the forest is the only one so far. */

@@ -261,7 +261,7 @@ function animate(t: Traveler, dt: number, airborne: boolean, dashing: boolean, d
     if (t.grounded && !dashing) {t.dashReady = true;}
 }
 
-// Every way past a stage's finish crosses the terrace top, so x alone tells it is reached.
+// Every way past a stage's finish crosses the top it stands on (terrace or tower), so x alone tells it is reached.
 function checkFinish(t: Traveler): void
 {
     const finish = required(level.stages[stage], "the stage").finish;

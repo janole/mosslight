@@ -1,4 +1,4 @@
-import { drawFireflies, drawMotes, drawRiver, drawSwarms, weather } from "./atmosphere.ts";
+import { drawFalls, drawFireflies, drawMotes, drawRiver, drawSwarms, weather } from "./atmosphere.ts";
 import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.ts";
 import { fade } from "./chapter.ts";
 import { drawLayer, prepareTiles, setTileWidth, tileStats } from "./chunks.ts";
@@ -28,6 +28,7 @@ function draw(): void
     drawLayer(look.trees);
 
     drawRiver();
+    drawFalls();
     drawMotes(false);
 
     for (const bank of banks.near(camera.x, camera.x + canvas.width))

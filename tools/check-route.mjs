@@ -34,13 +34,13 @@ try {
     });
     // The first stage has three rivers, two ropes and two handholds; ?stage=double is two copies.
     // The grove has one river (the pond), two climbs (the hollow stump and the terrace) and no
-    // ropes. The third stage has three rivers (the rising brook, the aqueduct's and the one below
-    // the stump), the aqueduct's two ropes and two handholds.
+    // ropes. The third stage has two rivers (the rising brook and the aqueduct's), the aqueduct's
+    // two ropes and two handholds (the ruined tower's plinth, then the tower).
     const crossing = { rivers: 3, climbZones: 4, ropes: 2 };
     const grove = { rivers: 1, climbZones: 2, ropes: 0 };
-    const fallen = { rivers: 3, climbZones: 4, ropes: 2 };
+    const fallen = { rivers: 2, climbZones: 4, ropes: 2 };
     for (const [query, expected] of [
-        ["", { rivers: 3 + 1 + 3, climbZones: 4 + 2 + 4, ropes: 2 + 0 + 2 }],
+        ["", { rivers: 3 + 1 + 2, climbZones: 4 + 2 + 4, ropes: 2 + 0 + 2 }],
         ["?stage=double", { rivers: 2 * crossing.rivers, climbZones: 2 * crossing.climbZones, ropes: 2 * crossing.ropes }],
         ["?stage=grove", grove],
         ["?stage=fallen", fallen]

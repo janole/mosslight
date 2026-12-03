@@ -130,6 +130,56 @@ export function drawRiver(): void
     }
 }
 
+// Each column of a waterfall carries a few lit streaks falling at its own speed.
+const falls = level.falls.map(fall =>
+{
+    const random = seededRandom(fall.seed);
+    const columns = Array.from({ length: fall.width }, () => ({
+        speed: 70 + random() * 40,
+        streaks: Array.from({ length: 3 }, () => ({ at: random() * fall.height, length: 4 + Math.floor(random() * 12) })),
+    }));
+    return { fall, columns };
+});
+const fallsNear = spatial(falls, ({ fall }) => [fall.x - 8, fall.x + fall.width + 8]);
+
+/** Draws the waterfalls in view, falling in streaks and churning foam where they meet the river. */
+export function drawFalls(): void
+{
+    for (const { fall, columns } of fallsNear.near(camera.x, camera.x + canvas.width))
+    {
+        const left = fall.x - Math.round(camera.x);
+        const bottom = fall.y + fall.height;
+        for (const [i, column] of columns.entries())
+        {
+            const edge = i === 0 || i === fall.width - 1;
+            ctx.fillStyle = edge ? color("fallShade") : color("fall");
+            ctx.fillRect(left + i, fall.y, 1, fall.height);
+            if (edge) {continue;}
+            ctx.fillStyle = i % 4 === 1 ? color("fallShade") : color("fallLit");
+            for (const streak of column.streaks)
+            {
+                const top = (streak.at + clock.play * column.speed) % fall.height;
+                const length = Math.min(streak.length, fall.height - top);
+                ctx.fillRect(left + i, fall.y + Math.floor(top), 1, length);
+            }
+        }
+        // The lip where the water leaves the breach catches the light.
+        ctx.fillStyle = color("fallLit");
+        ctx.fillRect(left + 1, fall.y, fall.width - 2, 1);
+        // Foam churns across the foot of the fall and a little beyond.
+        for (let i = -6; i < fall.width + 6; i++)
+        {
+            const swell = Math.sin(i * 1.3 + clock.play * 7) + Math.sin(i * 0.6 - clock.play * 4);
+            const reach = Math.max(0, Math.round(2.5 + swell - Math.max(0, Math.abs(i - fall.width / 2) - fall.width / 2) / 2));
+            if (!reach) {continue;}
+            ctx.fillStyle = color("foam");
+            ctx.fillRect(left + i, bottom - reach, 1, reach);
+            ctx.fillStyle = color("fallLit");
+            ctx.fillRect(left + i, bottom, 1, 1 + (reach >> 1));
+        }
+    }
+}
+
 // A shower repeats every 50 s of weather time: dry opening, build, full rain, clearing, dry. Paced to
 // the stage: at the demo's running pace it builds over the ruins, rains hardest at the aqueduct and
 // the brook, and clears over the climb to the finish. Weather time runs on across a chapter's joins,

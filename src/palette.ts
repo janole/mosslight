@@ -103,10 +103,14 @@ export const sunset = {
     rope: "#8a6a4c",
     ropeLit: "#b8915f",
     ropeIron: "#3b3438",
-    // River, motes, gnats, fireflies and rain.
+    // River, waterfall, motes, gnats, fireflies and rain.
     water: "#486768",
     ripple: "#799596",
     rippleSun: "#c4ae8f",
+    fall: "#8aa5a3",
+    fallLit: "#cbd9d3",
+    fallShade: "#62807f",
+    foam: "#e4e8de",
     splash: "#b8cbca",
     splashFade: "#8fa8a7",
     splashGround: "#d3d7da",
@@ -243,10 +247,14 @@ export const rain: Palette = {
     rope: "#66513f",
     ropeLit: "#87704f",
     ropeIron: "#2c282c",
-    // River, motes, gnats, fireflies and rain.
+    // River, waterfall, motes, gnats, fireflies and rain.
     water: "#365056",
     ripple: "#5b747b",
     rippleSun: "#948776",
+    fall: "#5f797c",
+    fallLit: "#95a8a9",
+    fallShade: "#465f67",
+    foam: "#bac6c5",
     splash: "#b8cbca",
     splashFade: "#8fa8a7",
     splashGround: "#d3d7da",

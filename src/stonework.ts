@@ -3,7 +3,7 @@ import { type Brush, type Random,seededRandom } from "./canvas.ts";
 import { measured, type Pass, pieces } from "./chunks.ts";
 import { level } from "./level.ts";
 import type { Paint } from "./palette.ts";
-import type { Deck, Ruin, SeededRect } from "./types.ts";
+import type { Deck, Landing, Ruin, SeededRect } from "./types.ts";
 
 // Top and bottom of one column of a stone, counted from its left edge.
 type StoneBounds = (column: number) => [top: number, bottom: number];
@@ -302,7 +302,46 @@ function drawRuin(g: Brush, ruin: Ruin, paint: Paint): void
     }
 }
 
-/** Bridges, then landings with their handholds, then arches, each from its own seed. */
+// Handholds jut from the west face of a climbable wall, one at every course.
+function handholds(g: Brush, landing: Landing, random: Random, paint: Paint): void
+{
+    for (const zone of landing.holds)
+    {
+        for (let y = landing.y + 2; y < zone.y + zone.height; y += 8)
+        {
+            const reach = 4 + Math.floor(random() * 4);
+            stone(g, zone.x + zone.width - reach, reach + 4, () => [y, y + 4], random, paint);
+        }
+    }
+}
+
+// A tower's walls broken down to the walking floor, an arrow slit in its face and ivy hanging from
+// the break. Only the east corner still stands, in a jagged stub above the top.
+function ruinedTower(g: Brush, tower: Landing, paint: Paint): void
+{
+    const random = seededRandom(tower.seed);
+    const { x, y, width, height } = tower;
+    wall(g, x, y, width, height, 8, random, paint);
+    handholds(g, tower, random, paint);
+    brokenPier(g, x + width - 15, y, 15, 6, 7, random, paint);
+    // A couple of fallen merlons still sit on the west half of the break.
+    stone(g, x + 18, 6, () => [y - 4, y], random, paint);
+    stone(g, x + 31, 8, i => [y - 6 + Math.floor(i / 3), y], random, paint);
+    // The slit is dark inside, its sill catching the light.
+    const slit = { x: x + Math.floor(width * 0.55), y: y + 13, height: 16 };
+    g.fillStyle = paint("stonePit");
+    g.fillRect(slit.x - 1, slit.y - 1, 5, slit.height + 2);
+    g.fillStyle = paint("mortar");
+    g.fillRect(slit.x, slit.y, 3, slit.height);
+    g.fillStyle = paint("ravineDeep");
+    g.fillRect(slit.x + 1, slit.y + 2, 1, slit.height - 4);
+    g.fillStyle = paint("stoneLit");
+    g.fillRect(slit.x - 1, slit.y + slit.height + 1, 5, 1);
+    for (const along of [0.2, 0.42, 0.7, 0.92]) {hangVine(g, x + Math.round(width * along), y, random, paint);}
+    hangVine(g, x + width - 6, y - 38, random, paint);
+}
+
+/** Bridges, then landings with their handholds, then arches and towers, each from its own seed. */
 export const structures = (): Pass[] => [
     pieces([
         ...level.decks.map(deck =>
@@ -316,20 +355,19 @@ export const structures = (): Pass[] => [
             {
                 const random = seededRandom(landing.seed);
                 wall(g, landing.x, landing.y, landing.width, landing.height, 8, random, paint);
-                for (const zone of landing.holds)
-                {
-                    for (let y = landing.y + 2; y < zone.y + zone.height; y += 8)
-                    {
-                        const reach = 4 + Math.floor(random() * 4);
-                        stone(g, zone.x + zone.width - reach, reach + 4, () => [y, y + 4], random, paint);
-                    }
-                }
+                handholds(g, landing, random, paint);
             }),
         ),
         ...level.arches.map(a =>
             measured((g, paint) =>
             {
                 arch(g, a, paint);
+            }),
+        ),
+        ...level.towers.map(tower =>
+            measured((g, paint) =>
+            {
+                ruinedTower(g, tower, paint);
             }),
         ),
     ]),

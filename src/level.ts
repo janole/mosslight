@@ -122,6 +122,7 @@ const overlook: Segment = {
     width: 380,
     entryY: 170,
     exitY: 170,
+    finish: { x: 290, y: 120 },
     checkpoints: [{ x: 24, y: 170 }],
     banks: [{ x: 0, y: 170, width: 380, height: 100, seed: 7401 }],
     landings: [
@@ -302,8 +303,9 @@ const glen: Segment = {
     trees: [{ x: 176, y: 170, scale: 0.8, facing: 1, seed: 9404 }],
     ruins: [{ kind: "pier", x: 120, y: 170, seed: 9405 }],
 };
-// The aqueduct's crossing again, further along its course: its own stones, trees and ruins.
-const aqueductEast: Segment = {
+// The aqueduct's crossing again, further along its course: its own stones, trees and ruins, and a
+// breach under its crown that pours a waterfall between the ropes into the river.
+const aqueductFalls: Segment = {
     ...aqueduct,
     banks: [
         { x: 0, y: 170, width: 120, height: 100, seed: 9501 },
@@ -311,35 +313,75 @@ const aqueductEast: Segment = {
     ],
     rivers: [{ x: 120, y: 227, width: 150, height: 43, seed: 9503 }],
     arches: [{ x: 105, y: 50, width: 180, height: 120, seed: 9504 }],
+    falls: [{ x: 188, y: 66, width: 14, height: 161, seed: 9507 }],
     trees: [{ x: 30, y: 170, scale: 0.85, facing: 1, seed: 9505 }],
     ruins: [{ kind: "brokenArch", x: 300, y: 170, seed: 9506 }],
 };
-// A hollow stump at the edge of a brook: climb it and leap over the water; a walk off the top
-// falls in.
-const stumpBrook: Segment = {
+
+// Pieces only the third stage has.
+
+// Two fallen trunks over a gorge: the first from the near lip, the second wedged higher on an
+// earth spur, its crown short of the far lip. A miss falls into the gorge and returns to the bank.
+const deadfall: Segment = {
     width: 360,
     entryY: 170,
     exitY: 170,
-    checkpoints: [{ x: 20, y: 170 }],
+    checkpoints: [{ x: 24, y: 170 }],
     banks: [
-        { x: 0, y: 170, width: 214, height: 100, seed: 9601 },
-        { x: 270, y: 170, width: 90, height: 100, seed: 9602 },
+        { x: 0, y: 170, width: 76, height: 100, seed: 9701 },
+        { x: 174, y: 156, width: 32, height: 114, seed: 9702 },
+        { x: 310, y: 170, width: 50, height: 100, seed: 9703 },
     ],
-    stumps: [
+    logs: [
+        { x: 60, y: 170, width: 84, height: 11, seed: 9704 },
+        { x: 206, y: 156, width: 74, height: 10, seed: 9705 },
+    ],
+    ravines: [{ x: 76, y: 176, width: 234, height: 94, seed: 9706 }],
+    jumpEdges: [
+        { x: 144, y: 170 },
+        { x: 280, y: 156 },
+    ],
+    trees: [
+        { x: 30, y: 170, scale: 1.05, facing: -1, seed: 9707 },
+        { x: 344, y: 170, scale: 0.8, facing: 1, seed: 9708 },
+    ],
+};
+// The end of the third stage: a ruined tower on a broken plinth. Climb the plinth's handholds, then
+// the tower's, to the finish on its top. Its crown stands up in a broken corner on the east side.
+const ruinedTower: Segment = {
+    width: 380,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 24, y: 170 }],
+    banks: [{ x: 0, y: 170, width: 380, height: 100, seed: 9801 }],
+    landings: [
         {
-            x: 150,
-            y: 124,
-            width: 64,
-            height: 46,
-            seed: 9603,
-            holds: [{ x: 136, y: 121, width: 14, height: 49 }],
+            x: 170,
+            y: 134,
+            width: 120,
+            height: 36,
+            seed: 9802,
+            holds: [{ x: 156, y: 131, width: 14, height: 39 }],
         },
     ],
-    rivers: [{ x: 214, y: 196, width: 56, height: 74, seed: 9604 }],
-    jumpEdges: [{ x: 214, y: 124 }],
+    towers: [
+        {
+            x: 214,
+            y: 74,
+            width: 64,
+            height: 60,
+            seed: 9803,
+            holds: [{ x: 200, y: 71, width: 14, height: 63 }],
+        },
+    ],
+    finish: { x: 246, y: 74 },
     trees: [
-        { x: 40, y: 170, scale: 0.95, facing: -1, seed: 9605 },
-        { x: 330, y: 170, scale: 0.85, facing: 1, seed: 9606 },
+        { x: 84, y: 170, scale: 1.1, facing: -1, seed: 9804 },
+        { x: 360, y: 170, scale: 0.9, facing: 1, seed: 9805 },
+    ],
+    ruins: [
+        { kind: "rubble", x: 140, y: 170, seed: 9806 },
+        { kind: "wall", x: 300, y: 170, seed: 9807 },
     ],
 };
 
@@ -362,8 +404,8 @@ function step(exitY: number): Segment
     };
 }
 
-/** Lays stages end to end with a step between, each keeping its scene; finish is local to each stage's last segment. */
-export function assemble(plans: StagePlan[], finish: Point): Level
+/** Lays stages end to end with a step between, each keeping its scene and finishing where its last segment says. */
+export function assemble(plans: StagePlan[]): Level
 {
     const stage: Level = {
         width: 0,
@@ -382,6 +424,8 @@ export function assemble(plans: StagePlan[], finish: Point): Level
         stones: [],
         stumps: [],
         meadows: [],
+        falls: [],
+        towers: [],
         checkpoints: [],
         jumpEdges: [],
         climbZones: [],
@@ -414,6 +458,7 @@ export function assemble(plans: StagePlan[], finish: Point): Level
         for (const [locals, placed] of [
             [segment.landings, stage.landings],
             [segment.stumps, stage.stumps],
+            [segment.towers, stage.towers],
         ] as const)
         {
             for (const local of locals ?? [])
@@ -435,6 +480,7 @@ export function assemble(plans: StagePlan[], finish: Point): Level
         placeAll(stage.ravines, segment.ravines, grounded);
         placeAll(stage.stones, segment.stones);
         placeAll(stage.meadows, segment.meadows);
+        placeAll(stage.falls, segment.falls);
         stage.ruins.push(...(segment.ruins ?? []).map(place));
         stage.trees.push(...(segment.trees ?? []).map(place));
         stage.checkpoints.push(...(segment.checkpoints ?? []).map(place));
@@ -450,6 +496,7 @@ export function assemble(plans: StagePlan[], finish: Point): Level
         const left = stage.width;
         const places = segments.map(lay);
         const start = required(segments[0]?.checkpoints?.[0], "a stage's first checkpoint");
+        const finish = required(segments.at(-1)?.finish, "a stage's finish");
         stage.stages.push({
             left,
             start: required(places[0], "a stage's first segment")(start),
@@ -462,6 +509,7 @@ export function assemble(plans: StagePlan[], finish: Point): Level
         ["bank", stage.banks],
         ["deck", stage.decks],
         ["landing", stage.landings],
+        ["landing", stage.towers],
         ["log", stage.logs],
         ["stone", stage.stones],
         ["stump", stage.stumps],
@@ -481,12 +529,12 @@ const crossing: StagePlan = {
 };
 // The newer segments, with the glade as a rest between the ravine and the pond.
 const grove: StagePlan = { name: "The Grove", scene: "forest", segments: [meadow, ravine, glade, pond, hollow, overlook] };
-// The same kinds of crossing as the first two, in variants of their own: a low ravine, a rising
-// brook, the aqueduct further along and a stump over water, with quiet stretches between.
+// Variants of the first two stages' crossings (a low ravine, a rising brook, the aqueduct with its
+// waterfall), then pieces of its own: the deadfall and the ruined tower it finishes on.
 const fallenWood: StagePlan = {
     name: "The Fallen Wood",
     scene: "forest",
-    segments: [thicket, lowRavine, risingBrook, glen, aqueductEast, stumpBrook, overlook],
+    segments: [thicket, lowRavine, risingBrook, glen, aqueductFalls, deadfall, ruinedTower],
 };
 /** The chapter's title, shown on its cards. */
 export const chapterTitle = "Chapter I · Through the Forest";
@@ -503,4 +551,4 @@ const layouts: Partial<Record<string, StagePlan[]>> = {
 };
 const chosen = layouts[new URLSearchParams(location.search).get("stage") ?? ""] ?? [crossing, grove, fallenWood];
 /** The chapter being played, chosen by ?stage= and three stages by default. */
-export const level = assemble(chosen, { x: 290, y: 120 });
+export const level = assemble(chosen);
