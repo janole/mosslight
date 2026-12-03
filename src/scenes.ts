@@ -3,8 +3,8 @@ import { drawRain, drawSplashes, type RainLayer } from "./atmosphere.ts";
 import { camera, canvas } from "./canvas.ts";
 import { type Layer, layer, levelWidth, type Pass, pieces, useLayers } from "./chunks.ts";
 import { level } from "./level.ts";
-import { forestPalettes, type Paint, type PalettePair } from "./palette.ts";
-import { backdrop, bankside, bigTrees, drawClouds, foreground, sky, skyRate } from "./scenery.ts";
+import { deepForestPalettes, forestPalettes, type Paint, type PalettePair } from "./palette.ts";
+import { backdrop, bankside, bigTrees, clouds, foreground, sky, skyRate } from "./scenery.ts";
 import { ruins, structures } from "./stonework.ts";
 import type { SceneName, SeededRect, Stage } from "./types.ts";
 import { woodland } from "./woodland.ts";
@@ -34,17 +34,24 @@ export interface Scene {
     weather: { fall(depth: RainLayer): void; settle(): void };
 }
 
-const scenes: Record<SceneName, Scene> = {
-    forest: {
-        palettes: forestPalettes,
+// The forest's layers, art and weather; the forest scenes differ only in their palette pair.
+function forestScene(palettes: PalettePair): Scene
+{
+    return {
+        palettes,
         sky: { rate: skyRate, build: sky },
-        overSky: drawClouds,
+        overSky: clouds(palettes),
         backdrop,
         trees: { rate: 1, build: bigTrees },
         ground: bankside,
         foreground: { rate: 1.4, build: foreground },
         weather: { fall: drawRain, settle: drawSplashes },
-    },
+    };
+}
+
+const scenes: Record<SceneName, Scene> = {
+    forest: forestScene(forestPalettes),
+    deepForest: forestScene(deepForestPalettes),
 };
 
 /** The layers a stage draws, in its scene's palette pair. */

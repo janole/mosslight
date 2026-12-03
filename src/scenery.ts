@@ -4,7 +4,7 @@ import { type Brush, camera, canvas, ctx, type Random,seededRandom } from "./can
 import { measured, type Pass, type Piece, pieces, streamPiece } from "./chunks.ts";
 import { clock } from "./clock.ts";
 import { level } from "./level.ts";
-import { blendedImage, forestPalettes, type Paint, paintKeyed } from "./palette.ts";
+import { blendedImage, type KeyedImage, type Paint, paintKeyed, type PalettePair } from "./palette.ts";
 import type { Color, Facing, SeededRect } from "./types.ts";
 
 /** How fast the sky and its clouds scroll with the camera. */
@@ -44,74 +44,83 @@ function sunset(g: CanvasRenderingContext2D, left: number, right: number, paint:
     }
 }
 
-const cloudStrip = paintKeyed(forestPalettes, 768, 113, (g, paint) =>
+// The cloud bands and their storm shadow, painted once per palette pair.
+function cloudStrips(pair: PalettePair): [storm: KeyedImage, clouds: KeyedImage]
 {
-    const strip = g.canvas;
-    const random = seededRandom(782);
-    for (let i = 0; i < 80; i++)
+    const cloudStrip = paintKeyed(pair, 768, 113, (g, paint) =>
     {
-        const start = Math.floor(random() * strip.width);
-        const y = 2 + Math.floor(random() * 107);
-        const span = 8 + Math.floor(random() * 53);
-        const crest = Math.floor((random() * span) / 3);
-        // Paint overhanging ends into the opposite edge of the tile.
-        for (const x of [start - strip.width, start, start + strip.width])
+        const strip = g.canvas;
+        const random = seededRandom(782);
+        for (let i = 0; i < 80; i++)
         {
-            g.fillStyle = y < 59 ? paint("cloudHigh") : paint("cloudLow");
-            g.fillRect(x, y, span, 2);
-            g.fillRect(x + crest, y - 2, Math.floor(span * 0.58), 2);
-            g.fillStyle = y < 59 ? paint("cloudHighLit") : paint("cloudLowLit");
-            g.fillRect(x - 3, y + 2, Math.ceil(span * 0.7), 1);
+            const start = Math.floor(random() * strip.width);
+            const y = 2 + Math.floor(random() * 107);
+            const span = 8 + Math.floor(random() * 53);
+            const crest = Math.floor((random() * span) / 3);
+            // Paint overhanging ends into the opposite edge of the tile.
+            for (const x of [start - strip.width, start, start + strip.width])
+            {
+                g.fillStyle = y < 59 ? paint("cloudHigh") : paint("cloudLow");
+                g.fillRect(x, y, span, 2);
+                g.fillRect(x + crest, y - 2, Math.floor(span * 0.58), 2);
+                g.fillStyle = y < 59 ? paint("cloudHighLit") : paint("cloudLowLit");
+                g.fillRect(x - 3, y + 2, Math.ceil(span * 0.7), 1);
+            }
         }
-    }
-});
+    });
 
-// The same bands, spread a few pixels downward and filled with a rain-grey shadow, so a shower
-// gives them a heavy underside rather than an outline. Only the bands' shape is used, so either
-// key of the cloud strip will do.
-const stormStrip = paintKeyed(forestPalettes, cloudStrip.width, cloudStrip.height, (g, paint) =>
-{
-    const strip = g.canvas;
-    for (const [dx, dy] of [
-        [0, 0],
-        [0, 1],
-        [0, 2],
-        [-1, 1],
-        [1, 2],
-        [0, 3],
-    ] as const)
+    // The same bands, spread a few pixels downward and filled with a rain-grey shadow, so a shower
+    // gives them a heavy underside rather than an outline. Only the bands' shape is used, so either
+    // key of the cloud strip will do.
+    const stormStrip = paintKeyed(pair, cloudStrip.width, cloudStrip.height, (g, paint) =>
     {
-        for (const wrap of [-strip.width, 0, strip.width])
-        {g.drawImage(cloudStrip.images.clear, dx + wrap, dy);}
-    }
-    g.globalCompositeOperation = "source-in";
-    const shade = g.createLinearGradient(0, 0, 0, strip.height);
-    shade.addColorStop(0, paint("stormTop"));
-    shade.addColorStop(1, paint("stormBase"));
-    g.fillStyle = shade;
-    g.fillRect(0, 0, strip.width, strip.height);
-});
-
-/** Draws the drifting cloud bands, darkening into the storm bank as the shower builds. */
-export function drawClouds(): void
-{
-    const shift = Math.round(clock.play * 1.6 - camera.x * skyRate) % cloudStrip.width;
-    const storm = weather();
-    ctx.save();
-    for (const [keyed, alpha] of [
-        [stormStrip, 0.88 * storm],
-        [cloudStrip, 0.56 + 0.2 * storm],
-    ] as const)
-    {
-        if (alpha <= 0) {continue;}
-        const strip = blendedImage(keyed);
-        ctx.globalAlpha = alpha;
-        for (let x = shift > 0 ? shift - strip.width : shift; x < canvas.width; x += strip.width)
+        const strip = g.canvas;
+        for (const [dx, dy] of [
+            [0, 0],
+            [0, 1],
+            [0, 2],
+            [-1, 1],
+            [1, 2],
+            [0, 3],
+        ] as const)
         {
-            ctx.drawImage(strip, x, 0);
+            for (const wrap of [-strip.width, 0, strip.width])
+            {g.drawImage(cloudStrip.images.clear, dx + wrap, dy);}
         }
-    }
-    ctx.restore();
+        g.globalCompositeOperation = "source-in";
+        const shade = g.createLinearGradient(0, 0, 0, strip.height);
+        shade.addColorStop(0, paint("stormTop"));
+        shade.addColorStop(1, paint("stormBase"));
+        g.fillStyle = shade;
+        g.fillRect(0, 0, strip.width, strip.height);
+    });
+    return [stormStrip, cloudStrip];
+}
+
+/** Draws the drifting cloud bands in a palette pair, darkening into the storm bank as the shower builds. */
+export function clouds(pair: PalettePair): () => void
+{
+    const [stormStrip, cloudStrip] = cloudStrips(pair);
+    return () =>
+    {
+        const shift = Math.round(clock.play * 1.6 - camera.x * skyRate) % cloudStrip.width;
+        const storm = weather();
+        ctx.save();
+        for (const [keyed, alpha] of [
+            [stormStrip, 0.88 * storm],
+            [cloudStrip, 0.56 + 0.2 * storm],
+        ] as const)
+        {
+            if (alpha <= 0) {continue;}
+            const strip = blendedImage(keyed);
+            ctx.globalAlpha = alpha;
+            for (let x = shift > 0 ? shift - strip.width : shift; x < canvas.width; x += strip.width)
+            {
+                ctx.drawImage(strip, x, 0);
+            }
+        }
+        ctx.restore();
+    };
 }
 
 // Only the slopes rising toward the east catch the light; the rest keep the flat fill.

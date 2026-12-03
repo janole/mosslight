@@ -534,7 +534,7 @@ const grove: StagePlan = { name: "The Grove", scene: "forest", segments: [meadow
 // waterfall), then pieces of its own: the deadfall and the ruined tower it finishes on.
 const fallenWood: StagePlan = {
     name: "The Fallen Wood",
-    scene: "forest",
+    scene: "deepForest",
     segments: [thicket, lowRavine, risingBrook, glen, aqueductFalls, deadfall, ruinedTower],
 };
 /** The chapter's title, shown on its cards. */

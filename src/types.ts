@@ -90,8 +90,8 @@ export interface Segment extends Partial<Features> {
     finish?: Point;
 }
 
-/** The look a stage is drawn in (src/scenes.ts); the forest is the only one so far. */
-export type SceneName = "forest";
+/** The look a stage is drawn in (src/scenes.ts): the evening forest, or the darker, mossier deep forest. */
+export type SceneName = "forest" | "deepForest";
 
 /** A stage to assemble: its name (shown on its card), its scene and its segments in order. */
 export interface StagePlan {
