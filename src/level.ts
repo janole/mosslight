@@ -219,7 +219,7 @@ const hollow: Segment = {
             holds: [{ x: 136, y: 121, width: 14, height: 49 }],
         },
     ],
-    ravines: [{ x: 214, y: 176, width: 66, height: 94, seed: 8407 }],
+    ravines: [{ x: 214, y: 186, width: 66, height: 84, seed: 8407 }],
     jumpEdges: [{ x: 214, y: 124 }],
     trees: [
         { x: 66, y: 170, scale: 0.88, facing: 1, seed: 8404 },
@@ -258,7 +258,7 @@ const lowRavine: Segment = {
         { x: 250, y: 182, width: 50, height: 88, seed: 9202 },
     ],
     logs: [{ x: 88, y: 170, width: 118, height: 11, seed: 9203 }],
-    ravines: [{ x: 110, y: 176, width: 140, height: 94, seed: 9204 }],
+    ravines: [{ x: 110, y: 186, width: 140, height: 84, seed: 9204 }],
     jumpEdges: [{ x: 206, y: 170 }],
     trees: [
         { x: 60, y: 170, scale: 0.75, facing: 1, seed: 9205 },

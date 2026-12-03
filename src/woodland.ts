@@ -114,8 +114,41 @@ function fallenLog(g: Brush, log: SeededRect, paint: Paint): void
     }
 }
 
-// The far wall of a gorge: earth darkening with depth in dithered bands, buried rocks and roots
-// hanging from its lip.
+// One side of a gorge: earth sloping down and in from the bank above, so the gorge narrows with
+// depth. The east side faces the low sun and is lit; the west side stays in shadow.
+function gorgeSide(g: Brush, gorge: SeededRect, side: -1 | 1, random: Random, paint: Paint): void
+{
+    const { x, y, width, height } = gorge;
+    const widest = Math.floor(width * 0.3);
+    const lit = side > 0;
+    let jag = 0;
+    for (let depth = 0; depth < height; depth++)
+    {
+        jag = Math.max(-2, Math.min(2, jag + Math.floor(random() * 3) - 1));
+        const reach = Math.max(2, Math.min(widest, Math.round(3 + depth * 0.34 + jag)));
+        const from = side < 0 ? x : x + width - reach;
+        const deep = depth > 34;
+        g.fillStyle = lit ? (deep ? paint("earthDusk") : paint("earthMid")) : deep ? paint("earthCool") : paint("earthDusk");
+        g.fillRect(from, y + depth, reach, 1);
+        // The face's edge toward the gorge catches the light on the lit side and darkens on the other.
+        g.fillStyle = lit ? (deep ? paint("rockEdge") : paint("rockEdgeLit")) : paint("ravineDeep");
+        g.fillRect(side < 0 ? x + reach - 1 : from, y + depth, 1, 1);
+    }
+    for (let k = 0; k < height / 10; k++)
+    {
+        const depth = 4 + Math.floor(random() * (height - 8));
+        const reach = Math.min(widest, 3 + depth * 0.34);
+        const w = 2 + Math.floor(random() * Math.max(1, reach - 4));
+        const rx = side < 0 ? x + Math.floor(random() * Math.max(1, reach - w - 1)) : x + width - Math.ceil(reach) + 1 + Math.floor(random() * Math.max(1, reach - w - 1));
+        g.fillStyle = lit ? paint("rockLit") : paint("rockShadow");
+        g.fillRect(rx, y + depth, w, 2);
+        g.fillStyle = lit ? paint("rockEdgeLit") : paint("rockEdge");
+        g.fillRect(rx, y + depth, Math.ceil(w / 2), 1);
+    }
+}
+
+// A gorge: its far wall in earth darkening with depth in dithered bands, crossed by strata, buried
+// rocks and roots hanging from its lip, between sloping sides.
 function ravineWall(g: Brush, gorge: SeededRect, paint: Paint): void
 {
     const random = seededRandom(gorge.seed);
@@ -134,15 +167,32 @@ function ravineWall(g: Brush, gorge: SeededRect, paint: Paint): void
             g.fillStyle = required(bands[band], "a ravine band");
             g.fillRect(x + i, row, 1, 1);
         }
+        // The lip itself is a line of lit earth where the far bank breaks off.
+        g.fillStyle = paint("earthMid");
+        g.fillRect(x + i, lip, 1, 1);
     }
-    for (let k = 0; k < width / 8; k++)
+    // Strata run across the far wall in broken lines.
+    for (let row = y + 9; row < y + height - 6; row += 9 + Math.floor(random() * 6))
+    {
+        for (let i = 0; i < width;)
+        {
+            const run = 6 + Math.floor(random() * 22);
+            if (random() < 0.65)
+            {
+                g.fillStyle = row - y < 30 ? paint("earthDusk") : paint("earthCool");
+                g.fillRect(x + i, row + Math.round(Math.sin((x + i) / 13)), Math.min(run, width - i), 1);
+            }
+            i += run + 2 + Math.floor(random() * 8);
+        }
+    }
+    for (let k = 0; k < width / 6; k++)
     {
         const rx = x + Math.floor(random() * (width - 8));
-        const ry = y + 6 + Math.floor(random() * 30);
+        const ry = y + 6 + Math.floor(random() ** 1.3 * (height - 20));
         const w = 3 + Math.floor(random() * 6);
         g.fillStyle = paint("earthCool");
         g.fillRect(rx, ry, w, 2);
-        g.fillStyle = paint("earthDusk");
+        g.fillStyle = ry - y < 40 ? paint("earthMid") : paint("earthDusk");
         g.fillRect(rx + 1, ry, w - 2, 1);
     }
     for (let k = 0; k < width / 14; k++)
@@ -152,6 +202,8 @@ function ravineWall(g: Brush, gorge: SeededRect, paint: Paint): void
         g.fillStyle = paint("root");
         for (let n = 0; n < length; n++) {g.fillRect(rx + Math.round(Math.sin(n / 4 + k) * 1.5), y + n, 1, 1);}
     }
+    gorgeSide(g, gorge, -1, random, paint);
+    gorgeSide(g, gorge, 1, random, paint);
 }
 
 // A boulder standing in the water: rounded shoulders, lit from the west, shaded and wet toward the
