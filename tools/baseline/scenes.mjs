@@ -2,7 +2,8 @@
 // src/clock.ts), the traveler and the camera directly, so no capture depends on how long the page
 // has run.
 // Camera x is world pixels. Places lie in the chapter's first stage unless they name a test layout
-// (a ?stage= query): the newer forest segments are captured in ?stage=grove.
+// (a ?stage= query): the newer forest segments are captured in ?stage=grove, the second stage
+// alone. "fallen" is the third stage's ravine running into the aqueduct.
 
 // Weather is a function of the clock's weather time; the harness sets play time to match. 0 s is
 // the dry opening, 13 s full rain, 20 s half way through the clearing (see weatherCycle in
@@ -23,8 +24,9 @@ export const places = {
     overlook: { camera: 1990, traveler: { x: 2400, y: 120 } },
     meadow: { query: "?stage=grove", camera: 0, traveler: { x: 150, y: 170 } },
     ravine: { query: "?stage=grove", camera: 330, traveler: { x: 470, y: 170 } },
-    pond: { query: "?stage=grove", camera: 620, traveler: { x: 760, y: 168 } },
-    hollow: { query: "?stage=grove", camera: 1020, traveler: { x: 1190, y: 112 } }
+    pond: { query: "?stage=grove", camera: 900, traveler: { x: 1040, y: 156 } },
+    hollow: { query: "?stage=grove", camera: 1300, traveler: { x: 1470, y: 100 } },
+    fallen: { camera: 5800, traveler: { x: 5900, y: 158 } }
 };
 
 // Poses are captured dry with the camera following the traveler as the game does.

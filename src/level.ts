@@ -142,8 +142,7 @@ const overlook: Segment = {
     ruins: [{ kind: "brokenArch", x: 130, y: 170, seed: 7406 }],
 };
 
-// The newer forest segments. They play in the ?stage=grove test layout until a stage is built
-// from them.
+// The newer forest segments.
 
 // A quiet field of tall grass that fireflies rise from as the light goes.
 const meadow: Segment = {
@@ -231,17 +230,21 @@ const hollow: Segment = {
 /** How far above the soles a hanging traveler's hands are. */
 export const ropeReach = 22;
 
-// A short step back down to the bridge's ground height between stages, so a chapter never climbs
-// off the top of the screen. The fade between stages hides it.
-const step: Segment = {
-    width: 60,
-    entryY: 170,
-    exitY: 180,
-    banks: [
-        { x: 0, y: 170, width: 30, height: 100, seed: 61 },
-        { x: 30, y: 180, width: 30, height: 90, seed: 62 },
-    ],
-};
+// A short step between stages, from where the last stage ended to where the next one starts (the
+// bridge stands 10 px lower than the terrace), so a chapter never climbs off the top of the screen.
+// The fade between stages hides it.
+function step(exitY: number): Segment
+{
+    return {
+        width: 60,
+        entryY: 170,
+        exitY,
+        banks: [
+            { x: 0, y: 170, width: 30, height: 100, seed: 61 },
+            { x: 30, y: exitY, width: 30, height: 270 - exitY, seed: 62 },
+        ],
+    };
+}
 
 /** Lays stages end to end with a step between, each keeping its scene; finish is local to each stage's last segment. */
 export function assemble(plans: StagePlan[], finish: Point): Level
@@ -324,9 +327,10 @@ export function assemble(plans: StagePlan[], finish: Point): Level
         stage.width += segment.width;
         return place;
     }
-    for (const [i, { scene, segments }] of plans.entries())
+    for (const [i, { name, scene, segments }] of plans.entries())
     {
-        if (i) {lay(step);}
+        const entryY = required(segments[0], "a stage's first segment").entryY;
+        if (i) {lay(step(170 + entryY - ground));}
         const left = stage.width;
         const places = segments.map(lay);
         const start = required(segments[0]?.checkpoints?.[0], "a stage's first checkpoint");
@@ -335,6 +339,7 @@ export function assemble(plans: StagePlan[], finish: Point): Level
             start: required(places[0], "a stage's first segment")(start),
             finish: required(places.at(-1), "a stage's last segment")(finish),
             scene,
+            name,
         });
     }
     for (const [kind, pieces] of [
@@ -353,18 +358,31 @@ export function assemble(plans: StagePlan[], finish: Point): Level
 
 // Quiet stretches sit between the demanding ones, and no checkpoint is more than a screen behind a
 // place where a miss can fall.
-const full: StagePlan = { scene: "forest", segments: [bridge, gap, sanctuary, glade, aqueduct, brook, overlook] };
-/** The chapter's title, shown on its cards. */
-export const chapterTitle = "Chapter I · The Long Crossing";
-// The chapter plays the stage three times, joined by fades. Test layouts: ?stage=double is one
-// stage of two copies, for joins, checkpoints and the demo; ?stage=long a chapter of six stages,
-// for chunked drawing on a level about twice the chapter's width; ?stage=grove one stage of the
-// newer forest segments, ending at the terrace.
-const layouts: Partial<Record<string, StagePlan[]>> = {
-    double: [{ scene: "forest", segments: [...full.segments, ...full.segments] }],
-    long: Array.from({ length: 6 }, () => full),
-    grove: [{ scene: "forest", segments: [meadow, ravine, pond, hollow, overlook] }],
+const crossing: StagePlan = {
+    name: "The Long Crossing",
+    scene: "forest",
+    segments: [bridge, gap, sanctuary, glade, aqueduct, brook, overlook],
 };
-const chosen = layouts[new URLSearchParams(location.search).get("stage") ?? ""] ?? [full, full, full];
+// The newer segments, with the glade as a rest between the ravine and the pond.
+const grove: StagePlan = { name: "The Grove", scene: "forest", segments: [meadow, ravine, glade, pond, hollow, overlook] };
+// Both kinds mixed: the bridge and the gap, then the meadow, the ravine straight into the aqueduct,
+// and the hollow stump.
+const fallenWood: StagePlan = {
+    name: "The Fallen Wood",
+    scene: "forest",
+    segments: [bridge, gap, meadow, ravine, aqueduct, hollow, overlook],
+};
+/** The chapter's title, shown on its cards. */
+export const chapterTitle = "Chapter I · Through the Forest";
+// The chapter plays three different stages, joined by fades. Test layouts: ?stage=double is one
+// stage of two copies of the first, for joins, checkpoints and the demo; ?stage=long a chapter of
+// six copies of it, for chunked drawing on a level about twice the chapter's width; ?stage=grove
+// the second stage alone.
+const layouts: Partial<Record<string, StagePlan[]>> = {
+    double: [{ ...crossing, segments: [...crossing.segments, ...crossing.segments] }],
+    long: Array.from({ length: 6 }, () => crossing),
+    grove: [grove],
+};
+const chosen = layouts[new URLSearchParams(location.search).get("stage") ?? ""] ?? [crossing, grove, fallenWood];
 /** The chapter being played, chosen by ?stage= and three stages by default. */
 export const level = assemble(chosen, { x: 290, y: 120 });

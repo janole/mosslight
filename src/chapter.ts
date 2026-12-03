@@ -1,3 +1,4 @@
+import { required } from "./assert.ts";
 import { chapterTitle, level } from "./level.ts";
 
 // Finishing a stage: a moment's rest on the finish, a fade to dusk, then the next stage (or a fresh
@@ -20,7 +21,9 @@ export function showCard(stage: number | "complete"): void
     if (!card || !cardTitle || !cardLine) {return;}
     cardTitle.textContent = chapterTitle;
     cardLine.textContent =
-        stage === "complete" ? "Chapter complete" : `Stage ${String(stage + 1)} of ${String(level.stages.length)}`;
+        stage === "complete"
+            ? "Chapter complete"
+            : `Stage ${String(stage + 1)} of ${String(level.stages.length)} · ${required(level.stages[stage], "the stage").name}`;
     card.hidden = false;
     cardLeft = cardTime;
 }

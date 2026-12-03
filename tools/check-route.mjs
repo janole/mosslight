@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { gamePage } from "./baseline/browser.mjs";
 
-// Plays the built game offline on the chapter, on ?stage=double and on ?stage=grove (the newer
-// forest segments), stepping frames by hand. On each: the demo reaches every stage's finish, is
+// Plays the built game offline on the chapter (three different stages), on ?stage=double and on
+// ?stage=grove (the second stage alone), stepping frames by hand. On each: the demo reaches every stage's finish, is
 // carried to the next stage's start and loops to a fresh run, then keyboard play crosses again
 // with a deliberate miss at the first stage's second gap (the aqueduct's water, or the grove's
 // pond), which must respawn at the checkpoint before it. Weather time
@@ -31,13 +31,16 @@ try {
             throw new Error("Route stalled at " + JSON.stringify(window.mosslight.traveler));
         };
     });
-    // The chapter is three stages of one copy each; ?stage=double is one stage of two copies.
-    // The grove has one river (the pond), two climbs (the hollow stump and the terrace) and no ropes.
-    const copiesOf = copies => ({ rivers: 3 * copies, climbZones: 4 * copies, ropes: 2 * copies });
+    // The first stage has three rivers, two ropes and two handholds; ?stage=double is two copies.
+    // The grove has one river (the pond), two climbs (the hollow stump and the terrace) and no
+    // ropes. The third stage has two rivers (the bridge's and the aqueduct's), the aqueduct's two
+    // ropes and two handholds.
+    const crossing = { rivers: 3, climbZones: 4, ropes: 2 };
+    const grove = { rivers: 1, climbZones: 2, ropes: 0 };
     for (const [query, expected] of [
-        ["", copiesOf(3)],
-        ["?stage=double", copiesOf(2)],
-        ["?stage=grove", { rivers: 1, climbZones: 2, ropes: 0 }]
+        ["", { rivers: 3 + 1 + 2, climbZones: 4 + 2 + 4, ropes: 2 + 0 + 2 }],
+        ["?stage=double", { rivers: 2 * crossing.rivers, climbZones: 2 * crossing.climbZones, ropes: 2 * crossing.ropes }],
+        ["?stage=grove", grove]
     ]) {
         await page.goto(gamePage + query);
         const level = await page.evaluate(() => window.mosslight.level);
