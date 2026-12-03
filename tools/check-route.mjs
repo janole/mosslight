@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { gamePage } from "./baseline/browser.mjs";
 
-// Plays the built game offline on the single crossing and on ?stage=double, stepping frames by
-// hand. On each: the demo reaches the finish and loops, then keyboard play crosses again with a
-// deliberate miss at the second gap (the aqueduct's water), which must respawn at the second
-// checkpoint. Up is held throughout, so ropes are grabbed on the way past; Space leaps off each
-// near its top.
+// Plays the built game offline on the full stage and on ?stage=double, stepping frames by hand.
+// On each: the demo reaches the finish and loops, then keyboard play crosses again with a
+// deliberate miss at the second gap (the aqueduct's water), which must respawn at the checkpoint
+// before it. Up is held throughout, so ropes and handholds are climbed on the way past; Space
+// leaps off each rope near its top.
 
 const browser = await chromium.launch();
 try {
@@ -32,8 +32,8 @@ try {
     for (const copies of [1, 2]) {
         await page.goto(gamePage + (copies === 2 ? "?stage=double" : ""));
         const level = await page.evaluate(() => window.mosslight.level);
-        assert.equal(level.rivers.length, 2 * copies);
-        assert.equal(level.climbZones.length, 3 * copies);
+        assert.equal(level.rivers.length, 3 * copies);
+        assert.equal(level.climbZones.length, 4 * copies);
         const ropes = level.climbZones.filter(zone => !zone.ledge);
         assert.equal(ropes.length, 2 * copies);
         const reachFinish = () =>
@@ -66,7 +66,7 @@ try {
                 );
             await approach();
             if (index === 1) {
-                const checkpoint = level.checkpoints[1];
+                const checkpoint = level.checkpoints.findLast(p => p.x < edge.x);
                 await page.evaluate(
                     p => window.advanceUntil(({ traveler: t }) => t.x === p.x && t.y === p.y),
                     checkpoint
@@ -81,7 +81,7 @@ try {
         assert.equal(await page.locator("#prompt").isHidden(), true);
         await page.keyboard.up("ArrowRight");
         await page.keyboard.up("ArrowUp");
-        console.log(copies + " crossing(s): demo loop and keyboard reached landing at " + level.finish.x);
+        console.log(copies + " stage(s): demo loop and keyboard reached the finish at " + level.finish.x);
     }
     assert.deepEqual(errors, []);
 } finally {

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { openGame } from "./baseline/browser.mjs";
 
-// Checks the chunked scenery on the built game, on the single crossing, ?stage=double and the
-// ten-times-longer ?stage=long:
+// Checks the chunked scenery on the built game, on the full stage, ?stage=double and the
+// six-times-longer ?stage=long:
 // - Seams: a full pan east then west, dry, in full rain and mid-clearing, must give the same
 //   pixels in 256 px tiles as with each layer painted as one picture.
 // - Cost: a second pan at running pace times each frame (drawing plus preparing the next tile)
@@ -62,7 +62,7 @@ for (const stage of ["", "double", "long"]) {
                 // Seams. A long stage is sampled more sparsely to keep the single-picture pass short.
                 const seamStops = pan(level.width > 3000 ? 263 : 29);
                 const mismatches = [];
-                for (const time of [0, 37, 51]) {
+                for (const time of [0, 13, 20]) {
                     game.setClock({ play: time, weather: time });
                     const tiled = [];
                     game.setTileWidth(tileWidth);
@@ -103,7 +103,7 @@ for (const stage of ["", "double", "long"]) {
             },
             { tileWidth }
         );
-        results.push({ stage: stage || "crossing", ...outcome });
+        results.push({ stage: stage || "full", ...outcome });
     } finally {
         await browser.close();
     }
@@ -118,8 +118,8 @@ for (const r of results) {
             `(one picture per layer: ${(r.whole / 1e6).toFixed(2)} Mpx) · ` +
             `heap ${(r.heap / 1e6).toFixed(1)} MB`
     );
-    // Headless Chromium flushes its canvas work about once per crossing panned, at the same
-    // spots as before chunking (one ~45 ms frame at x=430 on the single crossing either way).
+    // Headless Chromium flushes its canvas work about once per 1000 px panned, at the same
+    // spots as before chunking (one ~45 ms frame at x=430 on the opening crossing either way).
     console.log(
         `  ${r.slow.length} frames over 10 ms (${(r.slow.length / (r.width / 1000)).toFixed(1)} per 1000 px of stage)`
     );
@@ -132,7 +132,7 @@ for (const r of results)
 // in two palette keys.
 const bound = 9 * 5 * 2 * tileWidth * 270;
 for (const r of results) assert.ok(r.tilePixels <= bound, `${r.stage}: tiles hold ${r.tilePixels} px`);
-// Frame time must not grow with the stage: the long stage's typical frames stay with the crossing's.
-const [crossing, , long] = results;
-assert.ok(long.median <= crossing.median * 2 + 0.5, "median frame time grew with the stage");
-assert.ok(long.p95 <= crossing.p95 * 2 + 0.5, "p95 frame time grew with the stage");
+// Frame time must not grow with the stage: the long stage's typical frames stay with the full stage's.
+const [full, , long] = results;
+assert.ok(long.median <= full.median * 2 + 0.5, "median frame time grew with the stage");
+assert.ok(long.p95 <= full.p95 * 2 + 0.5, "p95 frame time grew with the stage");

@@ -20,6 +20,7 @@ const gap: Segment = {
     width: 220,
     entryY: 180,
     exitY: 170,
+    checkpoints: [{ x: 20, y: 180 }],
     banks: [{ x: 0, y: 180, width: 188, height: 90, seed: 2679794783 }],
     jumpEdges: [{ x: 188, y: 180 }],
     trees: [{ x: 19, y: 180, scale: 1.05, facing: 1, seed: 811 }],
@@ -74,6 +75,70 @@ const aqueduct: Segment = {
     ],
     trees: [{ x: 388, y: 170, scale: 0.9, facing: -1, seed: 7105 }],
     ruins: [{ kind: "pier", x: 318, y: 170, seed: 7106 }],
+};
+
+// A quiet walk between the ruins and the aqueduct: open forest floor, a fallen wall and a pier.
+const glade: Segment = {
+    width: 280,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 40, y: 170 }],
+    banks: [{ x: 0, y: 170, width: 280, height: 100, seed: 7201 }],
+    trees: [
+        { x: 120, y: 170, scale: 0.86, facing: 1, seed: 7202 },
+        { x: 262, y: 170, scale: 0.7, facing: -1, seed: 7203 },
+    ],
+    ruins: [
+        { kind: "rubble", x: 58, y: 170, seed: 7204 },
+        { kind: "wall", x: 176, y: 170, seed: 7205 },
+    ],
+};
+// A brook below the aqueduct, crossed on two mossy rocks: up onto the first, down onto the second,
+// down again to the far bank. Each gap is a plain jump; a miss returns to the bank before it.
+const brook: Segment = {
+    width: 390,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 30, y: 170 }],
+    banks: [
+        { x: 0, y: 170, width: 140, height: 100, seed: 7301 },
+        { x: 175, y: 158, width: 35, height: 112, seed: 7302 },
+        { x: 245, y: 164, width: 35, height: 106, seed: 7303 },
+        { x: 315, y: 170, width: 75, height: 100, seed: 7304 },
+    ],
+    rivers: [{ x: 140, y: 196, width: 175, height: 74, seed: 7305 }],
+    jumpEdges: [
+        { x: 140, y: 170 },
+        { x: 210, y: 158 },
+        { x: 280, y: 164 },
+    ],
+    trees: [{ x: 72, y: 170, scale: 1, facing: 1, seed: 7306 }],
+    ruins: [{ kind: "pier", x: 350, y: 170, seed: 7307 }],
+};
+// The end of the stage: a high stone terrace under a gate arch, climbed by its handholds, with the
+// finish on top. The path carries on past it at ground level, so stages can follow.
+const overlook: Segment = {
+    width: 380,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 24, y: 170 }],
+    banks: [{ x: 0, y: 170, width: 380, height: 100, seed: 7401 }],
+    landings: [
+        {
+            x: 200,
+            y: 120,
+            width: 130,
+            height: 50,
+            seed: 7402,
+            holds: [{ x: 186, y: 117, width: 14, height: 53 }],
+        },
+    ],
+    arches: [{ x: 200, y: 40, width: 130, height: 80, seed: 7403 }],
+    trees: [
+        { x: 96, y: 170, scale: 0.92, facing: -1, seed: 7404 },
+        { x: 368, y: 170, scale: 1.1, facing: 1, seed: 7405 },
+    ],
+    ruins: [{ kind: "brokenArch", x: 130, y: 170, seed: 7406 }],
 };
 
 /** How far above the soles a hanging traveler's hands are. */
@@ -151,7 +216,7 @@ export function assemble(segments: Segment[], finish: Point): Level
     return stage;
 }
 
-// A short step back down to the bridge's ground height, so crossings can repeat without climbing
+// A short step back down to the bridge's ground height, so stages can repeat without climbing
 // off the top of the screen. Only the long test stage uses it.
 const step: Segment = {
     width: 60,
@@ -163,14 +228,16 @@ const step: Segment = {
     ],
 };
 
-const crossing = [bridge, gap, sanctuary, aqueduct];
-// Test stages: ?stage=double chains the crossing twice, for joins, checkpoints and the demo.
-// ?stage=long repeats it ten times with a step down between, for chunked drawing on a stage about
-// ten times today's width.
+// Quiet stretches sit between the demanding ones, and no checkpoint is more than a screen behind a
+// place where a miss can fall.
+const full = [bridge, gap, sanctuary, glade, aqueduct, brook, overlook];
+// Test stages: ?stage=double chains the stage twice, for joins, checkpoints and the demo.
+// ?stage=long repeats it six times with a step down between, for chunked drawing on a stage about
+// six times as wide.
 const stages: Partial<Record<string, Segment[]>> = {
-    double: [...crossing, ...crossing],
-    long: [...Array.from({ length: 9 }, () => [...crossing, step]).flat(), ...crossing],
+    double: [...full, ...full],
+    long: [...Array.from({ length: 5 }, () => [...full, step]).flat(), ...full],
 };
-const segments = stages[new URLSearchParams(location.search).get("stage") ?? ""] ?? crossing;
-/** The stage being played, chosen by ?stage= and the crossing by default. */
-export const level = assemble(segments, { x: 352, y: 170 });
+const segments = stages[new URLSearchParams(location.search).get("stage") ?? ""] ?? full;
+/** The stage being played, chosen by ?stage= and the full stage by default. */
+export const level = assemble(segments, { x: 290, y: 120 });

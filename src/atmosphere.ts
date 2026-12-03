@@ -130,8 +130,10 @@ export function drawRiver(): void
     }
 }
 
-// A shower repeats every 80 s of play: dry opening, build, full rain, clearing, dry.
-const weatherCycle = { period: 80, onset: 20, full: 30, clearing: 45, dry: 57 };
+// A shower repeats every 80 s of play: dry opening, build, full rain, clearing, dry. Paced to the
+// stage: at the demo's running pace it builds over the ruins, rains hardest at the aqueduct and the
+// brook, and clears over the climb to the finish.
+const weatherCycle = { period: 80, onset: 5, full: 11, clearing: 16, dry: 24 };
 
 /** How hard it rains, from 0 (dry) to 1 (full shower). */
 export function weather(time = clock.weather): number
