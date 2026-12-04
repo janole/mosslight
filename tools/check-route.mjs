@@ -6,8 +6,8 @@ import { gamePage } from "./baseline/browser.mjs";
 // ?stage=grove and ?stage=fallen (the second and third stages alone), stepping frames by hand. On each: the demo reaches every stage's finish, is
 // carried to the next stage's start and loops to a fresh run, then keyboard play crosses again
 // with a deliberate miss at the first stage's second gap (the aqueduct's water, the grove's
-// pond or the fallen wood's rising brook), which must respawn at the checkpoint before it. Each
-// jump lets go of Right once it falls over its landing, as the demo does.
+// pond or the fallen wood's rising brook), which must respawn at the checkpoint before it. Right
+// is held through every jump, stepping stones included, as the demo does.
 // Weather time must run on across joins and respawns and restart with a fresh run; the hour never
 // restarts. Keyboard play
 // also catches the first stage's first chest-height moth with the net (X), and opens the journal
@@ -16,7 +16,8 @@ import { gamePage } from "./baseline/browser.mjs";
 // gone with the next fresh run; the jar's glowworm lasts through the respawn and is let go at the
 // join. Each rare moth must keep out of reach of an unlit traveler and spiral in to a lit one. Up is held
 // throughout, so ropes and handholds are climbed on the way past; Space leaps off each rope a
-// little below its top.
+// little below its top. Then Space just after running off a ledge (coyote time) and just before
+// landing (the jump buffer) must still jump, and later or earlier presses must not.
 
 const browser = await chromium.launch();
 try {
@@ -107,18 +108,17 @@ try {
             );
             await page.keyboard.press("Space");
         };
-        // A jump carries farther than stepping stones are spaced: Right is let go once the
-        // traveler falls over a spot 12 px onto the solid below, and held again on landing.
-        const steerToLanding = async () => {
-            await page.evaluate(() => window.advanceUntil(({ traveler: t }) => !t.grounded));
-            await page.evaluate(() =>
-                window.advanceUntil(({ level, traveler: t }) =>
-                    t.grounded || t.climbing || (t.vy > 0 && level.solids.some(s =>
-                        s.y >= t.y && t.x >= s.x + 12 && t.x <= s.x + s.width - 3)))
-            );
-            await page.keyboard.up("ArrowRight");
-            await page.evaluate(() => window.advanceUntil(({ traveler: t }) => t.grounded || t.climbing));
-            await page.keyboard.down("ArrowRight");
+        // Right stays held through every jump, stepping stones included: each lands short of the
+        // next jump edge.
+        const land = async next => {
+            const t = await page.evaluate(() => {
+                window.advanceUntil(({ traveler: t }) => !t.grounded);
+                window.advanceUntil(({ traveler: t }) => t.grounded || t.climbing);
+                return window.mosslight.traveler;
+            });
+            if (next && t.grounded && t.y === next.y) {
+                assert.ok(t.x < next.x - 5, `a jump lands short of the next jump edge (${t.x.toFixed(1)} < ${next.x - 5})`);
+            }
         };
         for (const [index, { start, finish }] of stages.entries()) {
             const inStage = x => x > start.x && x < finish.x;
@@ -201,7 +201,7 @@ try {
                     await approach();
                 }
                 await page.keyboard.press("Space");
-                await steerToLanding();
+                await land(edges[n + 1]);
             }
             const last = edges.at(-1).x;
             for (const rope of stageRopes.filter(z => z.x > last)) await leapOff(rope);
@@ -240,6 +240,52 @@ try {
             assert.ok(jar >= 0, `the ${kind}'s stage has a glowworm`);
             assert.ok(dark >= 40, `the ${kind} keeps out of reach in the dark (${dark.toFixed(1)} px)`);
             assert.ok(lit <= 18, `the jar's light draws the ${kind} in (${lit.toFixed(1)} px)`);
+        }
+        // Coyote time: Space 3 frames after running off a jump edge still jumps, 10 frames after
+        // it is too late. The jump buffer: Space 2 frames before landing jumps on landing, 15
+        // frames before is forgotten.
+        const vyAfterLate = (frames, edge) =>
+            page.evaluate(([frames, edge]) => {
+                const game = window.mosslight;
+                game.setTraveler({ ...game.traveler, x: edge.x - 2, y: edge.y, vy: 0, grounded: true, climbing: false, dashTime: 0 });
+                window.advanceUntil(({ traveler: t }) => !t.grounded);
+                let n = 0;
+                window.advanceUntil(() => ++n > frames);
+            }, [frames, edge]);
+        const [edge] = level.jumpEdges;
+        for (const [frames, jumps] of [[3, true], [10, false]]) {
+            await page.keyboard.down("ArrowRight");
+            await vyAfterLate(frames, edge);
+            await page.keyboard.press("Space");
+            await page.evaluate(() => { let n = 0; window.advanceUntil(() => ++n > 1); });
+            await page.keyboard.up("ArrowRight");
+            const { vy } = await page.evaluate(() => window.mosslight.traveler);
+            assert.equal(vy < 0, jumps, `Space ${frames} frames after running off a ledge ${jumps ? "still jumps" : "is too late"}`);
+        }
+        const start = stages[0].start;
+        for (const [frames, jumps] of [[2, true], [15, false]]) {
+            await page.evaluate(start => {
+                const game = window.mosslight;
+                game.setTraveler({ ...game.traveler, ...start, y: start.y - 40, vy: 0, grounded: false, climbing: false, dashTime: 0 });
+            }, start);
+            // Step until the traveler is the given frames from landing, found by a dry run.
+            const toLanding = await page.evaluate(() => {
+                const game = window.mosslight;
+                const saved = { ...game.traveler };
+                let n = 0;
+                window.advanceUntil(({ traveler: t }) => (n++, t.grounded));
+                game.setTraveler(saved);
+                return n;
+            });
+            await page.evaluate(k => { let n = 0; window.advanceUntil(() => ++n > k); }, toLanding - frames);
+            await page.keyboard.press("Space");
+            const vy = await page.evaluate(() => {
+                window.advanceUntil(({ traveler: t }) => t.grounded);
+                let n = 0;
+                window.advanceUntil(() => ++n > 1);
+                return window.mosslight.traveler.vy;
+            });
+            assert.equal(vy < 0, jumps, `Space ${frames} frames before landing ${jumps ? "jumps on landing" : "is forgotten"}`);
         }
         console.log(
             `${query || "chapter"}: ${stages.length} stage(s), demo loop and keyboard reached every finish at ` +

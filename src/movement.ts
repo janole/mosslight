@@ -18,20 +18,32 @@ const jumpEdges = spatial(level.jumpEdges, p => [p.x, p.x]);
 
 const halfWidth = 3;
 const height = 14;
-// The jump arc: gravity, the apex a jump rises to, and the fall speed air drag (and the cape) cap.
-const gravity = 560;
-const jumpApex = 33;
-const jumpSpeed = Math.sqrt(2 * gravity * jumpApex);
-const maxFallSpeed = 160;
+// The jump: a quick rise under riseGravity to jumpApex (about 28 px in 0.18 s, stepped by frame),
+// then a slower fall under fallGravity, the cape catching air, that air drag caps at maxFallSpeed.
+// At a run it carries about 50 px, so a stepping stone is landed short of its far edge.
+// A jump pressed within coyoteTime of walking off a ledge still counts, and one pressed up to
+// jumpBufferTime before landing or reaching a rope leaps the moment the traveler can.
+const riseGravity = 1500;
+const fallGravity = 0.6 * riseGravity;
+const jumpApex = 30;
+const jumpSpeed = Math.sqrt(2 * riseGravity * jumpApex);
+const maxFallSpeed = 155;
+const coyoteTime = 0.09;
+const jumpBufferTime = 0.1;
 // The stage being played, an index into level.stages, and the checkpoint a fall returns to.
 let stage = 0;
 let checkpoint = required(level.stages[0], "the first stage").start;
 // The rope the traveler hangs from, and how long until a rope can be grabbed after leaping off one.
 let rope: ClimbZone | null = null;
 let regrabTime = 0;
+// Time left to jump after walking off a ledge, and on a jump pressed before it could be taken.
+let coyote = 0;
+let bufferedJump = 0;
 function spawnTraveler(): Traveler
 {
     rope = null;
+    coyote = 0;
+    bufferedJump = 0;
     return {
         ...checkpoint,
         vy: 0,
@@ -155,21 +167,10 @@ function moveVertical(dy: number): void
     t.y = y;
 }
 
-// A jump carries farther than stepping stones are spaced, so the demo stops steering once it is
-// falling over a landing spot a little way onto the solid below, as a player would.
-const landingInset = 12;
-function overLanding(t: Traveler): boolean
-{
-    if (t.grounded || t.climbing || t.vy <= 0) {return false;}
-    return solids
-        .near(t.x, t.x)
-        .some(s => s.y >= t.y && t.x >= s.x + landingInset && t.x <= s.x + s.width - halfWidth);
-}
-
 function guideTraveler(): void
 {
     clearInput();
-    if (!overLanding(traveler)) {held.add("ArrowRight");}
+    held.add("ArrowRight");
 
     if (
         traveler.grounded &&
@@ -220,7 +221,19 @@ function steer(t: Traveler, dt: number): boolean
     const right = held.has("ArrowRight") || held.has("KeyD");
     const direction = Number(right) - Number(left);
     if (direction && t.dashTime <= 0) {t.facing = direction > 0 ? 1 : -1;}
-    if (pressed.has("jump") && (t.grounded || rope)) {t.vy = -jumpSpeed;}
+    if (pressed.has("jump")) {bufferedJump = jumpBufferTime;}
+    // Walking off a ledge leaves a moment to jump; a jump or a dash carrying off it does not.
+    if (t.grounded) {coyote = coyoteTime;}
+    else if (t.dashTime > 0) {coyote = 0;}
+    const jumping = bufferedJump > 0 && (t.grounded || rope !== null || coyote > 0);
+    if (jumping)
+    {
+        t.vy = -jumpSpeed;
+        bufferedJump = 0;
+        coyote = 0;
+    }
+    bufferedJump = Math.max(0, bufferedJump - dt);
+    coyote = Math.max(0, coyote - dt);
     if (pressed.has("dash") && t.dashReady)
     {
         t.dashTime = 0.14;
@@ -228,7 +241,7 @@ function steer(t: Traveler, dt: number): boolean
     }
     swingOnPress(t);
     // Hands stay on a rope until a jump or dash leaps off it.
-    if (rope && (pressed.has("jump") || pressed.has("dash")))
+    if (rope && (jumping || pressed.has("dash")))
     {
         rope = null;
         t.climbing = false;
@@ -283,7 +296,7 @@ function climbOrFall(t: Traveler, dt: number): void
     }
     else
     {
-        t.vy = Math.min(t.vy + gravity * dt, maxFallSpeed);
+        t.vy = Math.min(t.vy + (t.vy < 0 ? riseGravity : fallGravity) * dt, maxFallSpeed);
         moveVertical(t.vy * dt);
     }
 }
