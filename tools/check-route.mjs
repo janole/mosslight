@@ -17,7 +17,8 @@ import { gamePage } from "./baseline/browser.mjs";
 // join. Each rare moth must keep out of reach of an unlit traveler and spiral in to a lit one. Up is held
 // throughout, so ropes and handholds are climbed on the way past; Space leaps off each rope a
 // little below its top. Then Space just after running off a ledge (coyote time) and just before
-// landing (the jump buffer) must still jump, and later or earlier presses must not.
+// landing (the jump buffer) must still jump, and later or earlier presses must not, and a tap of
+// Space must hop clearly lower than a held jump. Keyboard play holds Space until each rise slows.
 
 const browser = await chromium.launch();
 try {
@@ -100,13 +101,22 @@ try {
         const glowworms = () => page.evaluate(() => window.mosslight.glowworms);
         assert.equal(await moths(), 0, "a fresh run starts with no moths caught");
         assert.equal(await glowworms(), 0, "a fresh run starts with an empty jar");
+        // Space is held until the rise slows, so each jump is the full one, as in the demo.
+        const holdJump = async () => {
+            await page.keyboard.down("Space");
+            await page.evaluate(() => {
+                window.advanceUntil(({ traveler: t }) => !t.grounded && !t.climbing);
+                window.advanceUntil(({ traveler: t }) => t.vy >= 0 || t.grounded || t.climbing);
+            });
+            await page.keyboard.up("Space");
+        };
         const leapOff = async rope => {
             await page.evaluate(
                 z => window.advanceUntil(({ traveler: t }) =>
                     t.climbing && Math.abs(t.x - z.x - 1) <= 3 && t.y <= z.y + 30),
                 rope
             );
-            await page.keyboard.press("Space");
+            await holdJump();
         };
         // Right stays held through every jump, stepping stones included: each lands short of the
         // next jump edge.
@@ -200,7 +210,7 @@ try {
                     await page.keyboard.down("ArrowUp");
                     await approach();
                 }
-                await page.keyboard.press("Space");
+                await holdJump();
                 await land(edges[n + 1]);
             }
             const last = edges.at(-1).x;
@@ -262,6 +272,24 @@ try {
             const { vy } = await page.evaluate(() => window.mosslight.traveler);
             assert.equal(vy < 0, jumps, `Space ${frames} frames after running off a ledge ${jumps ? "still jumps" : "is too late"}`);
         }
+        // A tap (Space let go on the frame it is pressed) hops under 60 % of a held jump's height.
+        const apex = hold =>
+            page.evaluate(async ([start, hold]) => {
+                const game = window.mosslight;
+                game.setTraveler({ ...game.traveler, ...start, vy: 0, grounded: true, climbing: false, dashTime: 0 });
+                window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" }));
+                if (!hold) window.dispatchEvent(new KeyboardEvent("keyup", { code: "Space" }));
+                let top = start.y;
+                window.advanceUntil(({ traveler: t }) => {
+                    top = Math.min(top, t.y);
+                    return t.vy >= 0 && !t.grounded;
+                });
+                window.dispatchEvent(new KeyboardEvent("keyup", { code: "Space" }));
+                return start.y - top;
+            }, [stages[0].start, hold]);
+        const [hop, full] = [await apex(false), await apex(true)];
+        assert.ok(full > 25, `a held jump rises full height (${full.toFixed(1)} px)`);
+        assert.ok(hop < 0.6 * full, `a tap hops lower than a held jump (${hop.toFixed(1)} < 60 % of ${full.toFixed(1)} px)`);
         const start = stages[0].start;
         for (const [frames, jumps] of [[2, true], [15, false]]) {
             await page.evaluate(start => {
