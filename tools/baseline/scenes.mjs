@@ -11,6 +11,11 @@
 // src/atmosphere.ts).
 export const weathers = { dry: 0, rain: 13, clearing: 20 };
 
+// Nightfall (clock.nightfall in src/clock.ts): the sun going down, dusk with the sun just set,
+// and night with the moon up. Captured dry at a few places, plus a shower at night.
+export const nightfalls = { sinking: 0.25, dusk: 0.5, night: 1 };
+const nightPlaces = ["opening", "bridge", "aqueduct", "tower"];
+
 const standing = { vy: 0, grounded: true, climbing: false, dashTime: 0, landingTime: 0,
     walking: false, stride: 0, idleTime: 0.6, facing: 1, swing: 0, serve: false, netHold: 0,
     swingCool: 0, airTime: 0 };
@@ -70,6 +75,14 @@ export function scenes() {
             list.push({ name: `${place}-${name}`, query, time, camera, traveler: { ...standing, ...traveler } });
         }
     }
+    for (const place of nightPlaces) {
+        const { query = "", camera, traveler } = places[place];
+        for (const [name, nightfall] of Object.entries(nightfalls)) {
+            list.push({ name: `${place}-${name}`, query, time: weathers.dry, nightfall, camera, traveler: { ...standing, ...traveler } });
+        }
+    }
+    const { camera, traveler } = places.bridge;
+    list.push({ name: "bridge-night-rain", query: "", time: weathers.rain, nightfall: nightfalls.night, camera, traveler: { ...standing, ...traveler } });
     for (const [name, traveler] of Object.entries(poses)) {
         list.push({ name: `pose-${name}`, query: "", time: weathers.dry, camera: null, traveler: { ...standing, ...traveler } });
     }

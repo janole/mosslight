@@ -4,13 +4,13 @@ import { type Brush, camera, canvas, ctx, type Random,seededRandom } from "./can
 import { measured, type Pass, type Piece, pieces, streamPiece } from "./chunks.ts";
 import { clock } from "./clock.ts";
 import { level } from "./level.ts";
-import { blendedImage, type KeyedImage, type Paint, paintKeyed, type PalettePair } from "./palette.ts";
+import { blendedImage, type KeyedImage, type Paint, paintKeyed, type ScenePalettes } from "./palette.ts";
 import type { Color, Facing, SeededRect } from "./types.ts";
 
 /** How fast the sky and its clouds scroll with the camera. */
 export const skyRate = 0.04;
 
-function sunset(g: CanvasRenderingContext2D, left: number, right: number, paint: Paint): void
+function gradient(g: CanvasRenderingContext2D, left: number, right: number, paint: Paint): void
 {
     const gradient = g.createLinearGradient(0, 0, 0, 160);
     gradient.addColorStop(0, paint("skyTop"));
@@ -19,35 +19,12 @@ function sunset(g: CanvasRenderingContext2D, left: number, right: number, paint:
     gradient.addColorStop(1, paint("horizon"));
     g.fillStyle = gradient;
     g.fillRect(left, 0, right - left, canvas.height);
-    if (right <= 240 || left >= 320) {return;}
-    const glow = g.createRadialGradient(280, 55, 14, 280, 55, 40);
-    glow.addColorStop(0, paint("sunGlow"));
-    glow.addColorStop(1, paint("sunGlowEdge"));
-    g.fillStyle = glow;
-    g.fillRect(240, 15, 80, 80);
-    const bayer = [
-        [0, 8, 2, 10],
-        [12, 4, 14, 6],
-        [3, 11, 1, 9],
-        [15, 7, 13, 5],
-    ];
-    for (let y = -23; y <= 23; y++)
-    {
-        for (let x = -23; x <= 23; x++)
-        {
-            const radius = Math.hypot(x, y);
-            const threshold = (required(bayer[(55 + y) % 4]?.[(280 + x) % 4], "a dither step") + 0.5) / 16;
-            if (radius > 23 - threshold * 7) {continue;}
-            g.fillStyle = radius <= 16 ? paint("sunDisc") : paint("sunHalo");
-            g.fillRect(280 + x, 55 + y, 1, 1);
-        }
-    }
 }
 
-// The cloud bands and their storm shadow, painted once per palette pair.
-function cloudStrips(pair: PalettePair): [storm: KeyedImage, clouds: KeyedImage]
+// The cloud bands and their storm shadow, painted once per key of a scene.
+function cloudStrips(palettes: ScenePalettes): [storm: KeyedImage, clouds: KeyedImage]
 {
-    const cloudStrip = paintKeyed(pair, 768, 113, (g, paint) =>
+    const cloudStrip = paintKeyed(palettes, 768, 113, (g, paint) =>
     {
         const strip = g.canvas;
         const random = seededRandom(782);
@@ -63,6 +40,9 @@ function cloudStrips(pair: PalettePair): [storm: KeyedImage, clouds: KeyedImage]
                 g.fillStyle = y < 59 ? paint("cloudHigh") : paint("cloudLow");
                 g.fillRect(x, y, span, 2);
                 g.fillRect(x + crest, y - 2, Math.floor(span * 0.58), 2);
+                // The moon catches the crest's top; the rim is clear until night falls.
+                g.fillStyle = paint("cloudRim");
+                g.fillRect(x + crest + 1, y - 3, Math.floor(span * 0.58) - 2, 1);
                 g.fillStyle = y < 59 ? paint("cloudHighLit") : paint("cloudLowLit");
                 g.fillRect(x - 3, y + 2, Math.ceil(span * 0.7), 1);
             }
@@ -72,7 +52,7 @@ function cloudStrips(pair: PalettePair): [storm: KeyedImage, clouds: KeyedImage]
     // The same bands, spread a few pixels downward and filled with a rain-grey shadow, so a shower
     // gives them a heavy underside rather than an outline. Only the bands' shape is used, so either
     // key of the cloud strip will do.
-    const stormStrip = paintKeyed(pair, cloudStrip.width, cloudStrip.height, (g, paint) =>
+    const stormStrip = paintKeyed(palettes, cloudStrip.width, cloudStrip.height, (g, paint) =>
     {
         const strip = g.canvas;
         for (const [dx, dy] of [
@@ -85,7 +65,7 @@ function cloudStrips(pair: PalettePair): [storm: KeyedImage, clouds: KeyedImage]
         ] as const)
         {
             for (const wrap of [-strip.width, 0, strip.width])
-            {g.drawImage(cloudStrip.images.clear, dx + wrap, dy);}
+            {g.drawImage(cloudStrip.images.evening.clear, dx + wrap, dy);}
         }
         g.globalCompositeOperation = "source-in";
         const shade = g.createLinearGradient(0, 0, 0, strip.height);
@@ -97,10 +77,10 @@ function cloudStrips(pair: PalettePair): [storm: KeyedImage, clouds: KeyedImage]
     return [stormStrip, cloudStrip];
 }
 
-/** Draws the drifting cloud bands in a palette pair, darkening into the storm bank as the shower builds. */
-export function clouds(pair: PalettePair): () => void
+/** Draws the drifting cloud bands in a scene's keys, darkening into the storm bank as the shower builds. */
+export function clouds(palettes: ScenePalettes): () => void
 {
-    const [stormStrip, cloudStrip] = cloudStrips(pair);
+    const [stormStrip, cloudStrip] = cloudStrips(palettes);
     return () =>
     {
         const shift = Math.round(clock.play * 1.6 - camera.x * skyRate) % cloudStrip.width;
@@ -561,10 +541,10 @@ export function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: P
     g.restore();
 }
 
-/** The sunset sky with its sun, the furthest layer. */
+/** The sky's gradient, the furthest layer; the sun, moon and stars move over it every frame. */
 export function sky(): Pass[]
 {
-    return [sunset];
+    return [gradient];
 }
 /** The aqueduct and the two bands of far woods, back to front, with their scroll rates. */
 export const backdrop: { rate: number; build: (width: number) => Pass[] }[] = [

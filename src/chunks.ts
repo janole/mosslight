@@ -1,6 +1,6 @@
 import { type Brush, camera, canvas, ctx, type Random,seededRandom } from "./canvas.ts";
 import { level } from "./level.ts";
-import { drawKeyed, type KeyedImage, type Paint, paintKeyed, type PalettePair, sunset } from "./palette.ts";
+import { drawKeyed, type KeyedImage, type Paint, paintKeyed, type ScenePalettes, sunset } from "./palette.ts";
 import { type Spatial,spatial } from "./spatial.ts";
 
 // Scenery is drawn in fixed-width tiles, painted on demand around the camera and dropped once
@@ -25,7 +25,7 @@ export interface Layer {
     left: number;
     right: number;
     passes: Pass[];
-    palettes: PalettePair;
+    palettes: ScenePalettes;
     // Painted tiles by index; null marks a tile with nothing in it.
     tiles: Map<number, KeyedImage | null>;
 }
@@ -90,7 +90,7 @@ export function levelWidth(rate: number): number
 }
 
 /** A layer showing only the stretch [left, right) of passes built across the whole level; pieces outside it are dropped. */
-export function layer(rate: number, passes: readonly Pass[], left: number, right: number, palettes: PalettePair): Layer
+export function layer(rate: number, passes: readonly Pass[], left: number, right: number, palettes: ScenePalettes): Layer
 {
     const kept = passes.map(pass =>
         typeof pass === "function"
@@ -205,7 +205,10 @@ export function tileStats(): { tiles: number; canvases: number; pixels: number }
         {
             if (!image) {continue;}
             tiles++;
-            for (const surface of Object.values(image.images)) {canvases.add(surface);}
+            for (const pair of Object.values(image.images))
+            {
+                for (const surface of Object.values(pair)) {canvases.add(surface);}
+            }
         }
     }
     let pixels = 0;

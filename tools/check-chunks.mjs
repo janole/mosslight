@@ -3,8 +3,9 @@ import { openGame } from "./baseline/browser.mjs";
 
 // Checks the chunked scenery on the built game, on the chapter, ?stage=double, the
 // six-stage ?stage=long and ?stage=grove, the newer forest segments:
-// - Seams: a full pan east then west, dry, in full rain and mid-clearing, must give the same
-//   pixels in 256 px tiles as with each layer painted as one picture.
+// - Seams: a full pan east then west, dry, in full rain and mid-clearing, and mid-clearing again
+//   between dusk and night, must give the same pixels in 256 px tiles as with each layer painted
+//   as one picture.
 // - Cost: a second pan at running pace times each frame (drawing plus preparing the next tile)
 //   and tracks the tile pixels held. Neither may grow with the stage's length.
 
@@ -62,8 +63,8 @@ for (const stage of ["", "double", "long", "grove"]) {
                 // Seams. A long stage is sampled more sparsely to keep the single-picture pass short.
                 const seamStops = pan(level.width > 3000 ? 263 : 29);
                 const mismatches = [];
-                for (const time of [0, 13, 20]) {
-                    game.setClock({ play: time, weather: time });
+                for (const [time, nightfall] of [[0, 0], [13, 0], [20, 0], [20, 0.75]]) {
+                    game.setClock({ play: time, weather: time, nightfall });
                     const tiled = [];
                     game.setTileWidth(tileWidth);
                     for (const x of seamStops) {
@@ -76,7 +77,7 @@ for (const stage of ["", "double", "long", "grove"]) {
                     seamStops.forEach((x, i) => {
                         camera.x = x;
                         game.draw();
-                        if (hash() !== tiled[i]) mismatches.push({ time, x });
+                        if (hash() !== tiled[i]) mismatches.push({ time, nightfall, x });
                     });
                 }
                 // What one picture per layer, as before chunking, holds.

@@ -3,7 +3,7 @@ import { camera, canvas, context2d, ctx, offscreen, seededRandom } from "./canva
 import { clock } from "./clock.ts";
 import { level } from "./level.ts";
 import { color, type Role } from "./palette.ts";
-import { skyRate } from "./scenery.ts";
+import { riverLights } from "./sky.ts";
 import { spatial, spatialRects } from "./spatial.ts";
 import type { Point, Rect } from "./types.ts";
 
@@ -112,13 +112,14 @@ export function drawRiver(): void
             );
         }
         ctx.globalAlpha = 1;
-        const sunX = 280 - Math.round(camera.x * skyRate);
+        const lights = riverLights();
         for (const ripple of ripples)
         {
             const phase = ripple.phase + clock.play * 0.8;
             const x = left + ripple.x + Math.sin(phase) * 3;
-            const lit = Math.abs(x - sunX) < 14 + ripple.y * 0.8;
-            ctx.fillStyle = lit ? color("rippleSun") : color("ripple");
+            const light = lights.find(l => Math.abs(x - l.x) < l.reach + ripple.y * l.spread);
+            const lit = light !== undefined;
+            ctx.fillStyle = color(light?.lit ?? "ripple");
             ctx.fillRect(
                 Math.round(x),
                 water.y + ripple.y,

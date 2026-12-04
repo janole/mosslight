@@ -20,8 +20,8 @@ const banks = spatialRects(level.banks);
 function draw(): void
 {
     const look = lookInView();
-    // The shower blends the scene's whole palette toward wet; nothing is overlaid afterwards.
-    setScenePalette(look.scene.palettes, weather());
+    // The shower blends the scene's whole palette toward wet and nightfall toward night; nothing is overlaid afterwards.
+    setScenePalette(look.scene.palettes, weather(), clock.nightfall);
     drawLayer(look.sky);
     look.scene.overSky();
     look.backdrop.forEach(drawLayer);

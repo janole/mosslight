@@ -3,13 +3,14 @@ import { drawRain, drawSplashes, type RainLayer } from "./atmosphere.ts";
 import { camera, canvas } from "./canvas.ts";
 import { type Layer, layer, levelWidth, type Pass, pieces, useLayers } from "./chunks.ts";
 import { level } from "./level.ts";
-import { deepForestPalettes, forestPalettes, type Paint, type PalettePair } from "./palette.ts";
+import { deepForestPalettes, forestPalettes, type Paint, type ScenePalettes } from "./palette.ts";
 import { backdrop, bankside, bigTrees, clouds, foreground, sky, skyRate } from "./scenery.ts";
+import { drawHeavens } from "./sky.ts";
 import { ruins, structures } from "./stonework.ts";
 import type { SceneName, SeededRect, Stage } from "./types.ts";
 import { woodland } from "./woodland.ts";
 
-// A scene is the look a stage names: its palette pair, its far and near layers, the art of its
+// A scene is the look a stage names: its palettes, its far and near layers, the art of its
 // banks and its weather. Each stage builds its own layers, over the stretch its views can show,
 // and the stage under the middle of the view decides which layers and palette are drawn. In play
 // the view only moves from one stage to the next while the fade between them is dark.
@@ -22,7 +23,7 @@ interface LayerPlan {
 
 /** Everything that gives a stage its look. */
 export interface Scene {
-    palettes: PalettePair;
+    palettes: ScenePalettes;
     sky: LayerPlan;
     // Drawn over the sky every frame, such as drifting clouds.
     overSky(): void;
@@ -34,13 +35,23 @@ export interface Scene {
     weather: { fall(depth: RainLayer): void; settle(): void };
 }
 
-// The forest's layers, art and weather; the forest scenes differ only in their palette pair.
-function forestScene(palettes: PalettePair): Scene
+// The sun, moon and stars go behind the drifting clouds.
+function heavensAndClouds(drawClouds: () => void): () => void
+{
+    return () =>
+    {
+        drawHeavens();
+        drawClouds();
+    };
+}
+
+// The forest's layers, art and weather; the forest scenes differ only in their palettes.
+function forestScene(palettes: ScenePalettes): Scene
 {
     return {
         palettes,
         sky: { rate: skyRate, build: sky },
-        overSky: clouds(palettes),
+        overSky: heavensAndClouds(clouds(palettes)),
         backdrop,
         trees: { rate: 1, build: bigTrees },
         ground: bankside,
@@ -54,7 +65,7 @@ const scenes: Record<SceneName, Scene> = {
     deepForest: forestScene(deepForestPalettes),
 };
 
-/** The layers a stage draws, in its scene's palette pair. */
+/** The layers a stage draws, in its scene's palettes. */
 export interface Look {
     scene: Scene;
     sky: Layer;
@@ -68,7 +79,7 @@ export interface Look {
     layers: Layer[];
 }
 
-// Stonework and the woodland pieces are the same in every scene; only their palette pair follows the stage.
+// Stonework and the woodland pieces are the same in every scene; only their palettes follow the stage.
 const ruinPlan: LayerPlan = { rate: 1, build: ruins };
 const structurePlan: LayerPlan = { rate: 1, build: () => [...structures(), ...woodland()] };
 // Each scene's banks, drawn in its ground art.

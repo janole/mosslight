@@ -15,11 +15,19 @@ export const sunset = {
     sunGlowEdge: "rgba(255,230,169,0)",
     sunDisc: "#fff0b7",
     sunHalo: "rgba(255,230,174,0.42)",
+    // The stars and the moon, which only nightfall brings up, and the moon's light.
+    star: "rgba(236,240,255,0)",
+    moonDisc: "#eef0e4",
+    moonShade: "#c9cec9",
+    moonHalo: "rgba(214,226,240,0.4)",
+    moonGlow: "rgba(170,195,230,0.3)",
+    moonGlowEdge: "rgba(170,195,230,0)",
     // Cloud bands and the storm shadow behind them.
     cloudHigh: "#ab909e",
     cloudHighLit: "#c8a4a4",
     cloudLow: "#dfaaa0",
     cloudLowLit: "#f1c19d",
+    cloudRim: "rgba(178,196,226,0)",
     stormTop: "#6d6679",
     stormBase: "#8a7f8c",
     // Far ridge, aqueduct and foothill.
@@ -107,6 +115,7 @@ export const sunset = {
     water: "#486768",
     ripple: "#799596",
     rippleSun: "#c4ae8f",
+    rippleMoon: "#aebfd0",
     fall: "#8aa5a3",
     fallLit: "#cbd9d3",
     fallShade: "#62807f",
@@ -169,11 +178,18 @@ export const rain: Palette = {
     sunGlowEdge: "rgba(154,144,126,0)",
     sunDisc: "#9a9586",
     sunHalo: "rgba(154,144,129,0.42)",
+    star: "rgba(236,240,255,0)",
+    moonDisc: "rgba(206,210,212,0.3)",
+    moonShade: "rgba(180,186,188,0.3)",
+    moonHalo: "rgba(190,200,212,0.14)",
+    moonGlow: "rgba(150,165,190,0.1)",
+    moonGlowEdge: "rgba(150,165,190,0)",
     // Cloud bands and the storm shadow behind them.
     cloudHigh: "#5e5870",
     cloudHighLit: "#6a6176",
     cloudLow: "#6e6474",
     cloudLowLit: "#7a6e76",
+    cloudRim: "rgba(178,196,226,0)",
     stormTop: "#514f64",
     stormBase: "#5f5b6e",
     // Far ridge, aqueduct and foothill.
@@ -260,6 +276,7 @@ export const rain: Palette = {
     water: "#365056",
     ripple: "#5b747b",
     rippleSun: "#948776",
+    rippleMoon: "#7d8a96",
     fall: "#5f797c",
     fallLit: "#95a8a9",
     fallShade: "#465f67",
@@ -308,9 +325,6 @@ export interface PalettePair {
     clear: Palette;
     wet: Palette;
 }
-/** The forest's dry evening and its shower. */
-export const forestPalettes: PalettePair = { clear: sunset, wet: rain };
-
 /** The deep forest's dry evening: the same hour under a denser canopy, cooler, greener and mossier, the sun muted. */
 export const deepWood: Palette = {
     skyTop: "#6b807e",
@@ -321,10 +335,18 @@ export const deepWood: Palette = {
     sunGlowEdge: "rgba(194,190,148,0)",
     sunDisc: "#c2c29a",
     sunHalo: "rgba(194,190,150,0.26)",
+    // The stars and the moon, which only nightfall brings up, and the moon's light.
+    star: "rgba(236,240,255,0)",
+    moonDisc: "#eef0e4",
+    moonShade: "#c9cec9",
+    moonHalo: "rgba(214,226,240,0.4)",
+    moonGlow: "rgba(170,195,230,0.3)",
+    moonGlowEdge: "rgba(170,195,230,0)",
     cloudHigh: "#5f6b6a",
     cloudHighLit: "#67706c",
     cloudLow: "#6e726b",
     cloudLowLit: "#73796a",
+    cloudRim: "rgba(178,196,226,0)",
     stormTop: "#4d5e5f",
     stormBase: "#556665",
     ridge: "#687068",
@@ -404,6 +426,7 @@ export const deepWood: Palette = {
     water: "#355552",
     ripple: "#4f6d6a",
     rippleSun: "#777b67",
+    rippleMoon: "#a3b8b4",
     fall: "#587671",
     fallLit: "#7b928b",
     fallShade: "#43625e",
@@ -454,10 +477,17 @@ export const deepRain: Palette = {
     sunGlowEdge: "rgba(151,154,130,0)",
     sunDisc: "#979c86",
     sunHalo: "rgba(151,154,131,0.26)",
+    star: "rgba(236,240,255,0)",
+    moonDisc: "rgba(206,210,212,0.3)",
+    moonShade: "rgba(180,186,188,0.3)",
+    moonHalo: "rgba(190,200,212,0.14)",
+    moonGlow: "rgba(150,165,190,0.1)",
+    moonGlowEdge: "rgba(150,165,190,0)",
     cloudHigh: "#485a5d",
     cloudHighLit: "#4c5d5e",
     cloudLow: "#4d5e5e",
     cloudLowLit: "#50615e",
+    cloudRim: "rgba(178,196,226,0)",
     stormTop: "#455859",
     stormBase: "#495b5c",
     ridge: "#59655f",
@@ -537,6 +567,7 @@ export const deepRain: Palette = {
     water: "#2b4848",
     ripple: "#3f5c5c",
     rippleSun: "#5d6659",
+    rippleMoon: "#71837f",
     fall: "#415e5c",
     fallLit: "#5e7774",
     fallShade: "#345051",
@@ -577,8 +608,188 @@ export const deepRain: Palette = {
     lunaEdge: "#6f9a6a",
 };
 
-/** The deep forest's dry evening and its shower. */
-export const deepForestPalettes: PalettePair = { clear: deepWood, wet: deepRain };
+// Nightfall's keys. So far only the sky changes with the hour: its gradient, the sun's glow, the
+// clouds, the stars and the moon's light on the river; the scenery keeps its evening colours.
+
+/** The forest's dusk: the sun just down, its glow deep and warm on the horizon, the first stars out. */
+const dusk: Palette = {
+    ...sunset,
+    skyTop: "#4f4a6c",
+    skyHigh: "#83607e",
+    skyLow: "#c97668",
+    horizon: "#ef9a5e",
+    sunGlow: "rgba(255,148,84,0.62)",
+    sunGlowEdge: "rgba(255,148,84,0)",
+    sunDisc: "#ffc27a",
+    sunHalo: "rgba(255,170,104,0.46)",
+    star: "rgba(236,240,255,0.4)",
+    cloudHigh: "#6c5b7a",
+    cloudHighLit: "#c4767a",
+    cloudLow: "#93637a",
+    cloudLowLit: "#ec8f6c",
+    cloudRim: "rgba(178,196,226,0.15)",
+    stormTop: "#4b4560",
+    stormBase: "#5f5068",
+};
+
+/** The forest's night: a deep blue sky full of stars, the clouds dark with moonlit tops. */
+const night: Palette = {
+    ...dusk,
+    skyTop: "#0f1729",
+    skyHigh: "#18243d",
+    skyLow: "#233351",
+    horizon: "#2f405c",
+    sunGlow: "rgba(255,148,84,0)",
+    sunHalo: "rgba(255,170,104,0)",
+    star: "rgba(236,240,255,0.92)",
+    cloudHigh: "#283049",
+    cloudHighLit: "#2f3854",
+    cloudLow: "#2e3753",
+    cloudLowLit: "#36405e",
+    cloudRim: "rgba(178,196,226,0.85)",
+    stormTop: "#151a28",
+    stormBase: "#1e2434",
+};
+
+/** The forest's shower at dusk: an overcast sky barely warmed by the sun gone down. */
+const duskRain: Palette = {
+    ...rain,
+    skyTop: "#4b475c",
+    skyHigh: "#5d5268",
+    skyLow: "#77606a",
+    horizon: "#86685e",
+    sunGlow: "rgba(170,120,96,0.4)",
+    sunGlowEdge: "rgba(170,120,96,0)",
+    sunDisc: "#a8907a",
+    sunHalo: "rgba(170,130,104,0.35)",
+    cloudHigh: "#4c4658",
+    cloudHighLit: "#5c5060",
+    cloudLow: "#5a4e5c",
+    cloudLowLit: "#6c5a62",
+    stormTop: "#3a3748",
+    stormBase: "#4a4454",
+};
+
+/** The forest's shower at night: no stars, the moon a smudge behind the clouds. */
+const nightRain: Palette = {
+    ...duskRain,
+    skyTop: "#121620",
+    skyHigh: "#1a1f2c",
+    skyLow: "#222937",
+    horizon: "#2a3240",
+    sunGlow: "rgba(170,120,96,0)",
+    sunHalo: "rgba(170,130,104,0)",
+    cloudHigh: "#20242f",
+    cloudHighLit: "#262b37",
+    cloudLow: "#242936",
+    cloudLowLit: "#2b313e",
+    cloudRim: "rgba(150,165,190,0.25)",
+    stormTop: "#0f121a",
+    stormBase: "#171b25",
+};
+
+/** The deep forest's dusk: a muted amber horizon under a teal sky. */
+const deepDusk: Palette = {
+    ...deepWood,
+    skyTop: "#3f4f5c",
+    skyHigh: "#5d6168",
+    skyLow: "#8f7a66",
+    horizon: "#b08c62",
+    sunGlow: "rgba(222,160,100,0.42)",
+    sunGlowEdge: "rgba(222,160,100,0)",
+    sunDisc: "#dcb27c",
+    sunHalo: "rgba(222,170,110,0.32)",
+    star: "rgba(230,240,240,0.35)",
+    cloudHigh: "#4c5a5e",
+    cloudHighLit: "#8a7a6e",
+    cloudLow: "#62645e",
+    cloudLowLit: "#a8866a",
+    cloudRim: "rgba(170,196,200,0.12)",
+    stormTop: "#3a474c",
+    stormBase: "#4b5656",
+};
+
+/** The deep forest's night: green-black sky, stars and moonlit cloud tops. */
+const deepNight: Palette = {
+    ...deepDusk,
+    skyTop: "#0d1a1e",
+    skyHigh: "#14262a",
+    skyLow: "#1d3236",
+    horizon: "#273e40",
+    sunGlow: "rgba(222,160,100,0)",
+    sunHalo: "rgba(222,170,110,0)",
+    star: "rgba(226,240,236,0.85)",
+    cloudHigh: "#22323a",
+    cloudHighLit: "#283a40",
+    cloudLow: "#283a3e",
+    cloudLowLit: "#2e4246",
+    cloudRim: "rgba(170,200,204,0.8)",
+    stormTop: "#121c20",
+    stormBase: "#1a2629",
+};
+
+/** The deep forest's shower at dusk. */
+const deepDuskRain: Palette = {
+    ...deepRain,
+    skyTop: "#3e4c50",
+    skyHigh: "#4c5856",
+    skyLow: "#5d6258",
+    horizon: "#6c6a58",
+    sunGlow: "rgba(150,132,104,0.26)",
+    sunGlowEdge: "rgba(150,132,104,0)",
+    sunDisc: "#8a8470",
+    sunHalo: "rgba(150,140,110,0.2)",
+    cloudHigh: "#3e4a4c",
+    cloudHighLit: "#4a5250",
+    cloudLow: "#4a5250",
+    cloudLowLit: "#585c54",
+    stormTop: "#33403f",
+    stormBase: "#3e4a49",
+};
+
+/** The deep forest's shower at night. */
+const deepNightRain: Palette = {
+    ...deepDuskRain,
+    skyTop: "#0f1719",
+    skyHigh: "#152022",
+    skyLow: "#1b292b",
+    horizon: "#223234",
+    sunGlow: "rgba(150,132,104,0)",
+    sunHalo: "rgba(150,140,110,0)",
+    cloudHigh: "#1c2729",
+    cloudHighLit: "#212d2f",
+    cloudLow: "#202c2e",
+    cloudLowLit: "#263234",
+    cloudRim: "rgba(150,175,178,0.22)",
+    stormTop: "#0d1416",
+    stormBase: "#141d1f",
+};
+
+/** The hours a scene passes through as night falls: the evening it opens in, dusk once the sun is down, and night. */
+export type Hour = "evening" | "dusk" | "night";
+
+/** A scene's keys: a clear and a wet look for each hour. */
+export type ScenePalettes = Readonly<Record<Hour, PalettePair>>;
+
+/** The forest through nightfall, dry and in its shower. */
+export const forestPalettes: ScenePalettes = {
+    evening: { clear: sunset, wet: rain },
+    dusk: { clear: dusk, wet: duskRain },
+    night: { clear: night, wet: nightRain },
+};
+
+/** The deep forest through nightfall, dry and in its shower. */
+export const deepForestPalettes: ScenePalettes = {
+    evening: { clear: deepWood, wet: deepRain },
+    dusk: { clear: deepDusk, wet: deepDuskRain },
+    night: { clear: deepNight, wet: deepNightRain },
+};
+
+/** The two hours a moment of nightfall lies between, and how far it is from the first to the second. */
+export function hoursAt(nightfall: number): [from: Hour, to: Hour, toward: number]
+{
+    return nightfall <= 0.5 ? ["evening", "dusk", Math.max(0, nightfall * 2)] : ["dusk", "night", Math.min(1, nightfall * 2 - 1)];
+}
 
 type Rgba = [red: number, green: number, blue: number, alpha: number];
 
@@ -600,7 +811,8 @@ function format([red, green, blue, alpha]: Rgba): Color
     return `rgba(${[red, green, blue, Math.round(alpha * 1000) / 1000].join(",")})`;
 }
 
-const parsed = new Map<Palette, Record<Role, Rgba>>();
+// Weak, so the blends made while the hour turns do not pile up.
+const parsed = new WeakMap<Palette, Record<Role, Rgba>>();
 function channels(palette: Palette): Record<Role, Rgba>
 {
     let table = parsed.get(palette);
@@ -634,16 +846,28 @@ export function mixPalettes(from: Palette, to: Palette, t: number): Palette
     return mixed;
 }
 
-// The palette the current frame is drawn in: the scene's clear key, blended toward wet by the shower.
-const scene = { pair: forestPalettes, rain: 0, colors: sunset as Palette };
+// The palette the current frame is drawn in: the scene's keys for the two hours nightfall lies
+// between, blended toward wet by the shower.
+const scene = {
+    palettes: forestPalettes,
+    rain: 0,
+    nightfall: 0,
+    hours: hoursAt(0),
+    colors: sunset as Palette,
+};
 
-/** Called once per frame, before drawing, with the scene in view and how hard it rains (0 to 1). */
-export function setScenePalette(pair: PalettePair, rainAmount: number): void
+/** Called once per frame, before drawing, with the scene in view, how hard it rains (0 to 1) and how far night has fallen (0 to 1). */
+export function setScenePalette(palettes: ScenePalettes, rainAmount: number, nightfall: number): void
 {
-    if (pair === scene.pair && rainAmount === scene.rain) {return;}
-    scene.pair = pair;
+    if (palettes === scene.palettes && rainAmount === scene.rain && nightfall === scene.nightfall) {return;}
+    scene.palettes = palettes;
     scene.rain = rainAmount;
-    scene.colors = mixPalettes(pair.clear, pair.wet, rainAmount);
+    scene.nightfall = nightfall;
+    scene.hours = hoursAt(nightfall);
+    const [from, to, toward] = scene.hours;
+    const clear = mixPalettes(palettes[from].clear, palettes[to].clear, toward);
+    const wet = mixPalettes(palettes[from].wet, palettes[to].wet, toward);
+    scene.colors = mixPalettes(clear, wet, rainAmount);
 }
 
 /** A role in the current frame's colours, for what is drawn fresh every frame. */
@@ -655,45 +879,56 @@ export function color(role: Role): Color
 /** Looks a role up while painting a cached picture in one key. */
 export type Paint = (role: Role) => Color;
 
-/** A cached picture painted once per key of a palette pair; keys that look the same on it share one canvas. */
+type KeyedPair = Record<keyof PalettePair, HTMLCanvasElement>;
+
+/** A cached picture painted once per key of a scene; keys that look the same on it share one canvas. */
 export interface KeyedImage {
     width: number;
     height: number;
-    images: Record<keyof PalettePair, HTMLCanvasElement>;
-    // A scratch canvas holding the last blend, for pictures drawn translucent.
-    blend?: { image: HTMLCanvasElement; rain: number };
+    images: Record<Hour, KeyedPair>;
+    // Scratch canvases: an hour's pair blended by the shower, and the whole blend for pictures drawn translucent.
+    wet?: Partial<Record<Hour, { image: HTMLCanvasElement; rain: number }>>;
+    blend?: { image: HTMLCanvasElement; rain: number; nightfall: number };
 }
 
-/** Paints a picture per key of a pair; the painter must be pure in its key so only the colours change. */
+/** Paints a picture per key of a scene; the painter must be pure in its key so only the colours change. */
 export function paintKeyed(
-    pair: PalettePair,
+    palettes: ScenePalettes,
     width: number,
     height: number,
     paint: (g: CanvasRenderingContext2D, paint: Paint) => void,
 ): KeyedImage
 {
     const used = new Set<Role>();
-    const dry = offscreen(width, height);
-    paint(context2d(dry), role =>
+    const first = offscreen(width, height);
+    paint(context2d(first), role =>
     {
         used.add(role);
-        return pair.clear[role];
+        return palettes.evening.clear[role];
     });
-    let wet = dry;
-    if ([...used].some(role => pair.wet[role] !== pair.clear[role]))
+    const painted: [Palette, HTMLCanvasElement][] = [[palettes.evening.clear, first]];
+    function canvasFor(palette: Palette): HTMLCanvasElement
     {
-        wet = offscreen(width, height);
-        paint(context2d(wet), role => pair.wet[role]);
+        for (const [key, image] of painted)
+        {
+            if ([...used].every(role => key[role] === palette[role])) {return image;}
+        }
+        const image = offscreen(width, height);
+        paint(context2d(image), role => palette[role]);
+        painted.push([palette, image]);
+        return image;
     }
-    return { width, height, images: { clear: dry, wet } };
+    const keyed = (hour: Hour): KeyedPair => ({
+        clear: canvasFor(palettes[hour].clear),
+        wet: canvasFor(palettes[hour].wet),
+    });
+    return { width, height, images: { evening: keyed("evening"), dusk: keyed("dusk"), night: keyed("night") } };
 }
 
-/** Draws a keyed picture in the current frame's palette by laying wet over clear at the shower's strength. */
-export function drawKeyed(g: CanvasRenderingContext2D, picture: KeyedImage, x: number, y: number): void
+// Both keys share every opaque pixel's shape, so laying one over the other at a strength equals
+// painting the mixed colours, without repainting while the weather or the hour turns.
+function drawPair(g: CanvasRenderingContext2D, { clear: dry, wet }: KeyedPair, x: number, y: number): void
 {
-    // Both keys share every opaque pixel's shape, so laying wet over clear at the shower's
-    // strength equals painting the mixed colours, without repainting while the weather turns.
-    const { clear: dry, wet } = picture.images;
     if (scene.rain <= 0 || wet === dry)
     {
         g.drawImage(dry, x, y);
@@ -712,20 +947,68 @@ export function drawKeyed(g: CanvasRenderingContext2D, picture: KeyedImage, x: n
     }
 }
 
+// One hour's pair as a single canvas, blended by the shower into a scratch canvas when it must be.
+function hourImage(picture: KeyedImage, hour: Hour): HTMLCanvasElement
+{
+    const pair = picture.images[hour];
+    if (scene.rain <= 0 || pair.wet === pair.clear) {return pair.clear;}
+    if (scene.rain >= 1) {return pair.wet;}
+    picture.wet ??= {};
+    const scratch = (picture.wet[hour] ??= { image: offscreen(picture.width, picture.height), rain: -1 });
+    if (scratch.rain !== scene.rain)
+    {
+        const g = context2d(scratch.image);
+        g.clearRect(0, 0, picture.width, picture.height);
+        drawPair(g, pair, 0, 0);
+        scratch.rain = scene.rain;
+    }
+    return scratch.image;
+}
+
+function samePair(a: KeyedPair, b: KeyedPair): boolean
+{
+    return a.clear === b.clear && a.wet === b.wet;
+}
+
+/** Draws a keyed picture in the current frame's palette: the shower lays wet over clear, and the next hour over this one. */
+export function drawKeyed(g: CanvasRenderingContext2D, picture: KeyedImage, x: number, y: number): void
+{
+    const [from, to, toward] = scene.hours;
+    const near = picture.images[from];
+    const far = picture.images[to];
+    if (toward <= 0 || samePair(near, far))
+    {
+        drawPair(g, near, x, y);
+        return;
+    }
+    if (toward >= 1)
+    {
+        drawPair(g, far, x, y);
+        return;
+    }
+    drawPair(g, near, x, y);
+    const alpha = g.globalAlpha;
+    g.globalAlpha = alpha * toward;
+    g.drawImage(hourImage(picture, to), x, y);
+    g.globalAlpha = alpha;
+}
+
 /** The keyed picture blended into one canvas, for drawing it translucent or many times a frame. */
 export function blendedImage(picture: KeyedImage): HTMLCanvasElement
 {
-    const { clear: dry, wet } = picture.images;
-    if (scene.rain <= 0 || wet === dry) {return dry;}
-    if (scene.rain >= 1) {return wet;}
-    picture.blend ??= { image: offscreen(picture.width, picture.height), rain: -1 };
+    const [from, to, toward] = scene.hours;
+    const near = picture.images[from];
+    if (toward <= 0 || samePair(near, picture.images[to])) {return hourImage(picture, from);}
+    if (toward >= 1) {return hourImage(picture, to);}
+    picture.blend ??= { image: offscreen(picture.width, picture.height), rain: -1, nightfall: -1 };
     const { blend } = picture;
-    if (blend.rain !== scene.rain)
+    if (blend.rain !== scene.rain || blend.nightfall !== scene.nightfall)
     {
         const g = context2d(blend.image);
         g.clearRect(0, 0, picture.width, picture.height);
         drawKeyed(g, picture, 0, 0);
         blend.rain = scene.rain;
+        blend.nightfall = scene.nightfall;
     }
     return blend.image;
 }
