@@ -299,9 +299,9 @@ interface RainDepth {
 export type RainLayer = 0 | 1 | 2;
 const rainRandom = seededRandom(5170);
 const depthStyles: Omit<RainDepth, "drops">[] = [
-    { count: 150, rate: 0.3, speed: 190, length: 4, color: "rainFar", alpha: 0.5 },
-    { count: 100, rate: 0.75, speed: 260, length: 7, color: "rainMid", alpha: 0.55 },
-    { count: 34, rate: 1.2, speed: 340, length: 11, color: "rainNear", alpha: 0.6 },
+    { count: 150, rate: 0.3, speed: 190, length: 4, color: "showerFar", alpha: 0.5 },
+    { count: 100, rate: 0.75, speed: 260, length: 7, color: "showerMid", alpha: 0.55 },
+    { count: 34, rate: 1.2, speed: 340, length: 11, color: "showerNear", alpha: 0.6 },
 ];
 const rainDepths: RainDepth[] = depthStyles.map(depth => ({
     ...depth,
@@ -436,7 +436,9 @@ function addSwarmSite(x: number, y: number, radius: number): void
         radius,
     });
 }
-for (const water of level.rivers)
+// Gnats keep out of the cold: no pocket shelters them in the mountains.
+const mountainous = (x: number): boolean => level.stages.filter(stage => stage.left <= x).at(-1)?.scene === "mountains";
+for (const water of level.rivers.filter(w => !mountainous(w.x)))
 {
     // A bank meeting the water's end shelters the air above it.
     for (const [edge, inward] of [[water.x, 1], [water.x + water.width, -1]] as const)
@@ -447,7 +449,7 @@ for (const water of level.rivers)
         }
     }
 }
-for (const bank of level.banks)
+for (const bank of level.banks.filter(b => !mountainous(b.x)))
 {
     for (let at = 0; at + 100 <= bank.width; at += 260)
     {

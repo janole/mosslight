@@ -288,7 +288,7 @@ function aqueduct(width: number): Pass[]
     ];
 }
 
-function conifer(
+export function conifer(
     g: Brush,
     x: number,
     base: number,
@@ -448,7 +448,7 @@ function growTree(
     for (const crown of crowns) {leaves(...crown);}
 }
 
-function bankEarth(g: CanvasRenderingContext2D, bank: SeededRect, random: Random, paint: Paint): void
+export function bankEarth(g: Brush, bank: SeededRect, random: Random, paint: Paint): void
 {
     // Overlapping pockets thin out into cool shadow below the root zone.
     for (let i = 0; i < bank.width * 0.6; i++)
@@ -473,7 +473,7 @@ function bankEarth(g: CanvasRenderingContext2D, bank: SeededRect, random: Random
     }
 }
 
-function bankRocks(g: CanvasRenderingContext2D, bank: SeededRect, random: Random, paint: Paint): void
+export function bankRocks(g: Brush, bank: SeededRect, random: Random, paint: Paint): void
 {
     for (let i = 0; i < bank.width / 5; i++)
     {
@@ -575,7 +575,7 @@ function bankFerns(g: CanvasRenderingContext2D, bank: SeededRect, random: Random
 
 // The moon catches the lip of each open end: down the west face, which faces it, and a shorter,
 // broken trace down the east. Transparent until night falls.
-function bankLips(g: CanvasRenderingContext2D, bank: SeededRect, open: OpenSides, paint: Paint): void
+export function bankLips(g: CanvasRenderingContext2D, bank: SeededRect, open: OpenSides, paint: Paint): void
 {
     g.fillStyle = paint("moonEdge");
     if (open.west)

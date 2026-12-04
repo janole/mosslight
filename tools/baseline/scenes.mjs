@@ -4,7 +4,8 @@
 // Camera x is world pixels. Places lie in the chapter's first stage unless they name a test layout
 // (a ?stage= query): the newer forest segments are captured in ?stage=grove, the second stage
 // alone, and the third stage's pieces (the low ravine, the rising brook, the aqueduct's waterfall,
-// the deadfall and the ruined tower) in ?stage=fallen.
+// the deadfall and the ruined tower) in ?stage=fallen, and the snowy mountains (the rope bridge,
+// the frozen stream, the cliff face and the hut by the pass) in ?stage=mountains.
 
 // Weather is a function of the clock's weather time; the harness sets play time to match. 0 s is
 // the dry opening, 13 s full rain, 20 s half way through the clearing (see weatherCycle in
@@ -12,11 +13,11 @@
 export const weathers = { dry: 0, rain: 13, clearing: 20 };
 
 // Nightfall (clock.nightfall in src/clock.ts): the sun going down, dusk with the sun just set,
-// and night with the moon up. Captured dry at places across all three stages, plus a shower at
-// night on the bridge and at the waterfall.
+// and night with the moon up. Captured dry at places across all three stages and the mountains, plus
+// a shower at night on the bridge and at the waterfall, and snow at night at the hut.
 export const nightfalls = { sinking: 0.25, dusk: 0.5, night: 1 };
-const nightPlaces = ["opening", "bridge", "ruins", "aqueduct", "overlook", "pond", "falls", "tower"];
-const nightShowers = ["bridge", "falls"];
+const nightPlaces = ["opening", "bridge", "ruins", "aqueduct", "overlook", "pond", "falls", "tower", "ropeBridge", "hut"];
+const nightShowers = ["bridge", "falls", "hut"];
 
 const standing = { vy: 0, grounded: true, climbing: false, dashTime: 0, landingTime: 0,
     walking: false, stride: 0, idleTime: 0.6, facing: 1, swing: 0, stroke: "forehand", netHold: 0,
@@ -39,7 +40,11 @@ export const places = {
     risingBrook: { query: "?stage=fallen", camera: 640, traveler: { x: 770, y: 172 } },
     falls: { query: "?stage=fallen", camera: 1290, traveler: { x: 1523, y: 140, grounded: false, climbing: true, vy: -72, idleTime: 0 } },
     deadfall: { query: "?stage=fallen", camera: 1700, traveler: { x: 1890, y: 156 } },
-    tower: { query: "?stage=fallen", camera: 1960, traveler: { x: 2290, y: 74 } }
+    tower: { query: "?stage=fallen", camera: 1960, traveler: { x: 2290, y: 74 } },
+    ropeBridge: { query: "?stage=mountains", camera: 380, traveler: { x: 480, y: 170 } },
+    frozenStream: { query: "?stage=mountains", camera: 760, traveler: { x: 880, y: 184 } },
+    cliff: { query: "?stage=mountains", camera: 1400, traveler: { x: 1600, y: 98 } },
+    hut: { query: "?stage=mountains", camera: 1660, traveler: { x: 1972, y: 118 } }
 };
 
 // Poses are captured dry with the camera following the traveler as the game does.

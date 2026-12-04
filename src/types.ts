@@ -14,8 +14,8 @@ export interface Rect extends Point {
     height: number;
 }
 
-/** Banks are earth the forest floor grows on, the deck is the bridge, the landing is the stone ledge; logs, stepping stones and hollow stumps are the newer forest pieces. */
-export type SolidKind = "bank" | "deck" | "landing" | "log" | "stone" | "stump";
+/** Banks are earth the forest floor grows on, the deck is a bridge's planks, the landing is a ledge climbed by its handholds; logs, stepping stones and hollow stumps are the newer forest pieces, and ice is the mountains' floes. */
+export type SolidKind = "bank" | "deck" | "landing" | "log" | "stone" | "stump" | "ice";
 
 /** A rectangle the traveler stands on and cannot pass through. */
 export interface Solid extends Rect {
@@ -78,6 +78,14 @@ export interface Features {
     falls: SeededRect[];
     // Ruined towers, climbed by their handholds like a landing.
     towers: Landing[];
+    // The mountains' rope bridges: a stretch of planks hung between posts, its top the walking surface.
+    ropeBridges: SeededRect[];
+    // Ice floes on a frozen stream, from their tops down to just below the water.
+    floes: SeededRect[];
+    // Rock ledges on a cliff face, climbed by their handholds like a landing.
+    crags: Landing[];
+    // Huts with a snow-laden roof, climbed by the ladder on their west wall like a landing.
+    huts: Landing[];
     // Creatures the net catches, each at its home point.
     creatures: Creature[];
     // Glowworms glowing where they sit on a bank, log or stump, swept up by a low swing.
@@ -115,8 +123,8 @@ export interface Segment extends Partial<Features> {
     finish?: Point;
 }
 
-/** The look a stage is drawn in (src/scenes.ts): the evening forest, or the darker, mossier deep forest. */
-export type SceneName = "forest" | "deepForest";
+/** The look a stage is drawn in (src/scenes.ts): the evening forest, the darker, mossier deep forest, or the snowy mountains. */
+export type SceneName = "forest" | "deepForest" | "mountains";
 
 /** A stage to assemble: its name (shown on its card), its scene and its segments in order. */
 export interface StagePlan {
