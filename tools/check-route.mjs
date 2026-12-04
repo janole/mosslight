@@ -101,7 +101,8 @@ try {
         const glowworms = () => page.evaluate(() => window.mosslight.glowworms);
         assert.equal(await moths(), 0, "a fresh run starts with no moths caught");
         assert.equal(await glowworms(), 0, "a fresh run starts with an empty jar");
-        // Space is held until the rise slows, so each jump is the full one, as in the demo.
+        // Space is held until the rise slows, so each jump is the full one, and let go at the top so the
+        // cape doesn't glide, as in the demo.
         const holdJump = async () => {
             await page.keyboard.down("Space");
             await page.evaluate(() => {

@@ -7,7 +7,7 @@ Open `dist/index.html` directly in a desktop browser. It is one self-contained f
 | Action | Keys |
 | --- | --- |
 | Move | Left and Right arrows or A and D |
-| Jump | Space: a quick rise and a slower fall; let go early for a lower hop, hold for the full jump. A press just after running off a ledge still jumps, and one just before landing jumps on landing |
+| Jump | Space: the longer you hold it, the higher the jump, up to full height. Keep holding it on the way down and the cape opens for a soft, longer glide. A press just after running off a ledge still jumps, and one just before landing jumps on landing |
 | Climb | Hold Up or W at the handholds on the left edge of a stone landing, a hollow stump or a ruined tower, or to grab and climb a hanging rope |
 | Leave a rope | Press Space to leap off in the direction you hold, or let go of Up to drop |
 | Dash | Press Shift to burst in the direction you face |
