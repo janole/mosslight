@@ -23,10 +23,15 @@ const height = 14;
 // At a run it carries about 50 px, so a stepping stone is landed short of its far edge.
 // A jump pressed within coyoteTime of walking off a ledge still counts, and one pressed up to
 // jumpBufferTime before landing or reaching a rope leaps the moment the traveler can.
+// Letting go of Space while still rising faster than hopSpeed cuts the rise to it, once per jump,
+// so a tap hops about hopApex above the point of release. The rise is quick, so hopApex sits low:
+// a tap of a frame or two gives about a third of the full height, a press of 0.1 s nearly all of it.
 const riseGravity = 1500;
 const fallGravity = 0.6 * riseGravity;
 const jumpApex = 30;
 const jumpSpeed = Math.sqrt(2 * riseGravity * jumpApex);
+const hopApex = 5;
+const hopSpeed = Math.sqrt(2 * riseGravity * hopApex);
 const maxFallSpeed = 155;
 const coyoteTime = 0.09;
 const jumpBufferTime = 0.1;
@@ -39,11 +44,14 @@ let regrabTime = 0;
 // Time left to jump after walking off a ledge, and on a jump pressed before it could be taken.
 let coyote = 0;
 let bufferedJump = 0;
+// Whether letting go of Space may still cut the current jump's rise.
+let cuttable = false;
 function spawnTraveler(): Traveler
 {
     rope = null;
     coyote = 0;
     bufferedJump = 0;
+    cuttable = false;
     return {
         ...checkpoint,
         vy: 0,
@@ -171,6 +179,8 @@ function guideTraveler(): void
 {
     clearInput();
     held.add("ArrowRight");
+    // Space stays held, so every demo jump is the full one.
+    held.add("Space");
 
     if (
         traveler.grounded &&
@@ -231,7 +241,14 @@ function steer(t: Traveler, dt: number): boolean
         t.vy = -jumpSpeed;
         bufferedJump = 0;
         coyote = 0;
+        cuttable = true;
     }
+    if (cuttable && t.vy < -hopSpeed && !held.has("Space"))
+    {
+        t.vy = -hopSpeed;
+        cuttable = false;
+    }
+    if (t.vy >= -hopSpeed) {cuttable = false;}
     bufferedJump = Math.max(0, bufferedJump - dt);
     coyote = Math.max(0, coyote - dt);
     if (pressed.has("dash") && t.dashReady)
