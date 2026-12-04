@@ -1,11 +1,13 @@
+import { alpine, alpineBackdrop, bigPines, snowbank } from "./alpine.ts";
 import { required } from "./assert.ts";
 import { drawRain, drawSplashes, type RainLayer } from "./atmosphere.ts";
 import { camera, canvas } from "./canvas.ts";
 import { type Layer, layer, levelWidth, type Pass, pieces, useLayers } from "./chunks.ts";
 import { level } from "./level.ts";
-import { deepForestPalettes, forestPalettes, type Paint, type ScenePalettes } from "./palette.ts";
+import { deepForestPalettes, forestPalettes, mountainPalettes, type Paint, type ScenePalettes } from "./palette.ts";
 import { backdrop, bankside, bigTrees, type CloudLight, clouds, foreground, type OpenSides, sky, skyRate } from "./scenery.ts";
 import { drawHeavens, moonPosition } from "./sky.ts";
+import { drawSettling, drawSnow } from "./snow.ts";
 import { ruins, structures } from "./stonework.ts";
 import type { SceneName, SeededRect, Stage } from "./types.ts";
 import { woodland } from "./woodland.ts";
@@ -60,9 +62,23 @@ function forestScene(palettes: ScenePalettes): Scene
     };
 }
 
+// The snowy mountains: far peaks and snowy woods, pines for big trees, rock banks under snow, and
+// snow in place of the rain. The forest's sky and foreground carry over in the mountains' palettes.
+const mountainScene: Scene = {
+    palettes: mountainPalettes,
+    sky: { rate: skyRate, build: sky },
+    overSky: heavensAndClouds(clouds(mountainPalettes)),
+    backdrop: alpineBackdrop,
+    trees: { rate: 1, build: bigPines },
+    ground: snowbank,
+    foreground: { rate: 1.4, build: foreground },
+    weather: { fall: drawSnow, settle: drawSettling },
+};
+
 const scenes: Record<SceneName, Scene> = {
     forest: forestScene(forestPalettes),
     deepForest: forestScene(deepForestPalettes),
+    mountains: mountainScene,
 };
 
 /** The layers a stage draws, in its scene's palettes. */
@@ -79,9 +95,10 @@ export interface Look {
     layers: Layer[];
 }
 
-// Stonework and the woodland pieces are the same in every scene; only their palettes follow the stage.
+// Stonework, the woodland pieces and the mountain pieces are the same in every scene; only their
+// palettes follow the stage.
 const ruinPlan: LayerPlan = { rate: 1, build: ruins };
-const structurePlan: LayerPlan = { rate: 1, build: () => [...structures(), ...woodland()] };
+const structurePlan: LayerPlan = { rate: 1, build: () => [...structures(), ...woodland(), ...alpine()] };
 // A bank's end is open unless another bank meets it there.
 function openSides(bank: SeededRect): OpenSides
 {

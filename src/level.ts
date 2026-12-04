@@ -451,6 +451,121 @@ const ruinedTower: Segment = {
     creatures: [duskMoth(56, 152, 13.4), owlet(87, 146, "perch", 20.4)],
 };
 
+// The mountain segments, for the snowy mountains scene. Big trees there are drawn as pines.
+
+// A quiet way up through the pines from the valley, at the foot of the snow.
+const trailhead: Segment = {
+    width: 300,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 30, y: 170 }],
+    banks: [{ x: 0, y: 170, width: 300, height: 100, seed: 10101 }],
+    trees: [
+        { x: 8, y: 170, scale: 0.95, facing: 1, seed: 10102 },
+        { x: 236, y: 170, scale: 1.1, facing: -1, seed: 10103 },
+    ],
+    // A glowworm in the shelter of the pine's roots.
+    glowworms: [glowworm(214, 170, 8.6)],
+    creatures: [duskMoth(110, 152, 21.3), duskMoth(190, 134, 22.1)],
+};
+// A rope bridge over a gorge, its middle planks gone: jump the break from the near half to the far.
+// A miss falls into the gorge and returns to the bank before the bridge.
+const ropeBridge: Segment = {
+    width: 420,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 24, y: 170 }],
+    banks: [
+        { x: 0, y: 170, width: 110, height: 100, seed: 10201 },
+        { x: 330, y: 170, width: 90, height: 100, seed: 10202 },
+    ],
+    ravines: [{ x: 110, y: 176, width: 220, height: 94, seed: 10203 }],
+    ropeBridges: [
+        { x: 110, y: 170, width: 90, height: 5, seed: 10204 },
+        { x: 236, y: 170, width: 94, height: 5, seed: 10205 },
+    ],
+    jumpEdges: [{ x: 200, y: 170 }],
+    trees: [
+        { x: 60, y: 170, scale: 0.85, facing: -1, seed: 10206 },
+        { x: 392, y: 170, scale: 0.9, facing: 1, seed: 10207 },
+    ],
+    // The hawk moth darts over the break; a glowworm from the trailhead draws it down.
+    creatures: [hawkMoth(218, 120, 23.7), duskMoth(380, 152, 24.4)],
+};
+// A frozen stream crossed on two ice floes: down onto the first, a hop to the second, up to the far
+// bank. A miss falls through the open water and returns to the bank before the stream.
+const frozenStream: Segment = {
+    width: 400,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 24, y: 170 }],
+    banks: [
+        { x: 0, y: 170, width: 110, height: 100, seed: 10301 },
+        { x: 290, y: 170, width: 110, height: 100, seed: 10302 },
+    ],
+    rivers: [{ x: 110, y: 190, width: 180, height: 80, seed: 10303 }],
+    floes: [
+        { x: 144, y: 184, width: 42, height: 9, seed: 10304 },
+        { x: 214, y: 180, width: 42, height: 12, seed: 10305 },
+    ],
+    jumpEdges: [
+        { x: 110, y: 170 },
+        { x: 186, y: 184 },
+        { x: 256, y: 180 },
+    ],
+    trees: [{ x: 350, y: 170, scale: 0.9, facing: -1, seed: 10306 }],
+    creatures: [duskMoth(330, 152, 25.2)],
+};
+// A rest under two big pines.
+const pinewood: Segment = {
+    width: 260,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 40, y: 170 }],
+    banks: [{ x: 0, y: 170, width: 260, height: 100, seed: 10401 }],
+    trees: [
+        { x: 100, y: 170, scale: 1.15, facing: 1, seed: 10402 },
+        { x: 228, y: 170, scale: 0.8, facing: -1, seed: 10403 },
+    ],
+    creatures: [duskMoth(70, 150, 26.6), duskMoth(180, 136, 27.3)],
+};
+// A cliff face climbed ledge by ledge on its handholds, then a jump down across a cleft to a rock
+// pillar, and off its far side back to the path. A miss falls into the cleft.
+const cliff: Segment = {
+    width: 380,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 24, y: 170 }],
+    banks: [
+        { x: 0, y: 170, width: 260, height: 100, seed: 10501 },
+        { x: 300, y: 104, width: 44, height: 166, seed: 10502 },
+        { x: 344, y: 170, width: 36, height: 100, seed: 10503 },
+    ],
+    ravines: [{ x: 260, y: 176, width: 40, height: 94, seed: 10504 }],
+    crags: [
+        { x: 120, y: 134, width: 80, height: 36, seed: 10505, holds: [{ x: 106, y: 131, width: 14, height: 39 }] },
+        { x: 200, y: 98, width: 60, height: 72, seed: 10506, holds: [{ x: 186, y: 95, width: 14, height: 39 }] },
+    ],
+    jumpEdges: [{ x: 260, y: 98 }],
+    trees: [{ x: 40, y: 170, scale: 0.9, facing: 1, seed: 10507 }],
+};
+// The end of the mountain stage: a hut by the pass, its roof climbed by the ladder on its west
+// wall, with the finish on top. A cairn beside it marks the pass.
+const hutPass: Segment = {
+    width: 380,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 24, y: 170 }],
+    banks: [{ x: 0, y: 170, width: 380, height: 100, seed: 10601 }],
+    huts: [{ x: 170, y: 118, width: 84, height: 52, seed: 10602, holds: [{ x: 156, y: 115, width: 14, height: 55 }] }],
+    finish: { x: 212, y: 118 },
+    trees: [
+        { x: 70, y: 170, scale: 1, facing: -1, seed: 10603 },
+        { x: 356, y: 170, scale: 0.85, facing: 1, seed: 10604 },
+    ],
+    creatures: [duskMoth(120, 152, 29.1)],
+};
+
 /** How far above the soles a hanging traveler's hands are. */
 export const ropeReach = 22;
 
@@ -492,6 +607,10 @@ export function assemble(plans: StagePlan[]): Level
         meadows: [],
         falls: [],
         towers: [],
+        ropeBridges: [],
+        floes: [],
+        crags: [],
+        huts: [],
         creatures: [],
         glowworms: [],
         checkpoints: [],
@@ -527,6 +646,8 @@ export function assemble(plans: StagePlan[]): Level
             [segment.landings, stage.landings],
             [segment.stumps, stage.stumps],
             [segment.towers, stage.towers],
+            [segment.crags, stage.crags],
+            [segment.huts, stage.huts],
         ] as const)
         {
             for (const local of locals ?? [])
@@ -549,6 +670,8 @@ export function assemble(plans: StagePlan[]): Level
         placeAll(stage.stones, segment.stones);
         placeAll(stage.meadows, segment.meadows);
         placeAll(stage.falls, segment.falls);
+        placeAll(stage.ropeBridges, segment.ropeBridges);
+        placeAll(stage.floes, segment.floes);
         placeAll(stage.creatures, segment.creatures);
         placeAll(stage.glowworms, segment.glowworms);
         stage.ruins.push(...(segment.ruins ?? []).map(place));
@@ -583,6 +706,10 @@ export function assemble(plans: StagePlan[]): Level
         ["log", stage.logs],
         ["stone", stage.stones],
         ["stump", stage.stumps],
+        ["deck", stage.ropeBridges],
+        ["ice", stage.floes],
+        ["landing", stage.crags],
+        ["landing", stage.huts],
     ] as const)
     {
         stage.solids.push(...pieces.map(p => ({ ...p, kind })));
@@ -606,18 +733,27 @@ const fallenWood: StagePlan = {
     scene: "deepForest",
     segments: [thicket, lowRavine, risingBrook, glen, aqueductFalls, deadfall, ruinedTower],
 };
+// The snowy mountains: a rope bridge, a frozen stream, a cliff climb and a hut by the pass, with
+// rests between. It plays alone as ?stage=mountains until a chapter takes it up.
+const highPass: StagePlan = {
+    name: "The High Pass",
+    scene: "mountains",
+    segments: [trailhead, ropeBridge, frozenStream, pinewood, cliff, hutPass],
+};
 /** The chapter's title, shown on its cards. */
 export const chapterTitle = "Chapter I · Through the Forest";
 // The chapter plays three different stages, joined by fades. ?stage=crossing, ?stage=grove and
-// ?stage=fallen play one stage alone. Test layouts: ?stage=double is one stage of two copies of
-// the first, for joins, checkpoints and the demo; ?stage=long a chapter of six copies of it, for
-// chunked drawing on a level about twice the chapter's width.
+// ?stage=fallen play one stage alone, and ?stage=mountains the snowy mountains' stage. Test
+// layouts: ?stage=double is one stage of two copies of the first, for joins, checkpoints and the
+// demo; ?stage=long a chapter of six copies of it, for chunked drawing on a level about twice the
+// chapter's width.
 const layouts: Partial<Record<string, StagePlan[]>> = {
     double: [{ ...crossing, segments: [...crossing.segments, ...crossing.segments] }],
     long: Array.from({ length: 6 }, () => crossing),
     crossing: [crossing],
     grove: [grove],
     fallen: [fallenWood],
+    mountains: [highPass],
 };
 const chosen = layouts[new URLSearchParams(location.search).get("stage") ?? ""] ?? [crossing, grove, fallenWood];
 /** The chapter being played, chosen by ?stage= and three stages by default. */
