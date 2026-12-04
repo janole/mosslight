@@ -10,9 +10,10 @@ import { gamePage } from "./baseline/browser.mjs";
 // Weather time must run on across joins and respawns and restart with a fresh run; the hour never
 // restarts. Keyboard play
 // also catches the first stage's first chest-height moth with the net (X), and opens the journal
-// on its page (J), which pauses play; where the first stage has glowworms (the grove and the fallen
-// wood) it also sweeps up the first one with a low swing, which must not count as a moth. Catches
-// must last through the respawn and the joins and be gone with the next fresh run. Up is held
+// on its page (J), which pauses play, and sweeps up the first stage's first glowworm with a low
+// swing, which must not count as a moth. Catches must last through the respawn and the joins and be
+// gone with the next fresh run; the jar's glowworm lasts through the respawn and is let go at the
+// join. Each rare moth must keep out of reach of an unlit traveler and spiral in to a lit one. Up is held
 // throughout, so ropes and handholds are climbed on the way past; Space leaps off each rope near
 // its top.
 
@@ -189,12 +190,39 @@ try {
             await reachFinish(index);
             await enter((index + 1) % stages.length);
             if (index + 1 < stages.length) assert.equal(await moths(), 1, "a stage join keeps the catch");
+            if (index + 1 < stages.length) assert.equal(await glowworms(), 0, "a stage join lets the glowworm go");
         }
         assert.equal(await moths(), 0, "a fresh run lets the moths go");
         assert.equal(await glowworms(), 0, "a fresh run lets the glowworms go");
         assert.equal(await page.locator("#prompt").isHidden(), true);
         await page.keyboard.up("ArrowRight");
         await page.keyboard.up("ArrowUp");
+        // Each rare moth shies away from a traveler just below its home with an empty jar, and
+        // spirals in around their chest with a glowworm of its own stage in the jar.
+        const lures = await page.evaluate(() => {
+            const game = window.mosslight;
+            const { level } = game;
+            const stageOf = x => level.stages.findLastIndex(s => s.left <= x);
+            return level.creatures.flatMap((c, i) => {
+                if (c.kind !== "hawkMoth" && c.kind !== "luna") return [];
+                const jar = level.glowworms.findIndex(g => stageOf(g.x) === stageOf(c.x));
+                game.setTraveler({ ...game.traveler, x: c.x, y: c.y + 40, grounded: false, climbing: false });
+                const reach = () => {
+                    const at = game.creatureAt(i);
+                    return Math.hypot(at.x - c.x, at.y - (c.y + 25));
+                };
+                game.setJar([]);
+                const dark = reach();
+                game.setJar([jar]);
+                return [{ kind: c.kind, jar, dark, lit: reach() }];
+            });
+        });
+        assert.ok(lures.length > 0, "every layout has a rare moth");
+        for (const { kind, jar, dark, lit } of lures) {
+            assert.ok(jar >= 0, `the ${kind}'s stage has a glowworm`);
+            assert.ok(dark >= 40, `the ${kind} keeps out of reach in the dark (${dark.toFixed(1)} px)`);
+            assert.ok(lit <= 18, `the jar's light draws the ${kind} in (${lit.toFixed(1)} px)`);
+        }
         console.log(
             `${query || "chapter"}: ${stages.length} stage(s), demo loop and keyboard reached every finish at ` +
                 stages.map(stage => stage.finish.x).join(", ")

@@ -1,12 +1,15 @@
 import { weather } from "./atmosphere.ts";
 import { camera, canvas, ctx } from "./canvas.ts";
 import { clock } from "./clock.ts";
+import { jarCount } from "./glowworms.ts";
 import { level } from "./level.ts";
 import { color, type Role } from "./palette.ts";
+import { drawSparkles } from "./sparkles.ts";
 import type { Creature, CreatureKind, Facing, Point, Rect, Traveler, Tree } from "./types.ts";
 
 // Creatures the net catches. A creature's position is a pure function of play time, the weather,
-// where the traveler is and when (and which way) the traveler last disturbed it, so the baseline
+// where the traveler is, whether the jar is lit and when (and which way) the traveler last
+// disturbed it, so the baseline
 // can pose any moment by setting the clock and the traveler. The only state is what this run has
 // caught and disturbed.
 
@@ -121,6 +124,41 @@ function behaviourAt(i: number, creature: Creature, time: number, near: Point): 
     }
 }
 
+// The rare moths (each stage's hawk moth or luna) are shy of the traveler in the dark and drawn in
+// by the jar's light. Drawn in, a moth spirals around the traveler's chest, wider than the light
+// behaviour's spiral, so the forehand sweeps through it.
+const rareKinds: ReadonlySet<CreatureKind> = new Set<CreatureKind>(["hawkMoth", "luna"]);
+function lureOrbit(near: Point, s: number): Point
+{
+    const r = 11 + 3 * Math.sin(0.45 * s);
+    const a = 2.1 * s;
+    return { x: near.x + r * Math.cos(a), y: near.y - 15 + 0.55 * r * Math.sin(a) + 1.5 * Math.sin(5 * s) };
+}
+
+// Moves creature i from where its behaviour puts it (at) for the traveler at near. With the jar lit,
+// a rare moth spirals in to the traveler from a home within 100 px of the chest (fading out by
+// 170 px), and other moths in flight lean in a little within 70 px. With no light, a rare moth darts
+// up and away from a traveler within 100 px of its home, out of the net's reach.
+function drawnAt(i: number, creature: Creature, at: Point, near: Point, time: number): Point
+{
+    const chest = { x: near.x, y: near.y - 14 };
+    const fromHome = Math.hypot(creature.x - chest.x, creature.y - chest.y);
+    const rare = rareKinds.has(creature.kind);
+    if (jarCount(near.x))
+    {
+        if (perched(i, time)) {return at;}
+        const pull = rare
+            ? 1 - ease((fromHome - 100) / 70)
+            : 0.3 * (1 - ease((Math.hypot(at.x - chest.x, at.y - chest.y) - 30) / 40));
+        const orbit = lureOrbit(near, time + creature.seed);
+        return { x: at.x + (orbit.x - at.x) * pull, y: at.y + (orbit.y - at.y) * pull };
+    }
+    if (!rare) {return at;}
+    const shy = 1 - ease((fromHome - 50) / 50);
+    const side = Math.max(-1, Math.min(1, (creature.x - near.x) / 20));
+    return { x: at.x + side * 40 * shy, y: at.y - 56 * shy };
+}
+
 // In the rain every creature shelters on the trunk of the nearest big tree, under its crown. Those
 // sharing a tree take turns left and right of its middle and step up the trunk, so none overlap.
 // A percher already sits on bark and stays where it is.
@@ -156,7 +194,7 @@ export function creatureAt(i: number, near: Point, time = clock.play, rain = wea
     const creature = level.creatures[i];
     const shelter = shelters[i];
     if (!creature || !shelter) {return { x: 0, y: 0 };}
-    const home = behaviourAt(i, creature, time, near);
+    const home = drawnAt(i, creature, behaviourAt(i, creature, time, near), near, time);
     const s = shelterAmount(rain);
     // A small arc on the way, so the trip to shelter reads as flying, not sliding.
     const lift = Math.sin(s * Math.PI) * 10;
@@ -298,26 +336,6 @@ function drawCreature(creature: Creature, i: number, at: Point, resting: boolean
             if (role) {pixel(Math.round(at.x) - half + j, Math.round(at.y) - 2 + r, role);}
         });
     });
-}
-
-/** Bursts a catch at into eight sparkles that turn as they spread, age seconds after it: little crosses for a quarter second, then twinkling points, gone after 0.6 s. */
-export function drawSparkles(at: Point, age: number): void
-{
-    const f = Math.min(1, age / 0.45);
-    const r = 3 + 11 * (1 - (1 - f) * (1 - f));
-    for (let k = 0; k < 8; k++)
-    {
-        const a = (k * Math.PI) / 4 + age * 2.5;
-        const reach = r * (k % 2 ? 0.7 : 1);
-        const x = at.x + Math.cos(a) * reach;
-        const y = at.y + Math.sin(a) * reach;
-        if (age < 0.25)
-        {
-            pixel(x, y, "firefly");
-            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {pixel(x + dx, y + dy, "fireflyGlow");}
-        }
-        else if ((Math.floor(age * 30) + k) % 3 !== 0) {pixel(x, y, k % 2 ? "fireflyGlow" : "firefly");}
-    }
 }
 
 /** Draws the creatures in view that are still free, with the traveler at near, and the sparkles of fresh catches. */
