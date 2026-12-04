@@ -181,6 +181,10 @@ export const sunset = {
     iceDeep: "#5b7d92",
     smoke: "rgba(214,212,222,0.55)",
     hutWindow: "#ffcf7a",
+    undergrowthSnow: "#c8cede",
+    undergrowthSnowShade: "#8c94b0",
+    carrot: "#e0803a",
+    scarf: "#b8423a",
 } as const satisfies Record<string, Color>;
 
 /** A colour role: what a colour is for, such as the sky top, a conifer or the hood. */
@@ -364,6 +368,10 @@ export const rain: Palette = {
     iceDeep: "#5b7d92",
     smoke: "rgba(214,212,222,0.55)",
     hutWindow: "#ffcf7a",
+    undergrowthSnow: "#c8cede",
+    undergrowthSnowShade: "#8c94b0",
+    carrot: "#e0803a",
+    scarf: "#b8423a",
 };
 
 /** A scene's two looks: clear weather and the full shower it blends toward. */
@@ -533,6 +541,10 @@ export const deepWood: Palette = {
     iceDeep: "#5b7d92",
     smoke: "rgba(214,212,222,0.55)",
     hutWindow: "#ffcf7a",
+    undergrowthSnow: "#c8cede",
+    undergrowthSnowShade: "#8c94b0",
+    carrot: "#e0803a",
+    scarf: "#b8423a",
 };
 
 /** The deep forest's shower. */
@@ -696,6 +708,10 @@ export const deepRain: Palette = {
     iceDeep: "#5b7d92",
     smoke: "rgba(214,212,222,0.55)",
     hutWindow: "#ffcf7a",
+    undergrowthSnow: "#c8cede",
+    undergrowthSnowShade: "#8c94b0",
+    carrot: "#e0803a",
+    scarf: "#b8423a",
 };
 
 /** The mountains' dry evening: a cold dusk, the sun's last light pink on the snowfields, grey rock and dark pines. */
@@ -800,6 +816,10 @@ export const alpenglow: Palette = {
     iceDeep: "#506e88",
     smoke: "rgba(200,198,214,0.5)",
     hutWindow: "#ffc870",
+    undergrowthSnow: "#c4cadc",
+    undergrowthSnowShade: "#7c84a2",
+    carrot: "#e8803c",
+    scarf: "#b23c3a",
 };
 
 /** The mountains' snowfall: an overcast of flat grey-lavender light, the distance washed into the falling snow. */
@@ -905,6 +925,10 @@ export const snowfall: Palette = {
     iceDeep: "#566e84",
     smoke: "rgba(190,190,204,0.45)",
     hutWindow: "#ffc870",
+    undergrowthSnow: "#c4cadc",
+    undergrowthSnowShade: "#7c84a2",
+    carrot: "#c47844",
+    scarf: "#9a4040",
 };
 
 // Nightfall's keys. Each sets its sky by hand and relights the rest of the scene from the evening
@@ -925,7 +949,7 @@ const depths = {
         "turf", "tuft", "vine", "vineLeaf", "root", "fernDark", "fernMid", "ravineHigh", "ravineMid", "ravineDeep",
         "deckShadow", "post", "brace", "plank", "plankDark", "plankSeam",
         "mortar", "stoneA", "stoneB", "stoneC", "stoneD", "stonePit", "moss", "hangVine", "hangLeaf", "rope", "ropeIron",
-        "snowShade", "ice", "iceDeep",
+        "snowShade", "ice", "iceDeep", "carrot", "scarf",
     ],
     // The near edges the evening sun lit, which keep a little of the moon's.
     edge: [
@@ -935,7 +959,7 @@ const depths = {
     ],
     water: ["water", "ripple", "fall", "fallLit", "fallShade", "foam", "splash", "splashFade", "splashGround"],
     air: ["moteFar", "moteNear", "gnat", "gnatLit", "showerFar", "showerMid", "showerNear", "smoke"],
-    foreground: ["undergrowth", "undergrowthLit"],
+    foreground: ["undergrowth", "undergrowthLit", "undergrowthSnow", "undergrowthSnowShade"],
     traveler: ["hoodLit", "cloak", "cloakMid", "cloakShadow", "clothDark", "kit", "skin", "leather", "tan"],
 } as const satisfies Record<string, readonly Role[]>;
 

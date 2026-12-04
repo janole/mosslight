@@ -1,4 +1,4 @@
-import { alpine, alpineBackdrop, bigPines, snowbank } from "./alpine.ts";
+import { alpine, alpineBackdrop, bigPines, snowbank, snowyForegrounds } from "./alpine.ts";
 import { required } from "./assert.ts";
 import { drawRain, drawSplashes, type RainLayer } from "./atmosphere.ts";
 import { camera, canvas } from "./canvas.ts";
@@ -32,7 +32,8 @@ export interface Scene {
     backdrop: LayerPlan[];
     trees: LayerPlan;
     ground(g: CanvasRenderingContext2D, bank: SeededRect, open: OpenSides, paint: Paint): void;
-    foreground: LayerPlan;
+    // In front of the traveler, back to front.
+    foreground: LayerPlan[];
     // What falls in the three depths of weather, and what it does where it lands.
     weather: { fall(depth: RainLayer): void; settle(): void };
 }
@@ -57,13 +58,14 @@ function forestScene(palettes: ScenePalettes): Scene
         backdrop,
         trees: { rate: 1, build: bigTrees },
         ground: bankside,
-        foreground: { rate: 1.4, build: foreground },
+        foreground: [{ rate: 1.4, build: foreground }],
         weather: { fall: drawRain, settle: drawSplashes },
     };
 }
 
 // The snowy mountains: far peaks and snowy woods, pines for big trees, rock banks under snow, and
-// snow in place of the rain. The forest's sky and foreground carry over in the mountains' palettes.
+// snow in place of the rain, and two foreground layers of snowed-under shrubs and small firs. The forest's sky
+// carries over in the mountains' palettes.
 const mountainScene: Scene = {
     palettes: mountainPalettes,
     sky: { rate: skyRate, build: sky },
@@ -71,7 +73,7 @@ const mountainScene: Scene = {
     backdrop: alpineBackdrop,
     trees: { rate: 1, build: bigPines },
     ground: snowbank,
-    foreground: { rate: 1.4, build: foreground },
+    foreground: snowyForegrounds,
     weather: { fall: drawSnow, settle: drawSettling },
 };
 
@@ -90,7 +92,7 @@ export interface Look {
     trees: Layer;
     structures: Layer;
     floor: Layer;
-    foreground: Layer;
+    foreground: Layer[];
     // Every layer above, in the order tiles are prepared ahead.
     layers: Layer[];
 }
@@ -176,13 +178,13 @@ function stageLook({ scene: name }: Stage, index: number): Look
         backdrop: scene.backdrop.map(make),
         trees: make(scene.trees),
         floor: make(floorPlan(scene)),
-        foreground: make(scene.foreground),
+        foreground: scene.foreground.map(make),
         structures: make(structurePlan),
         ruins: make(ruinPlan),
     };
     return {
         ...look,
-        layers: [look.sky, ...look.backdrop, look.trees, look.floor, look.foreground, look.structures, look.ruins],
+        layers: [look.sky, ...look.backdrop, look.trees, look.floor, ...look.foreground, look.structures, look.ruins],
     };
 }
 

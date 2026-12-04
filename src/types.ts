@@ -26,6 +26,10 @@ export interface Solid extends Rect {
 export interface SeededRect extends Rect {
     seed: number;
 }
+/** A point whose art comes from its own random seed. */
+export interface SeededPoint extends Point {
+    seed: number;
+}
 /** A bridge deck; postBase is the y its posts reach down to. */
 export interface Deck extends SeededRect {
     postBase: number;
@@ -84,8 +88,11 @@ export interface Features {
     floes: SeededRect[];
     // Rock ledges on a cliff face, climbed by their handholds like a landing.
     crags: Landing[];
-    // Huts with a snow-laden roof, climbed by the ladder on their west wall like a landing.
+    // Huts by the pass: the landing is the flat ridge of a pitched roof, climbed by a ladder propped
+    // against the roof's west slope.
     huts: Landing[];
+    // Snowmen standing on the ground at their point, for decoration.
+    snowmen: SeededPoint[];
     // Creatures the net catches, each at its home point.
     creatures: Creature[];
     // Glowworms glowing where they sit on a bank, log or stump, swept up by a low swing.

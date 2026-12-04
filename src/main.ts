@@ -12,6 +12,7 @@ import { clearInput, currentStage, setDemonstrating, setTraveler, traveler, upda
 import { color, setScenePalette } from "./palette.ts";
 import { drawRopes, hangingSway } from "./ropes.ts";
 import { lookInView } from "./scenes.ts";
+import { drawChimneySmoke } from "./snow.ts";
 import { spatialRects } from "./spatial.ts";
 import { drawTraveler } from "./traveler.ts";
 import type { Level, Point, Traveler } from "./types.ts";
@@ -38,6 +39,7 @@ function draw(): void
         fillWorldRect(bank.x, bank.y, bank.width, bank.height, color("bankFace"));
     }
     drawLayer(look.structures);
+    drawChimneySmoke();
     // Whatever stands in a river sinks below its surface, under the ripples.
     drawRiverSurface();
     // The fall pours over the front of the aqueduct's channel and arch, behind the ropes.
@@ -58,7 +60,7 @@ function draw(): void
     drawTraveler(traveler, sway, clock.play - Math.max(lastCatch(), lastGlowworm()) < 0.12);
     drawJar(traveler, sway);
     look.scene.weather.fall(2);
-    drawLayer(look.foreground);
+    for (const layer of look.foreground) {drawLayer(layer);}
     const veil = fade();
     if (veil > 0)
     {
