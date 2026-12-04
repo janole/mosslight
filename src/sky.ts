@@ -45,6 +45,12 @@ function rising(): number
     return Math.max(0, Math.min(1, (clock.nightfall - moonRise) / (1 - moonRise)));
 }
 
+/** Where the moon is on screen, for the light it casts on the clouds. */
+export function moonPosition(): { x: number; y: number }
+{
+    return { x: moonX, y: moonY() };
+}
+
 function moonY(): number
 {
     return sunDown - Math.round((1 - (1 - rising()) ** 2) * (sunDown - moonUp));

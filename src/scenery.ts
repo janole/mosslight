@@ -1,6 +1,6 @@
 import { required } from "./assert.ts";
 import { weather } from "./atmosphere.ts";
-import { type Brush, camera, canvas, ctx, type Random,seededRandom } from "./canvas.ts";
+import { type Brush, camera, canvas, context2d, ctx, offscreen, type Random,seededRandom } from "./canvas.ts";
 import { measured, type Pass, type Piece, pieces, streamPiece } from "./chunks.ts";
 import { clock } from "./clock.ts";
 import { level } from "./level.ts";
@@ -21,30 +21,49 @@ function gradient(g: CanvasRenderingContext2D, left: number, right: number, pain
     g.fillRect(left, 0, right - left, canvas.height);
 }
 
-// The cloud bands and their storm shadow, painted once per key of a scene.
-function cloudStrips(palettes: ScenePalettes): [storm: KeyedImage, clouds: KeyedImage]
+// The cloud bands as seeded rows: each a band, a crest on top of it and a lit underside. Overhanging
+// ends are repeated into the opposite edge of the strip so it tiles.
+const cloudBands = (() =>
+{
+    const random = seededRandom(782);
+    return Array.from({ length: 80 }, () =>
+    {
+        const start = Math.floor(random() * 768);
+        const y = 2 + Math.floor(random() * 107);
+        const span = 8 + Math.floor(random() * 53);
+        const crest = Math.floor((random() * span) / 3);
+        return { start, y, span, crest };
+    });
+})();
+
+// The cloud bands, the moonlit rims of their crests and their storm shadow, painted once per key of a scene.
+function cloudStrips(palettes: ScenePalettes): [storm: KeyedImage, clouds: KeyedImage, rims: KeyedImage]
 {
     const cloudStrip = paintKeyed(palettes, 768, 113, (g, paint) =>
     {
-        const strip = g.canvas;
-        const random = seededRandom(782);
-        for (let i = 0; i < 80; i++)
+        for (const { start, y, span, crest } of cloudBands)
         {
-            const start = Math.floor(random() * strip.width);
-            const y = 2 + Math.floor(random() * 107);
-            const span = 8 + Math.floor(random() * 53);
-            const crest = Math.floor((random() * span) / 3);
-            // Paint overhanging ends into the opposite edge of the tile.
-            for (const x of [start - strip.width, start, start + strip.width])
+            for (const x of [start - g.canvas.width, start, start + g.canvas.width])
             {
                 g.fillStyle = y < 59 ? paint("cloudHigh") : paint("cloudLow");
                 g.fillRect(x, y, span, 2);
                 g.fillRect(x + crest, y - 2, Math.floor(span * 0.58), 2);
-                // The moon catches the crest's top; the rim is clear until night falls.
-                g.fillStyle = paint("cloudRim");
-                g.fillRect(x + crest + 1, y - 3, Math.floor(span * 0.58) - 2, 1);
                 g.fillStyle = y < 59 ? paint("cloudHighLit") : paint("cloudLowLit");
                 g.fillRect(x - 3, y + 2, Math.ceil(span * 0.7), 1);
+            }
+        }
+    });
+
+    // The moon catches the crests' tops; the rim is clear until night falls. Its own strip, so the
+    // rims can fade with their distance from the moon as the strip drifts past it.
+    const rimStrip = paintKeyed(palettes, cloudStrip.width, cloudStrip.height, (g, paint) =>
+    {
+        g.fillStyle = paint("cloudRim");
+        for (const { start, y, span, crest } of cloudBands)
+        {
+            for (const x of [start - g.canvas.width, start, start + g.canvas.width])
+            {
+                g.fillRect(x + crest + 1, y - 3, Math.floor(span * 0.58) - 2, 1);
             }
         }
     });
@@ -74,30 +93,63 @@ function cloudStrips(palettes: ScenePalettes): [storm: KeyedImage, clouds: Keyed
         g.fillStyle = shade;
         g.fillRect(0, 0, strip.width, strip.height);
     });
-    return [stormStrip, cloudStrip];
+    return [stormStrip, cloudStrip, rimStrip];
 }
 
-/** Draws the drifting cloud bands in a scene's keys, darkening into the storm bank as the shower builds. */
-export function clouds(palettes: ScenePalettes): () => void
+/** Where the moonlight on the clouds comes from, on screen. */
+export interface CloudLight {
+    x: number;
+    y: number;
+}
+
+// The rims in view, faded by their distance from the moon: full beside it, a faint trace across the sky.
+let rimScratch: HTMLCanvasElement | undefined;
+function moonlitRims(rims: HTMLCanvasElement, shift: number, light: CloudLight): HTMLCanvasElement
 {
-    const [stormStrip, cloudStrip] = cloudStrips(palettes);
-    return () =>
+    rimScratch ??= offscreen(canvas.width, rims.height);
+    const g = context2d(rimScratch);
+    g.globalCompositeOperation = "source-over";
+    g.clearRect(0, 0, rimScratch.width, rimScratch.height);
+    for (let x = shift > 0 ? shift - rims.width : shift; x < canvas.width; x += rims.width) {g.drawImage(rims, x, 0);}
+    // A mask of strengths, not a colour: destination-in keeps each rim pixel at the mask's alpha.
+    const falloff = g.createRadialGradient(light.x, light.y, 0, light.x, light.y, 300);
+    falloff.addColorStop(0, "rgba(0,0,0,1)");
+    falloff.addColorStop(0.12, "rgba(0,0,0,1)");
+    falloff.addColorStop(0.5, "rgba(0,0,0,0.35)");
+    falloff.addColorStop(1, "rgba(0,0,0,0.12)");
+    g.globalCompositeOperation = "destination-in";
+    g.fillStyle = falloff;
+    g.fillRect(0, 0, rimScratch.width, rimScratch.height);
+    return rimScratch;
+}
+
+/** Draws the drifting cloud bands in a scene's keys, darkening into the storm bank as the shower builds, their rims lit from light. */
+export function clouds(palettes: ScenePalettes): (light: CloudLight) => void
+{
+    const [stormStrip, cloudStrip, rimStrip] = cloudStrips(palettes);
+    return light =>
     {
         const shift = Math.round(clock.play * 1.6 - camera.x * skyRate) % cloudStrip.width;
         const storm = weather();
+        const alpha = 0.56 + 0.2 * storm;
         ctx.save();
-        for (const [keyed, alpha] of [
+        for (const [keyed, strength] of [
             [stormStrip, 0.88 * storm],
-            [cloudStrip, 0.56 + 0.2 * storm],
+            [cloudStrip, alpha],
         ] as const)
         {
-            if (alpha <= 0) {continue;}
+            if (strength <= 0) {continue;}
             const strip = blendedImage(keyed);
-            ctx.globalAlpha = alpha;
+            ctx.globalAlpha = strength;
             for (let x = shift > 0 ? shift - strip.width : shift; x < canvas.width; x += strip.width)
             {
                 ctx.drawImage(strip, x, 0);
             }
+        }
+        if (clock.nightfall > 0)
+        {
+            ctx.globalAlpha = alpha;
+            ctx.drawImage(moonlitRims(blendedImage(rimStrip), shift, light), 0, 0);
         }
         ctx.restore();
     };

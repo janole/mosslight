@@ -4,8 +4,8 @@ import { camera, canvas } from "./canvas.ts";
 import { type Layer, layer, levelWidth, type Pass, pieces, useLayers } from "./chunks.ts";
 import { level } from "./level.ts";
 import { deepForestPalettes, forestPalettes, type Paint, type ScenePalettes } from "./palette.ts";
-import { backdrop, bankside, bigTrees, clouds, foreground, sky, skyRate } from "./scenery.ts";
-import { drawHeavens } from "./sky.ts";
+import { backdrop, bankside, bigTrees, type CloudLight, clouds, foreground, sky, skyRate } from "./scenery.ts";
+import { drawHeavens, moonPosition } from "./sky.ts";
 import { ruins, structures } from "./stonework.ts";
 import type { SceneName, SeededRect, Stage } from "./types.ts";
 import { woodland } from "./woodland.ts";
@@ -35,13 +35,13 @@ export interface Scene {
     weather: { fall(depth: RainLayer): void; settle(): void };
 }
 
-// The sun, moon and stars go behind the drifting clouds.
-function heavensAndClouds(drawClouds: () => void): () => void
+// The sun, moon and stars go behind the drifting clouds, whose rims the moon lights.
+function heavensAndClouds(drawClouds: (light: CloudLight) => void): () => void
 {
     return () =>
     {
         drawHeavens();
-        drawClouds();
+        drawClouds(moonPosition());
     };
 }
 
