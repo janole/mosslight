@@ -10,8 +10,9 @@ import { gamePage } from "./baseline/browser.mjs";
 // Weather time must run on across joins and respawns and restart with a fresh run; the hour never
 // restarts. Keyboard play
 // also catches the first stage's first chest-height moth with the net (X), and opens the journal
-// on its page (J), which pauses play; the catch must last
-// through the respawn and the joins and be gone with the next fresh run. Up is held
+// on its page (J), which pauses play; where the first stage has glowworms (the grove and the fallen
+// wood) it also sweeps up the first one with a low swing, which must not count as a moth. Catches
+// must last through the respawn and the joins and be gone with the next fresh run. Up is held
 // throughout, so ropes and handholds are climbed on the way past; Space leaps off each rope near
 // its top.
 
@@ -93,7 +94,9 @@ try {
         await page.keyboard.down("ArrowUp");
         assert.equal(await page.evaluate(() => window.mosslight.stage), 0);
         const moths = () => page.evaluate(() => window.mosslight.moths);
+        const glowworms = () => page.evaluate(() => window.mosslight.glowworms);
         assert.equal(await moths(), 0, "a fresh run starts with no moths caught");
+        assert.equal(await glowworms(), 0, "a fresh run starts with an empty jar");
         const leapOff = async rope => {
             await page.evaluate(
                 z => window.advanceUntil(({ traveler: t }) =>
@@ -108,6 +111,7 @@ try {
             const moth = level.creatures.find(c => inStage(c.x) && level.solids.some(s =>
                 c.x >= s.x && c.x <= s.x + s.width && s.y - c.y >= 12 && s.y - c.y <= 24));
             if (index === 0) assert.ok(moth, "the first stage has a moth at chest height");
+            const glowworm = index === 0 ? level.glowworms.find(g => inStage(g.x)) : undefined;
             const edges = level.jumpEdges.filter(edge => inStage(edge.x));
             const stageRopes = ropes.filter(rope => inStage(rope.x));
             for (const [n, edge] of edges.entries()) {
@@ -141,6 +145,22 @@ try {
                     await page.keyboard.press("KeyJ");
                     assert.equal(await page.locator("#journal").isHidden(), true);
                 }
+                // Swing when the glowworm is 14 to 24 px ahead: the sweep is low, and the net comes
+                // round over it.
+                if (glowworm && glowworm.x > before && glowworm.x < edge.x) {
+                    await page.evaluate(
+                        g => window.advanceUntil(({ traveler: t }) =>
+                            t.grounded && t.swingCool === 0 && t.swing === 0 && g.x - t.x >= 14 && g.x - t.x <= 24),
+                        glowworm
+                    );
+                    const mothsBefore = await moths();
+                    await page.keyboard.press("KeyX");
+                    await page.evaluate(() =>
+                        window.advanceUntil(({ glowworms, traveler: t }) => glowworms > 0 || t.swingCool > 0)
+                    );
+                    assert.equal(await glowworms(), 1, "the low sweep catches the glowworm ahead");
+                    assert.equal(await moths(), mothsBefore, "a glowworm is not a moth");
+                }
                 for (const rope of stageRopes.filter(z => z.x > before && z.x < edge.x)) await leapOff(rope);
                 const approach = () =>
                     page.evaluate(
@@ -159,6 +179,7 @@ try {
                     );
                     assert.ok((await weatherNow()) > before, "a respawn keeps the weather");
                     assert.equal(await moths(), 1, "a respawn keeps the catch");
+                    if (glowworm) assert.equal(await glowworms(), 1, "a respawn keeps the jar");
                     await approach();
                 }
                 await page.keyboard.press("Space");
@@ -170,6 +191,7 @@ try {
             if (index + 1 < stages.length) assert.equal(await moths(), 1, "a stage join keeps the catch");
         }
         assert.equal(await moths(), 0, "a fresh run lets the moths go");
+        assert.equal(await glowworms(), 0, "a fresh run lets the glowworms go");
         assert.equal(await page.locator("#prompt").isHidden(), true);
         await page.keyboard.up("ArrowRight");
         await page.keyboard.up("ArrowUp");

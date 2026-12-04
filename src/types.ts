@@ -80,6 +80,8 @@ export interface Features {
     towers: Landing[];
     // Creatures the net catches, each at its home point.
     creatures: Creature[];
+    // Glowworms glowing where they sit on a bank, log or stump, swept up by a low swing.
+    glowworms: Glowworm[];
     checkpoints: Point[];
     jumpEdges: Point[];
 }
@@ -96,6 +98,14 @@ export interface Creature extends Point {
     behaviour: Behaviour;
     seed: number;
 }
+
+/** A glowworm at the spot it sits on, with the seed its pulse is drawn from. */
+export interface Glowworm extends Point {
+    seed: number;
+}
+
+/** A swing of the net: a forehand ahead of the chest, a serve over the head (started in the air), or a low sweep over the ground ahead. */
+export type Stroke = "forehand" | "serve" | "low";
 
 /** A stretch of stage in its own coordinates, joined to its neighbours at entryY and exitY; a stage's last segment holds its finish. */
 export interface Segment extends Partial<Features> {
@@ -148,10 +158,10 @@ export interface Traveler extends Point {
     walking: boolean;
     stride: number;
     idleTime: number;
-    // The net: seconds left of a swing, whether it is a serve (started in the air), how long the
-    // net stays out after it, the cooldown before the next and the time since leaving the ground.
+    // The net: seconds left of a swing, which stroke it is, how long the net stays out after it,
+    // the cooldown before the next and the time since leaving the ground.
     swing: number;
-    serve: boolean;
+    stroke: Stroke;
     netHold: number;
     swingCool: number;
     airTime: number;

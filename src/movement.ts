@@ -3,6 +3,7 @@ import { camera, canvas } from "./canvas.ts";
 import { advanceJoin, beginJoin, cancelJoin, joining, showCard, waiting } from "./chapter.ts";
 import { advanceClock, startRun } from "./clock.ts";
 import { catchIn, clearCatches, creatureIn, disturbCreatures } from "./creatures.ts";
+import { catchGlowworms, clearGlowworms, glowwormIn } from "./glowworms.ts";
 import { level } from "./level.ts";
 import { kickRope } from "./ropes.ts";
 import { spatial, spatialRects } from "./spatial.ts";
@@ -39,7 +40,7 @@ function spawnTraveler(): Traveler
         stride: 0,
         idleTime: 0,
         swing: 0,
-        serve: false,
+        stroke: "forehand",
         netHold: 0,
         swingCool: 0,
         airTime: 0,
@@ -51,7 +52,7 @@ let demonstrating = true;
 showCard(0);
 
 // Enters a stage at its start; stage 0 is a fresh run, which restarts the weather dry and lets
-// every caught moth go.
+// every caught moth and glowworm go.
 function enterStage(index: number): void
 {
     stage = index;
@@ -61,6 +62,7 @@ function enterStage(index: number): void
     {
         startRun();
         clearCatches();
+        clearGlowworms();
     }
     showCard(index);
 }
@@ -179,6 +181,8 @@ function guideTraveler(): void
     // Swing at a moth just ahead, for show: the demo's way never depends on a catch.
     const ahead = forehandBox(traveler);
     if (traveler.grounded && creatureIn({ ...ahead, x: ahead.x + 10 * traveler.facing }, traveler)) {pressed.add("swing");}
+    const low = lowBox(traveler);
+    if (traveler.grounded && glowwormIn({ ...low, x: low.x + 10 * traveler.facing })) {pressed.add("swing");}
 }
 
 /** The baseline harness poses the scene directly instead of playing up to it. */
@@ -299,26 +303,37 @@ function forehandBox(t: Traveler): Rect
     return { x: t.facing > 0 ? t.x + 2 : t.x - 22, y: t.y - 26, width: 20, height: 16 };
 }
 
-// Where the net catches while it is in front: the forehand's box, or the serve's 24 × 30 px above
-// and ahead.
+// The low sweep catches in 22 × 18 px ahead of the shins, reaching 6 px below the soles, over the
+// edge of a log or a step down.
+function lowBox(t: Traveler): Rect
+{
+    return { x: t.facing > 0 ? t.x + 2 : t.x - 24, y: t.y - 12, width: 22, height: 18 };
+}
+
+// Where the net catches while it is in front: the forehand's box, the serve's 24 × 30 px above and
+// ahead, or the low sweep's box.
 function netBox(t: Traveler): Rect | null
 {
     if (!netInFront(t)) {return null;}
-    if (!t.serve) {return forehandBox(t);}
+    if (t.stroke === "forehand") {return forehandBox(t);}
+    if (t.stroke === "low") {return lowBox(t);}
     return { x: t.facing > 0 ? t.x - 4 : t.x - 20, y: t.y - 42, width: 24, height: 30 };
 }
 
 // Starts a swing on X, though not on a rope or a climb. In the air it is a serve, except right at
-// takeoff.
+// takeoff. On the ground with a glowworm low ahead, within the low sweep's reach by the time the
+// net comes round (18 px further on at a run), it sweeps low.
 function swingOnPress(t: Traveler): void
 {
     if (!pressed.has("swing") || rope || t.climbing || t.swing > 0 || t.swingCool > 0) {return;}
     t.swing = swingDuration;
-    t.serve = !t.grounded && t.airTime >= forehandWindow;
+    const low = lowBox(t);
+    const reach = { ...low, x: t.facing > 0 ? low.x : low.x - 18, width: low.width + 18 };
+    t.stroke = !t.grounded && t.airTime >= forehandWindow ? "serve" : t.grounded && glowwormIn(reach) ? "low" : "forehand";
     t.netHold = 0;
 }
 
-// Runs the swing's timers and catches what the net sweeps; a catch shows the stage's tally.
+// Runs the swing's timers and catches what the net sweeps; a moth caught shows the stage's tally.
 function swingNet(t: Traveler, dt: number): void
 {
     t.airTime = t.grounded || t.climbing ? 0 : t.airTime + dt;
@@ -332,6 +347,7 @@ function swingNet(t: Traveler, dt: number): void
     if (t.swing <= 0) {return;}
     const box = netBox(t);
     if (box && catchIn(box, t) > 0) {showCard(stage);}
+    if (box) {catchGlowworms(box);}
     t.swing = Math.max(0, t.swing - dt);
     if (t.swing === 0)
     {

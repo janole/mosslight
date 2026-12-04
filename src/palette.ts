@@ -160,6 +160,9 @@ export const sunset = {
     owletEdge: "#7d7470",
     lunaWing: "#cdeab4",
     lunaEdge: "#6f9a6a",
+    // Glowworms and the jar they are carried in glow alike everywhere, like the fireflies.
+    glowworm: "#e2f58c",
+    glowwormGlow: "rgba(196,236,112,0.4)",
 } as const satisfies Record<string, Color>;
 
 /** A colour role: what a colour is for, such as the sky top, a conifer or the hood. */
@@ -322,6 +325,9 @@ export const rain: Palette = {
     owletEdge: "#7d7470",
     lunaWing: "#cdeab4",
     lunaEdge: "#6f9a6a",
+    // Glowworms and the jar they are carried in glow alike everywhere, like the fireflies.
+    glowworm: "#e2f58c",
+    glowwormGlow: "rgba(196,236,112,0.4)",
 };
 
 /** A scene's two looks: clear weather and the full shower it blends toward. */
@@ -470,6 +476,9 @@ export const deepWood: Palette = {
     owletEdge: "#7d7470",
     lunaWing: "#cdeab4",
     lunaEdge: "#6f9a6a",
+    // Glowworms and the jar they are carried in glow alike everywhere, like the fireflies.
+    glowworm: "#e2f58c",
+    glowwormGlow: "rgba(196,236,112,0.4)",
 };
 
 /** The deep forest's shower. */
@@ -612,6 +621,9 @@ export const deepRain: Palette = {
     owletEdge: "#7d7470",
     lunaWing: "#cdeab4",
     lunaEdge: "#6f9a6a",
+    // Glowworms and the jar they are carried in glow alike everywhere, like the fireflies.
+    glowworm: "#e2f58c",
+    glowwormGlow: "rgba(196,236,112,0.4)",
 };
 
 // Nightfall's keys. Each sets its sky by hand and relights the rest of the scene from the evening
