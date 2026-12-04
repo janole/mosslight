@@ -9,8 +9,8 @@ change, run:
 pnpm run ok  # => build + typecheck + lint:fix + test
 ```
 
-`pnpm run qa` is the same without `--fix`. CI runs `pnpm run qa:ci`, which
-skips the pixel baseline comparison. `test` runs the pixel baseline
+`pnpm run qa` is the same without `--fix`. CI runs `pnpm run qa:ci`: only
+the build, typecheck and lint. `test` runs the pixel baseline
 comparison, the offline route check and the chunk check against the built
 `dist/index.html`. They need Chromium once: `pnpm exec playwright install
 chromium`.
@@ -50,14 +50,16 @@ Mosslight is one browser game in a single root package, not a workspace:
 - Write the PR body from `.github/PULL_REQUEST_TEMPLATE.md`; `gh pr create
   --body-file` skips the template, so load it deliberately. Open PRs as
   ready, not drafts.
-- Merge with squash once CI is green: the PR title becomes the one commit on
-  `main`, so name what the change covers. Delete the branch after merging.
+- Merge with squash once `pnpm run ok` has passed locally; don't wait for CI.
+  The PR title becomes the one commit on `main`, so name what the change
+  covers. Delete the branch after merging.
 - If the branch falls behind `main`, merge `main` into it. Never rebase a
   pushed branch, never force-push, never push to `main` directly.
 - Keep mechanical reformatting in its own PR, apart from hand-written changes.
 - Check each change in the built game in a browser, not just with the gate.
-- CI skips the pixel baseline (its references come from macOS Chromium), so
-  `pnpm run ok` locally is the only pixel check: run it before every PR.
+- CI runs no browser checks, so `pnpm run ok` locally is the only pixel,
+  route and chunk check: run it once before every PR. While iterating, run
+  just the part you need (`baseline:compare`, `route:check`, `chunks:check`).
 
 ## Architecture Guardrails
 
