@@ -1,6 +1,6 @@
 import { type Brush, camera, canvas, ctx, type Random,seededRandom } from "./canvas.ts";
 import { level } from "./level.ts";
-import { drawKeyed, type KeyedImage, type Paint, paintKeyed, type ScenePalettes, sunset } from "./palette.ts";
+import { drawKeyed, heldCanvases, type KeyedImage, type Paint, paintKeyed, type ScenePalettes, sunset } from "./palette.ts";
 import { type Spatial,spatial } from "./spatial.ts";
 
 // Scenery is drawn in fixed-width tiles, painted on demand around the camera and dropped once
@@ -194,7 +194,7 @@ export function setTileWidth(width: number): void
     for (const layer of layers) {layer.tiles.clear();}
 }
 
-/** Painted tile pictures held right now, counting each key's canvas once. */
+/** Painted tile pictures held right now, counting each key's canvas and each scratch blend once. */
 export function tileStats(): { tiles: number; canvases: number; pixels: number }
 {
     const canvases = new Set<HTMLCanvasElement>();
@@ -205,10 +205,7 @@ export function tileStats(): { tiles: number; canvases: number; pixels: number }
         {
             if (!image) {continue;}
             tiles++;
-            for (const pair of Object.values(image.images))
-            {
-                for (const surface of Object.values(pair)) {canvases.add(surface);}
-            }
+            for (const surface of heldCanvases(image)) {canvases.add(surface);}
         }
     }
     let pixels = 0;

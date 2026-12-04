@@ -7,7 +7,8 @@ import { openGame } from "./baseline/browser.mjs";
 //   between dusk and night, must give the same pixels in 256 px tiles as with each layer painted
 //   as one picture.
 // - Cost: a second pan at running pace times each frame (drawing plus preparing the next tile)
-//   and tracks the tile pixels held. Neither may grow with the stage's length.
+//   and tracks the tile pixels held, then a pan mid-shower between dusk and night tracks them where
+//   tiles hold the most. Neither may grow with the stage's length.
 
 const tileWidth = 256;
 const results = [];
@@ -59,6 +60,16 @@ for (const stage of ["", "double", "long", "grove"]) {
                     if (frames.at(-1) > 10) slow.push([x, frames.at(-1)]);
                     pixels = Math.max(pixels, game.tileStats().pixels);
                 }
+                // The most a tile holds: mid-clearing between dusk and night, both hours in both
+                // weathers, plus the next hour's shower blend.
+                game.setClock({ play: 20, weather: 20, nightfall: 0.75 });
+                let turning = 0;
+                for (const x of pan(2)) {
+                    camera.x = x;
+                    game.draw();
+                    game.prepareTiles();
+                    turning = Math.max(turning, game.tileStats().pixels);
+                }
                 const heap = performance.memory?.usedJSHeapSize ?? 0;
                 // Seams. A long stage is sampled more sparsely to keep the single-picture pass short.
                 const seamStops = pan(level.width > 3000 ? 263 : 29);
@@ -97,6 +108,7 @@ for (const stage of ["", "double", "long", "grove"]) {
                     p99: at(0.99),
                     max: frames.at(-1),
                     tilePixels: pixels,
+                    turningPixels: turning,
                     whole,
                     slow,
                     heap
@@ -116,7 +128,7 @@ for (const r of results) {
         `${r.stage.padEnd(9)} ${String(r.width).padStart(6)} px wide · seams ${r.mismatches.length ? "DIFFER" : "identical"} ` +
             `at ${r.seamStops} stops · ${r.frames} frames: median ${ms(r.median)}, p95 ${ms(r.p95)}, ` +
             `p99 ${ms(r.p99)}, max ${ms(r.max)} (first ${ms(r.cold)}) · tiles hold ${(r.tilePixels / 1e6).toFixed(2)} Mpx ` +
-            `(one picture per layer: ${(r.whole / 1e6).toFixed(2)} Mpx) · ` +
+            `(one picture per layer: ${(r.whole / 1e6).toFixed(2)} Mpx; mid-shower at dusk-night ${(r.turningPixels / 1e6).toFixed(2)} Mpx) · ` +
             `heap ${(r.heap / 1e6).toFixed(1)} MB`
     );
     // Headless Chromium flushes its canvas work about once per 1000 px panned, at the same
@@ -130,9 +142,10 @@ for (const r of results) {
 for (const r of results)
     assert.equal(r.mismatches.length, 0, `${r.stage}: tiles differ from single pictures`);
 // What a pan can keep at once: nine layers, each holding the tiles in view and one either side,
-// in two palette keys.
-const bound = 9 * 5 * 2 * tileWidth * 270;
-for (const r of results) assert.ok(r.tilePixels <= bound, `${r.stage}: tiles hold ${r.tilePixels} px`);
+// in two palette keys; while the hour turns in a shower, in four keys and a blend.
+const tile = 9 * 5 * tileWidth * 270;
+for (const r of results) assert.ok(r.tilePixels <= tile * 2, `${r.stage}: tiles hold ${r.tilePixels} px`);
+for (const r of results) assert.ok(r.turningPixels <= tile * 5, `${r.stage}: tiles hold ${r.turningPixels} px while the hour turns`);
 // Frame time must not grow with the level: the long chapter's typical frames stay with the chapter's.
 const [chapter, , long] = results;
 assert.ok(long.median <= chapter.median * 2 + 0.5, "median frame time grew with the stage");

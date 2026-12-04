@@ -4,7 +4,7 @@ import { type Brush, camera, canvas, ctx, type Random,seededRandom } from "./can
 import { measured, type Pass, type Piece, pieces, streamPiece } from "./chunks.ts";
 import { clock } from "./clock.ts";
 import { level } from "./level.ts";
-import { blendedImage, type KeyedImage, type Paint, paintKeyed, type ScenePalettes } from "./palette.ts";
+import { blendedImage, keyedCanvas, type KeyedImage, type Paint, paintKeyed, type ScenePalettes } from "./palette.ts";
 import type { Color, Facing, SeededRect } from "./types.ts";
 
 /** How fast the sky and its clouds scroll with the camera. */
@@ -65,7 +65,7 @@ function cloudStrips(palettes: ScenePalettes): [storm: KeyedImage, clouds: Keyed
         ] as const)
         {
             for (const wrap of [-strip.width, 0, strip.width])
-            {g.drawImage(cloudStrip.images.evening.clear, dx + wrap, dy);}
+            {g.drawImage(keyedCanvas(cloudStrip, "evening", "clear"), dx + wrap, dy);}
         }
         g.globalCompositeOperation = "source-in";
         const shade = g.createLinearGradient(0, 0, 0, strip.height);
