@@ -43,8 +43,10 @@ Mosslight is one browser game in a single root package, not a workspace:
 ## Working Agreement
 
 - Every change lands through a pull request against `main`. Branch from a
-  fresh `origin/main` with the house prefixes (`feat/…`, `fix/…`,
-  `refactor/…`, `chore/…`, `docs/…`), ideally in a worktree of its own.
+  fresh `origin/main`, ideally in a worktree of its own. Hand-made branches
+  use the house prefixes (`feat/…`, `fix/…`, `refactor/…`, `chore/…`,
+  `docs/…`); an agent workspace keeps the `agent/…` branch it was created
+  with. One branch per change: never open a second one for the same work.
 - Write the PR body from `.github/PULL_REQUEST_TEMPLATE.md`; `gh pr create
   --body-file` skips the template, so load it deliberately. Open PRs as
   ready, not drafts.
