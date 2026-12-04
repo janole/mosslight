@@ -1,5 +1,6 @@
 import { required } from "./assert.ts";
 import { camera, canvas, context2d, ctx, offscreen, seededRandom } from "./canvas.ts";
+import { drawLayer, type Layer } from "./chunks.ts";
 import { clock } from "./clock.ts";
 import { level } from "./level.ts";
 import { color, type Role } from "./palette.ts";
@@ -62,18 +63,54 @@ const waters = level.rivers.map(water =>
         length: 2 + waterRandom() * 15,
         phase: waterRandom() * Math.PI * 2,
     }));
-    return { water, ripples };
+    // A bridge's posts stand down into this river, so its surface is finished over them.
+    const standing = level.decks.some(d => d.x < water.x + water.width && d.x + d.width > water.x && d.postBase > water.y);
+    return { water, ripples, standing };
 });
 const watersNear = spatial(waters, ({ water }) => [water.x, water.x + water.width]);
 // One scratch for every river's compressed skyline, tall enough for the deepest.
 const riverMirror = offscreen(canvas.width, Math.max(1, ...level.rivers.map(w => w.height)));
 const mirrorContext = context2d(riverMirror);
 mirrorContext.imageSmoothingEnabled = false;
+// The structures alone, drawn before they reach the canvas so the river can mirror them; then, for
+// the rivers they stand in, the surface as it was before them, and a row of it for the waterline.
+const structureScratch = offscreen(canvas.width, canvas.height);
+const structureContext = context2d(structureScratch);
+const surfaceScratch = offscreen(canvas.width, canvas.height);
+const surfaceContext = context2d(surfaceScratch);
+const lineScratch = offscreen(canvas.width, 1);
+const lineContext = context2d(lineScratch);
 
-/** Draws the rivers in view with their mirrored reflections and ripples. */
-export function drawRiver(): void
+function drawRipples(water: Rect, ripples: (typeof waters)[number]["ripples"], left: number): void
 {
-    for (const { water, ripples } of watersNear.near(camera.x, camera.x + canvas.width))
+    const lights = riverLights();
+    for (const ripple of ripples)
+    {
+        const phase = ripple.phase + clock.play * 0.8;
+        const x = left + ripple.x + Math.sin(phase) * 3;
+        const light = lights.find(l => Math.abs(x - l.x) < l.reach + ripple.y * l.spread);
+        const lit = light !== undefined;
+        ctx.fillStyle = color(light?.lit ?? "ripple");
+        ctx.fillRect(
+            Math.round(x),
+            water.y + ripple.y,
+            Math.round((lit ? 1.65 : 1) * ripple.length * (0.65 + 0.35 * Math.cos(phase))),
+            1,
+        );
+    }
+}
+
+/** Draws the rivers in view with their mirrored reflections, the structures layer's among them, and ripples. */
+export function drawRiver(structures: Layer): void
+{
+    const inView = watersNear.near(camera.x, camera.x + canvas.width);
+    if (inView.length > 0)
+    {
+        structureContext.clearRect(0, 0, canvas.width, canvas.height);
+        drawLayer(structures, structureContext);
+    }
+    surfaceContext.clearRect(0, 0, canvas.width, canvas.height);
+    for (const { water, ripples, standing } of inView)
     {
         const left = water.x - Math.round(camera.x);
         if (left + water.width <= 0 || left >= canvas.width) {continue;}
@@ -83,18 +120,11 @@ export function drawRiver(): void
         ctx.clip();
         ctx.fillStyle = color("water");
         ctx.fillRect(left, water.y, water.width, water.height);
-        // Compress the skyline once, then displace pairs of reflected scanlines.
-        mirrorContext.drawImage(
-            canvas,
-            0,
-            water.y - 25 - 2 * water.height,
-            canvas.width,
-            2 * water.height,
-            0,
-            0,
-            canvas.width,
-            water.height,
-        );
+        // Compress the skyline once, structures in front, then displace pairs of reflected scanlines.
+        const band = [0, water.y - 25 - 2 * water.height, canvas.width, 2 * water.height, 0, 0, canvas.width, water.height] as const;
+        mirrorContext.clearRect(0, 0, canvas.width, water.height);
+        mirrorContext.drawImage(canvas, ...band);
+        mirrorContext.drawImage(structureScratch, ...band);
         ctx.globalAlpha = 0.27;
         for (let row = 0; row < water.height; row += 2)
         {
@@ -112,21 +142,62 @@ export function drawRiver(): void
             );
         }
         ctx.globalAlpha = 1;
-        const lights = riverLights();
-        for (const ripple of ripples)
+        if (standing)
         {
-            const phase = ripple.phase + clock.play * 0.8;
-            const x = left + ripple.x + Math.sin(phase) * 3;
-            const light = lights.find(l => Math.abs(x - l.x) < l.reach + ripple.y * l.spread);
-            const lit = light !== undefined;
-            ctx.fillStyle = color(light?.lit ?? "ripple");
-            ctx.fillRect(
-                Math.round(x),
-                water.y + ripple.y,
-                Math.round((lit ? 1.65 : 1) * ripple.length * (0.65 + 0.35 * Math.cos(phase))),
-                1,
-            );
+            // The ripples wait for drawRiverSurface, to pass in front of what stands in the water.
+            surfaceContext.drawImage(canvas, left, water.y, water.width, water.height, left, water.y, water.width, water.height);
         }
+        else
+        {
+            drawRipples(water, ripples, left);
+        }
+        ctx.restore();
+    }
+}
+
+/**
+ * Sinks the structures standing in a river, drawn since drawRiver: below the waterline they fade
+ * into the surface (its colour and reflections) and the ripples pass in front of them.
+ */
+export function drawRiverSurface(): void
+{
+    const standingInView = watersNear.near(camera.x, camera.x + canvas.width).filter(w => w.standing);
+    if (standingInView.length === 0) {return;}
+    for (const { water } of standingInView)
+    {
+        const left = water.x - Math.round(camera.x);
+        lineContext.clearRect(0, 0, canvas.width, 1);
+        lineContext.drawImage(structureScratch, 0, water.y, canvas.width, 1, 0, 0, canvas.width, 1);
+        lineContext.globalCompositeOperation = "source-in";
+        lineContext.fillStyle = color("ripple");
+        lineContext.fillRect(0, 0, canvas.width, 1);
+        lineContext.globalCompositeOperation = "source-over";
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(left, water.y, water.width, water.height);
+        ctx.clip();
+        ctx.drawImage(lineScratch, 0, water.y);
+        ctx.restore();
+    }
+    // Keep only the surface's pixels where a structure stands: the rest of the canvas is untouched.
+    structureContext.globalCompositeOperation = "source-in";
+    structureContext.drawImage(surfaceScratch, 0, 0);
+    structureContext.globalCompositeOperation = "source-over";
+    for (const { water, ripples } of standingInView)
+    {
+        const left = water.x - Math.round(camera.x);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(left, water.y, water.width, water.height);
+        ctx.clip();
+        // Just under the light line a post still shows through; a dozen rows down it is gone.
+        for (let row = 1; row < water.height; row++)
+        {
+            ctx.globalAlpha = Math.min(1, 0.3 + row * 0.06);
+            ctx.drawImage(structureScratch, 0, water.y + row, canvas.width, 1, 0, water.y + row, canvas.width, 1);
+        }
+        ctx.globalAlpha = 1;
+        drawRipples(water, ripples, left);
         ctx.restore();
     }
 }

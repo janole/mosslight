@@ -47,7 +47,7 @@ const bridge: Segment = {
     checkpoints: [{ x: 74, y: 180 }],
     banks: [{ x: 0, y: 180, width: 98, height: 90, seed: 6724 }],
     rivers: [{ x: 98, y: 227, width: 334, height: 43, seed: 842 }],
-    decks: [{ x: 98, y: 180, width: 334, height: 7, postBase: 230, seed: 32814 }],
+    decks: [{ x: 98, y: 180, width: 334, height: 7, postBase: 240, seed: 32814 }],
     trees: [{ x: -16, y: 180, scale: 0.8, facing: -1, seed: 438 }],
 };
 const gap: Segment = {
