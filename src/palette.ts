@@ -1491,6 +1491,8 @@ export interface KeyedImage {
     // Per key in keyOrder, the first key that looks the same on this picture, and the canvases painted so far.
     slots?: number[];
     canvases: (HTMLCanvasElement | undefined)[];
+    // Slots whose canvas still shows the art before the last repaintKeyed.
+    stale?: Set<number>;
     // Scratch canvases: an hour's pair blended by the shower, and the whole blend for pictures drawn translucent.
     wet?: Partial<Record<Hour, { image: HTMLCanvasElement; rain: number }>>;
     blend?: { image: HTMLCanvasElement; rain: number; nightfall: number };
@@ -1512,6 +1514,14 @@ function keyIndex(hour: Hour, weather: Weather): number
     return keyOrder.findIndex(([h, w]) => h === hour && w === weather);
 }
 
+// Paints a picture's art into g, leaving g as it was so the canvas can be painted again.
+function paintInto(picture: KeyedImage, g: CanvasRenderingContext2D, paint: Paint): void
+{
+    g.save();
+    picture.paint(g, paint);
+    g.restore();
+}
+
 // The slot a key paints into. The first paint, in whichever key is asked for first, records the
 // roles the picture uses; keys that agree on all of them share the first such key's canvas.
 function slot(picture: KeyedImage, hour: Hour, weather: Weather): number
@@ -1521,7 +1531,7 @@ function slot(picture: KeyedImage, hour: Hour, weather: Weather): number
         const used = new Set<Role>();
         const asked = picture.palettes[hour][weather];
         const image = offscreen(picture.width, picture.height);
-        picture.paint(context2d(image), role =>
+        paintInto(picture, context2d(image), role =>
         {
             used.add(role);
             return asked[role];
@@ -1539,14 +1549,37 @@ export function keyedCanvas(picture: KeyedImage, hour: Hour, weather: Weather): 
 {
     const index = slot(picture, hour, weather);
     let image = picture.canvases[index];
+    const key = picture.palettes[hour][weather];
     if (!image)
     {
-        const key = picture.palettes[hour][weather];
         image = offscreen(picture.width, picture.height);
-        picture.paint(context2d(image), role => key[role]);
+        paintInto(picture, context2d(image), role => key[role]);
         picture.canvases[index] = image;
     }
+    else if (picture.stale?.delete(index))
+    {
+        const g = context2d(image);
+        g.clearRect(0, 0, picture.width, picture.height);
+        paintInto(picture, g, role =>
+        {
+            if (!picture.used?.has(role)) {throw new Error(`Repainted art asks for ${role}, which its first paint did not.`);}
+            return key[role];
+        });
+    }
     return image;
+}
+
+/**
+ * Gives a picture new art in place: each key's canvas is kept and repainted the next time it is
+ * asked for, so art that changes every frame never makes new canvases. The new art must ask for
+ * the same roles as the first, since keys that agreed on those still share a canvas.
+ */
+export function repaintKeyed(picture: KeyedImage, paint: KeyedImage["paint"]): void
+{
+    picture.paint = paint;
+    picture.stale = new Set(picture.canvases.flatMap((image, index) => (image ? [index] : [])));
+    for (const scratch of Object.values(picture.wet ?? {})) {scratch.rain = -1;}
+    if (picture.blend) {picture.blend.rain = -1;}
 }
 
 /** The canvases a picture holds right now: one per distinct key painted, and its scratch blends. */

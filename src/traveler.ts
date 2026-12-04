@@ -1,7 +1,7 @@
 import { required } from "./assert.ts";
 import { camera, ctx } from "./canvas.ts";
 import { clock } from "./clock.ts";
-import { color, drawKeyed, forestPalettes, type KeyedImage, type Paint, paintKeyed, type Role } from "./palette.ts";
+import { color, drawKeyed, forestPalettes, type KeyedImage, type Paint, paintKeyed, repaintKeyed, type Role } from "./palette.ts";
 import type { Point, Pose, Stroke, Traveler } from "./types.ts";
 
 // Pattern letters for the palette's cloth roles: hood, red, mid, shadow, dark, kit (boots and
@@ -28,6 +28,10 @@ type Contour = [upper: Vertex, tip: Vertex, lower: Vertex];
 // An arm is an x offset and the rows drawn from the shoulder.
 type Arm = [x: number, rows: Pattern];
 
+// Every pose fits this many rows above the soles (the idle head, or a climbing hand raised over
+// the head), so one picture of this height holds any of them, standing on its bottom row.
+const bodyHeight = 25;
+
 function pose(
     headY: number,
     legs: Pattern,
@@ -39,10 +43,15 @@ function pose(
 {
     const origin = 26;
     const height = -headY + Number(reaching);
-    // Every palette key paints the same pixels in its own cloth colours.
+    if (height > bodyHeight) {throw new Error(`A pose ${String(height)} px tall does not fit the traveler's picture.`);}
+    // Every palette key paints the same pixels in its own cloth colours, clipped to the pose's own
+    // rows as when each pose had a picture of its height.
     function drawPose(brush: CanvasRenderingContext2D, paint: Paint): void
     {
-        brush.translate(origin, height);
+        brush.beginPath();
+        brush.rect(0, bodyHeight - height, 33, height);
+        brush.clip();
+        brush.translate(origin, bodyHeight);
         function rows(x: number, y: number, pattern: Pattern): void
         {
             pattern.forEach((row, i) =>
@@ -108,7 +117,7 @@ function pose(
     }
     // The traveler keeps the forest's cloth colours in every scene.
     return {
-        image: paintKeyed(forestPalettes, 33, height, drawPose),
+        draw: drawPose,
         origin,
         shoulder: { x: Math.ceil(lean / 2) + 1, y: headY + 12 },
     };
@@ -291,7 +300,7 @@ function travelerFrame(t: Traveler, armless: boolean, time: number): Frame
 const stiffness = [20, 12, 10];
 const damping = 0.8;
 // A drawn vertex holds still until the eased one has moved this far, so no hem pixel flickers;
-// it then moves on a quarter-pixel grid, which bounds the cached frames.
+// it then moves on a quarter-pixel grid.
 const hold = 0.5;
 const grid = 4;
 interface Cape {
@@ -353,21 +362,27 @@ function easeCape(t: Traveler, target: Contour, time: number): Contour
     ];
 }
 
-// Painted poses by body frame and drawn cape, cleared when it grows past a few thousand.
-const poses = new Map<string, Pose>();
+// The traveler's one picture, repainted in place whenever the body frame or the drawn cape
+// changes. The flowing cape makes nearly every frame a new pose, so a picture per pose would make
+// canvases faster than the browser lets go of them; a long run then exhausts its graphics memory.
+let current: Pose | null = null;
+let currentKey = "";
+const body: KeyedImage = paintKeyed(forestPalettes, 33, bodyHeight, (g, paint) =>
+{
+    required(current, "a pose").draw(g, paint);
+});
 function travelerPose(t: Traveler, armless: boolean, time: number): Pose
 {
     const frame = travelerFrame(t, armless, time);
     const contour = easeCape(t, frame.cape, time);
     const key = frame.body + ":" + contour.flat().join(",");
-    let cached = poses.get(key);
-    if (!cached)
+    if (!current || key !== currentKey)
     {
-        if (poses.size > 4000) {poses.clear();}
-        cached = pose(frame.headY, frame.legs, contour, frame.reaching, frame.lean, frame.arm === undefined ? hanging : frame.arm);
-        poses.set(key, cached);
+        current = pose(frame.headY, frame.legs, contour, frame.reaching, frame.lean, frame.arm === undefined ? hanging : frame.arm);
+        currentKey = key;
+        repaintKeyed(body, body.paint);
     }
-    return cached;
+    return current;
 }
 
 /** How long a swing of the net takes, in seconds. */
@@ -493,7 +508,7 @@ function drawNet(t: Traveler, shoulder: Point, flash: boolean): void
 export function drawTraveler(t: Traveler, sway: number, flash: boolean): void
 {
     const netOut = !t.climbing && (t.swing > 0 || t.netHold > 0);
-    const { image, origin, shoulder } = travelerPose(t, netOut, clock.play);
+    const { origin, shoulder } = travelerPose(t, netOut, clock.play);
     const x = Math.round(t.x - camera.x) + sway;
     const y = Math.round(t.y);
     // The shoulder pixel's left edge in the world; a traveler facing west is drawn mirrored.
@@ -516,7 +531,7 @@ export function drawTraveler(t: Traveler, sway: number, flash: boolean): void
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(t.facing, 1);
-    drawKeyed(ctx, image, -origin, -image.height);
+    drawKeyed(ctx, body, -origin, -bodyHeight);
     ctx.restore();
     if (netOut && !behind) {drawArm();}
 }

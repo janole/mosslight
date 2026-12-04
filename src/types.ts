@@ -1,4 +1,4 @@
-import type { KeyedImage } from "./palette.ts";
+import type { Paint } from "./palette.ts";
 
 // Shared shapes. Positions and sizes are world pixels unless a comment says otherwise.
 
@@ -184,7 +184,8 @@ export interface Traveler extends Point {
 
 /** A pre-drawn traveler frame. Origin is the x of the soles inside the image; the soles sit on its bottom edge. */
 export interface Pose {
-    image: KeyedImage;
+    // Paints the pose in one palette key, its soles on the bottom row of the traveler's picture.
+    draw(g: CanvasRenderingContext2D, paint: Paint): void;
     origin: number;
     // Where the arm hangs from, relative to the soles of a traveler facing east.
     shoulder: Point;
