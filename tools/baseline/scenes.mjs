@@ -69,7 +69,11 @@ export const moths = {
     hawk: { time: 3, camera: 1300, traveler: { x: 1470, y: 110, ...hanging } },
     perch: { query: "?stage=fallen", time: 3, camera: 0, traveler: { x: 40, y: 170 } },
     flee: { query: "?stage=fallen", time: 3, camera: 1850, traveler: { x: 2036, y: 170, facing: -1 } },
-    luna: { query: "?stage=fallen", time: 3.2, camera: 1290, traveler: { x: 1460, y: 110, ...hanging } }
+    luna: { query: "?stage=fallen", time: 3.2, camera: 1290, traveler: { x: 1460, y: 110, ...hanging } },
+    // The Grove's hawk moth with the traveler on the hollow stump's top: shy of them with an empty
+    // jar, and drawn in around them by the stump's glowworm (the Grove's fourth) in the jar.
+    shy: { query: "?stage=grove", time: 3, camera: 1300, traveler: { x: 1495, y: 112 } },
+    lured: { query: "?stage=grove", time: 3, camera: 1300, traveler: { x: 1495, y: 112 }, jar: [3] }
 };
 
 // Glowworms on the Grove's far pond bank: glowing on the bank at dusk, and at night with the bank's
@@ -99,8 +103,8 @@ export function scenes() {
     for (const [name, traveler] of Object.entries(poses)) {
         list.push({ name: `pose-${name}`, query: "", time: weathers.dry, camera: null, traveler: { ...standing, ...traveler } });
     }
-    for (const [name, { query = "", time, camera, traveler }] of Object.entries(moths)) {
-        list.push({ name: `moth-${name}`, query, time, camera, traveler: { ...standing, ...traveler } });
+    for (const [name, { query = "", time, camera, traveler, jar }] of Object.entries(moths)) {
+        list.push({ name: `moth-${name}`, query, time, camera, jar, traveler: { ...standing, ...traveler } });
     }
     for (const [name, { time, nightfall, camera, traveler, jar }] of Object.entries(glowworms)) {
         list.push({ name: `glowworm-${name}`, query: "?stage=grove", time, nightfall, camera, jar, traveler: { ...standing, ...traveler } });

@@ -14,7 +14,7 @@ function duskMoth(x: number, y: number, seed: number): Creature
     return { x, y, kind: "duskMoth", behaviour: "wander", seed };
 }
 // The forest's uncommon rosy maple moth wanders like the dusk moth; its rare hawk moth darts about
-// a home off the main line, caught only with a well-timed jump.
+// a home off the main line, shy of the traveler until a glowworm's light draws it in.
 function rosyMaple(x: number, y: number, seed: number): Creature
 {
     return { x, y, kind: "rosyMaple", behaviour: "wander", seed };
@@ -24,7 +24,7 @@ function hawkMoth(x: number, y: number, seed: number): Creature
     return { x, y, kind: "hawkMoth", behaviour: "dart", seed };
 }
 // The deep forest's uncommon owlet perches on a trunk (x, y on its bark) or flies and keeps its
-// distance; its rare luna moth circles the light at (x, y).
+// distance; its rare luna moth circles the light at (x, y), as shy as the hawk moth.
 function owlet(x: number, y: number, behaviour: "perch" | "flee", seed: number): Creature
 {
     return { x, y, kind: "owlet", behaviour, seed };
@@ -112,8 +112,9 @@ const aqueduct: Segment = {
     ],
     trees: [{ x: 388, y: 170, scale: 0.9, facing: -1, seed: 7105 }],
     ruins: [{ kind: "pier", x: 318, y: 170, seed: 7106 }],
-    // The hawk moth darts in the arch's opening between the rope tops: a serve while leaping from
-    // one rope to the next can catch it.
+    // The first stage's one glowworm, on the near bank: carried up the ropes, its light draws the
+    // hawk moth darting in the arch's opening between the rope tops in to the traveler.
+    glowworms: [glowworm(64, 170, 2.9)],
     creatures: [hawkMoth(195, 90, 14.2)],
 };
 
@@ -273,7 +274,7 @@ const hollow: Segment = {
     ruins: [{ kind: "pier", x: 300, y: 182, seed: 8406 }],
     // A glowworm low on the stump's side, swept from the foot of its handholds.
     glowworms: [glowworm(148, 165, 4.2)],
-    // The hawk moth darts over the drop, in reach of a serve at the top of the leap from the stump.
+    // The hawk moth darts over the drop; with a glowworm in the jar it comes down to the stump's top.
     creatures: [duskMoth(40, 152, 8.3), hawkMoth(240, 78, 16.7)],
 };
 
@@ -373,8 +374,9 @@ const aqueductFalls: Segment = {
     falls: [{ x: 188, y: 40, width: 14, height: 187, seed: 9507 }],
     trees: [{ x: 30, y: 170, scale: 0.85, facing: 1, seed: 9505 }],
     ruins: [{ kind: "brokenArch", x: 300, y: 170, seed: 9506 }],
-    // The luna moth circles the glint where the water pours from the breach, in reach of a serve
-    // at the top of the leap between the ropes.
+    // The luna moth circles the glint where the water pours from the breach, drawn down to the
+    // traveler by a glowworm carried from the rising brook. This crossing's bank has no glowworm.
+    glowworms: [],
     creatures: [luna(195, 62, 18.9)],
 };
 

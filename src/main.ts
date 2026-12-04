@@ -113,8 +113,8 @@ interface MosslightHandle {
     setDemonstrating(on: boolean): void;
     setTraveler(next: Traveler): void;
     readonly traveler: Traveler;
-    // For the route check (tools/check-route.mjs): the stage being played and the moths and
-    // glowworms caught this run, of the whole chapter.
+    // For the route check (tools/check-route.mjs): the stage being played, the moths caught this
+    // run in the whole chapter, and the glowworms in the jar.
     readonly stage: number;
     readonly moths: number;
     readonly glowworms: number;
@@ -160,7 +160,7 @@ window.mosslight = {
     },
     get glowworms()
     {
-        return jarCount();
+        return jarCount(traveler.x);
     },
 };
 

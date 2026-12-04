@@ -1,14 +1,15 @@
 import { camera, canvas, ctx } from "./canvas.ts";
 import { clock } from "./clock.ts";
-import { drawSparkles } from "./creatures.ts";
 import { level } from "./level.ts";
 import { color, type Role } from "./palette.ts";
+import { drawSparkles } from "./sparkles.ts";
 import type { Point, Rect, Traveler } from "./types.ts";
 
 // Glowworms: light kin that sit still on a bank, a log or a stump and glow, and are caught by
 // sweeping the net low over them. They are not moths: the stage and chapter tallies leave them out.
-// A caught one goes into the jar on the traveler's belt for the rest of the run, and its spot goes
-// dark. The pulse is a pure function of play time and the seed, so the baseline can pose it.
+// A caught one goes into the jar on the traveler's belt and its spot goes dark. The jar holds one,
+// and lights only the stage its glowworm was caught in: going on to the next stage lets it go, so
+// every stage's rare moth needs a glowworm of its own. The pulse is a pure function of play time and the seed, so the baseline can pose it.
 
 // When and where each glowworm was caught this run; a catch lasts until a fresh run.
 const caught = new Map<number, { time: number; at: Point }>();
@@ -25,35 +26,45 @@ function inRect({ x, y }: Point, box: Rect): boolean
     return x + 2 > box.x && x < box.x + box.width && y > box.y && y - 2 < box.y + box.height;
 }
 
-/** Whether a glowworm not yet caught sits inside the rect: a swing started then is a low sweep. */
-export function glowwormIn(box: Rect): boolean
+// The stage at world x, an index into level.stages.
+function stageAt(x: number): number
 {
-    return level.glowworms.some((g, i) => !caught.has(i) && inRect(g, box));
+    let stage = 0;
+    level.stages.forEach((s, i) =>
+    {
+        if (s.left <= x) {stage = i;}
+    });
+    return stage;
 }
 
-/** Catches every glowworm not yet caught inside the net's rect; returns how many it caught. */
+/** How many glowworms the jar holds with the traveler at world x: the one caught in that stage, if any. */
+export function jarCount(x: number): number
+{
+    const stage = stageAt(x);
+    return [...caught.keys()].filter(i => stageAt(level.glowworms[i]?.x ?? -Infinity) === stage).length;
+}
+
+/** Whether a glowworm not yet caught sits inside the rect while the jar is empty: a swing started then is a low sweep. */
+export function glowwormIn(box: Rect): boolean
+{
+    return !jarCount(box.x) && level.glowworms.some((g, i) => !caught.has(i) && inRect(g, box));
+}
+
+/** Catches one glowworm not yet caught inside the net's rect, if the jar is empty; returns how many it caught. */
 export function catchGlowworms(box: Rect): number
 {
-    let count = 0;
-    level.glowworms.forEach((g, i) =>
-    {
-        if (caught.has(i) || !inRect(g, box)) {return;}
-        caught.set(i, { time: clock.play, at: { x: g.x + 1, y: g.y - 1 } });
-        count++;
-    });
-    return count;
+    if (jarCount(box.x)) {return 0;}
+    const i = level.glowworms.findIndex((g, j) => !caught.has(j) && inRect(g, box));
+    const g = level.glowworms[i];
+    if (!g) {return 0;}
+    caught.set(i, { time: clock.play, at: { x: g.x + 1, y: g.y - 1 } });
+    return 1;
 }
 
 /** Lets every glowworm go, for a fresh run. */
 export function clearGlowworms(): void
 {
     caught.clear();
-}
-
-/** How many glowworms the jar holds: those caught this run. */
-export function jarCount(): number
-{
-    return caught.size;
 }
 
 /** Play time of the latest glowworm caught this run, for the net's flash. */
@@ -136,7 +147,7 @@ const jarRoles: Record<string, Role> = { k: "kit", f: "foam", g: "glowworm" };
 /** Draws the jar on the traveler's belt, behind the hip, while it holds a glowworm. */
 export function drawJar(t: Traveler, sway: number): void
 {
-    if (!caught.size) {return;}
+    if (!jarCount(t.x)) {return;}
     const x = Math.round(t.x + sway - (t.facing > 0 ? 6 : -4));
     const y = Math.round(t.y) - 8;
     drawHalo(x, y + 1, 3, 3, pulse(7.3, clock.play));
