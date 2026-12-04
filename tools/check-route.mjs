@@ -6,7 +6,8 @@ import { gamePage } from "./baseline/browser.mjs";
 // ?stage=grove and ?stage=fallen (the second and third stages alone), stepping frames by hand. On each: the demo reaches every stage's finish, is
 // carried to the next stage's start and loops to a fresh run, then keyboard play crosses again
 // with a deliberate miss at the first stage's second gap (the aqueduct's water, the grove's
-// pond or the fallen wood's rising brook), which must respawn at the checkpoint before it.
+// pond or the fallen wood's rising brook), which must respawn at the checkpoint before it. Each
+// jump lets go of Right once it falls over its landing, as the demo does.
 // Weather time must run on across joins and respawns and restart with a fresh run; the hour never
 // restarts. Keyboard play
 // also catches the first stage's first chest-height moth with the net (X), and opens the journal
@@ -14,8 +15,8 @@ import { gamePage } from "./baseline/browser.mjs";
 // swing, which must not count as a moth. Catches must last through the respawn and the joins and be
 // gone with the next fresh run; the jar's glowworm lasts through the respawn and is let go at the
 // join. Each rare moth must keep out of reach of an unlit traveler and spiral in to a lit one. Up is held
-// throughout, so ropes and handholds are climbed on the way past; Space leaps off each rope near
-// its top.
+// throughout, so ropes and handholds are climbed on the way past; Space leaps off each rope a
+// little below its top.
 
 const browser = await chromium.launch();
 try {
@@ -101,10 +102,23 @@ try {
         const leapOff = async rope => {
             await page.evaluate(
                 z => window.advanceUntil(({ traveler: t }) =>
-                    t.climbing && Math.abs(t.x - z.x - 1) <= 3 && t.y <= z.y + 12),
+                    t.climbing && Math.abs(t.x - z.x - 1) <= 3 && t.y <= z.y + 30),
                 rope
             );
             await page.keyboard.press("Space");
+        };
+        // A jump carries farther than stepping stones are spaced: Right is let go once the
+        // traveler falls over a spot 12 px onto the solid below, and held again on landing.
+        const steerToLanding = async () => {
+            await page.evaluate(() => window.advanceUntil(({ traveler: t }) => !t.grounded));
+            await page.evaluate(() =>
+                window.advanceUntil(({ level, traveler: t }) =>
+                    t.grounded || t.climbing || (t.vy > 0 && level.solids.some(s =>
+                        s.y >= t.y && t.x >= s.x + 12 && t.x <= s.x + s.width - 3)))
+            );
+            await page.keyboard.up("ArrowRight");
+            await page.evaluate(() => window.advanceUntil(({ traveler: t }) => t.grounded || t.climbing));
+            await page.keyboard.down("ArrowRight");
         };
         for (const [index, { start, finish }] of stages.entries()) {
             const inStage = x => x > start.x && x < finish.x;
@@ -170,10 +184,12 @@ try {
                     );
                 await approach();
                 // A deliberate miss at the first stage's second gap returns to the checkpoint
-                // before it, and the weather carries on through the respawn.
+                // before it, and the weather carries on through the respawn. Up is let go for it:
+                // the soft fall would otherwise drift onto a rope over the gap.
                 if (index === 0 && n === 1) {
                     const checkpoint = level.checkpoints.findLast(p => p.x < edge.x);
                     const before = await weatherNow();
+                    await page.keyboard.up("ArrowUp");
                     await page.evaluate(
                         p => window.advanceUntil(({ traveler: t }) => t.x === p.x && t.y === p.y),
                         checkpoint
@@ -181,9 +197,11 @@ try {
                     assert.ok((await weatherNow()) > before, "a respawn keeps the weather");
                     assert.equal(await moths(), 1, "a respawn keeps the catch");
                     if (glowworm) assert.equal(await glowworms(), 1, "a respawn keeps the jar");
+                    await page.keyboard.down("ArrowUp");
                     await approach();
                 }
                 await page.keyboard.press("Space");
+                await steerToLanding();
             }
             const last = edges.at(-1).x;
             for (const rope of stageRopes.filter(z => z.x > last)) await leapOff(rope);

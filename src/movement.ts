@@ -18,6 +18,11 @@ const jumpEdges = spatial(level.jumpEdges, p => [p.x, p.x]);
 
 const halfWidth = 3;
 const height = 14;
+// The jump arc: gravity, the apex a jump rises to, and the fall speed air drag (and the cape) cap.
+const gravity = 560;
+const jumpApex = 33;
+const jumpSpeed = Math.sqrt(2 * gravity * jumpApex);
+const maxFallSpeed = 160;
 // The stage being played, an index into level.stages, and the checkpoint a fall returns to.
 let stage = 0;
 let checkpoint = required(level.stages[0], "the first stage").start;
@@ -150,10 +155,21 @@ function moveVertical(dy: number): void
     t.y = y;
 }
 
+// A jump carries farther than stepping stones are spaced, so the demo stops steering once it is
+// falling over a landing spot a little way onto the solid below, as a player would.
+const landingInset = 12;
+function overLanding(t: Traveler): boolean
+{
+    if (t.grounded || t.climbing || t.vy <= 0) {return false;}
+    return solids
+        .near(t.x, t.x)
+        .some(s => s.y >= t.y && t.x >= s.x + landingInset && t.x <= s.x + s.width - halfWidth);
+}
+
 function guideTraveler(): void
 {
     clearInput();
-    held.add("ArrowRight");
+    if (!overLanding(traveler)) {held.add("ArrowRight");}
 
     if (
         traveler.grounded &&
@@ -176,8 +192,8 @@ function guideTraveler(): void
     {
         held.add("ArrowUp");
     }
-    // Leap on from a rope a little below its top, so the next rope is still caught on the way down.
-    if (rope && traveler.y <= rope.y + 12) {pressed.add("jump");}
+    // Leap on from a rope a little below its top, so the next rope is caught on the way down instead of flown over.
+    if (rope && traveler.y <= rope.y + 30) {pressed.add("jump");}
     // Swing at a moth just ahead, for show: the demo's way never depends on a catch.
     const ahead = forehandBox(traveler);
     if (traveler.grounded && creatureIn({ ...ahead, x: ahead.x + 10 * traveler.facing }, traveler)) {pressed.add("swing");}
@@ -204,7 +220,7 @@ function steer(t: Traveler, dt: number): boolean
     const right = held.has("ArrowRight") || held.has("KeyD");
     const direction = Number(right) - Number(left);
     if (direction && t.dashTime <= 0) {t.facing = direction > 0 ? 1 : -1;}
-    if (pressed.has("jump") && (t.grounded || rope)) {t.vy = -205;}
+    if (pressed.has("jump") && (t.grounded || rope)) {t.vy = -jumpSpeed;}
     if (pressed.has("dash") && t.dashReady)
     {
         t.dashTime = 0.14;
@@ -267,7 +283,7 @@ function climbOrFall(t: Traveler, dt: number): void
     }
     else
     {
-        t.vy += 800 * dt;
+        t.vy = Math.min(t.vy + gravity * dt, maxFallSpeed);
         moveVertical(t.vy * dt);
     }
 }
