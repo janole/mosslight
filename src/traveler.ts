@@ -1,5 +1,6 @@
 import { required } from "./assert.ts";
 import { camera, ctx } from "./canvas.ts";
+import { clock } from "./clock.ts";
 import { color, drawKeyed, forestPalettes, type KeyedImage, type Paint, paintKeyed, type Role } from "./palette.ts";
 import type { Point, Pose, Stroke, Traveler } from "./types.ts";
 
@@ -112,15 +113,6 @@ function pose(
         shoulder: { x: Math.ceil(lean / 2) + 1, y: headY + 12 },
     };
 }
-// A pose with its hanging arm, and the same body without it, painted when first needed, for while
-// the net arm swings.
-function withNetArm(body: (arm: Arm | null) => Pose): (armless: boolean) => Pose
-{
-    const armed = body(hanging);
-    let bare: Pose | undefined;
-    return armless => (armless ? (bare ??= body(null)) : armed);
-}
-
 const hanging: Arm = [0, [".ms", ".sd", "..tf", "..bb"]];
 // A running arm at swing s, from -1 (back) to 1 (forward): the sleeve hangs
 // from a fixed shoulder, the elbow trails and the hand reaches furthest,
@@ -174,30 +166,31 @@ const gathered: Pattern = [
     ".......kkk",
 ];
 const tucked: Pattern = ["...dddbbbb", "...dbb..tb", "..dk...bb", ".kk...bd", "......kkk"];
+// A body frame: everything of a pose but the cape, which the traveler eases toward the contour
+// the frame asks for. Body names its frame in the pose cache.
+interface Frame {
+    body: string;
+    headY: number;
+    legs: Pattern;
+    cape: Contour;
+    reaching?: boolean;
+    lean?: number;
+    arm?: Arm | null;
+}
+
 const idlePeriod = 2.4;
-const idlePoses = Array.from({ length: 48 }, (_, frame) =>
+// Standing, the cape breathes on one slow wave from the shoulder down to the hem.
+function idleCape(idleTime: number): Contour
 {
-    const phase = (frame * 2 * Math.PI) / 48;
-    const shoulder = Math.sin(phase);
-    const fold = Math.sin(phase - 0.8);
-    const hem = Math.sin(phase - 1.6);
-    return withNetArm(arm =>
-        pose(
-            -25,
-            planted,
-            [
-                [-7.5 + 0.8 * shoulder, -14],
-                [-12 + 1.6 * fold, -5],
-                [-6 + 1.4 * hem, -3],
-            ],
-            false,
-            0,
-            arm,
-        ),
-    );
-});
-// While running the cape streams behind on its own slow ripple, decoupled
-// from the four-step leg cycle so it trails the stride instead of flapping.
+    const phase = (idleTime / idlePeriod) * 2 * Math.PI;
+    return [
+        [-7.5 + 0.8 * Math.sin(phase), -14],
+        [-12 + 1.6 * Math.sin(phase - 0.8), -5],
+        [-6 + 1.4 * Math.sin(phase - 1.6), -3],
+    ];
+}
+// While running the cape streams behind on one long, slow wave that travels from the shoulder to
+// the hem, decoupled from the four-step leg cycle so it trails the stride instead of flapping.
 // The hood, neck and arm shift ahead of the hips to lean into the run.
 const runLegs: [headY: number, legs: Pattern][] = [
     [-23, extended],
@@ -206,150 +199,175 @@ const runLegs: [headY: number, legs: Pattern][] = [
     [-24, gathered],
 ];
 const runLean = 2;
-const rippleLength = 60;
-const rippleFrames = 20;
+const runWave = 112;
 const armFrames = 12;
-const runPoses = new Map<string, Pose>();
-// The arm swings on a smooth curve over the 28 px leg cycle, forward at the
-// first stride pose and back at the third.
-function runPose(stride: number, armless: boolean): Pose
+function runCape(stride: number): Contour
+{
+    const phase = (stride / runWave) * 2 * Math.PI;
+    return [
+        [-10.5 + 0.5 * Math.sin(phase), -12.5],
+        [-19 + 1.2 * Math.sin(phase - 1.2), -11.5 + 1.8 * Math.sin(phase - 1.2)],
+        [-9 + 1 * Math.sin(phase - 2.4), -5 + 0.8 * Math.sin(phase - 2.4)],
+    ];
+}
+// The arm swings on a smooth curve over the 28 px leg cycle, forward at the first stride pose and
+// back at the third.
+function runFrame(stride: number, armless: boolean): Frame
 {
     const leg = Math.floor(stride / 7) % runLegs.length;
-    const ripple = Math.floor((stride / rippleLength) * rippleFrames) % rippleFrames;
     const arm = Math.floor((stride / 28) * armFrames) % armFrames;
-    const key = leg + "," + ripple + "," + (armless ? "net" : arm);
-    let cached = runPoses.get(key);
-    if (!cached)
-    {
-        const [headY, legs] = required(runLegs[leg], "a run leg");
-        const phase = (ripple * 2 * Math.PI) / rippleFrames;
-        const swing = Math.cos(((arm - 1) * 2 * Math.PI) / armFrames);
-        cached = pose(
-            headY,
-            legs,
-            [
-                [-10.5 + 0.4 * Math.sin(phase), -12.5],
-                [-19 + 0.8 * Math.sin(phase - 1), -12 + 1.2 * Math.sin(phase - 1)],
-                [-9 + 0.8 * Math.sin(phase - 2), -5 + 0.5 * Math.sin(phase - 2)],
-            ],
-            false,
-            runLean,
-            armless ? null : swungArm(swing),
-        );
-        runPoses.set(key, cached);
-    }
-    return cached;
+    const [headY, legs] = required(runLegs[leg], "a run leg");
+    return {
+        body: "run" + leg + "," + (armless ? "net" : arm),
+        headY,
+        legs,
+        cape: runCape(stride),
+        lean: runLean,
+        arm: armless ? null : swungArm(Math.cos(((arm - 1) * 2 * Math.PI) / armFrames)),
+    };
 }
-const pushOff = withNetArm(arm =>
-    pose(
-        -24,
-        extended,
-        [
-            [-8, -13],
-            [-14, -3],
-            [-6, -2],
-        ],
-        false,
-        0,
-        arm,
-    ),
-);
-const apex = withNetArm(arm =>
-    pose(
-        -21,
-        tucked,
-        [
-            [-12, -12],
-            [-20, -13],
-            [-10, -5],
-        ],
-        false,
-        0,
-        arm,
-    ),
-);
-const falling = withNetArm(arm =>
-    pose(
-        -23,
-        planted,
-        [
-            [-10, -19],
-            [-18, -22],
-            [-10, -9],
-        ],
-        false,
-        0,
-        arm,
-    ),
-);
-const landing = withNetArm(arm =>
-    pose(
-        -21,
-        planted,
-        [
-            [-9, -14],
-            [-17, -18],
-            [-11, -6],
-        ],
-        false,
-        0,
-        arm,
-    ),
-);
-const dashPose = withNetArm(arm =>
-    pose(
-        -19,
-        extended,
-        [
-            [-14, -12],
-            [-26, -14],
-            [-17, -6],
-        ],
-        false,
-        0,
-        arm,
-    ),
-);
-const climbPoses = [
-    pose(
-        -23,
-        tucked,
-        [
-            [-6, -12],
-            [-9, -3],
-            [-4, -3],
-        ],
-        true,
-    ),
-    pose(
-        -24,
-        gathered,
-        [
-            [-7, -13],
-            [-10, -5],
-            [-4, -3],
-        ],
-        true,
-    ),
-];
 
-// Picks the pre-drawn frame for the traveler's current state; armless while the net is out.
-function travelerPose(t: Traveler, armless: boolean): Pose
+// In the air the cape follows the vertical speed: it trails low on the rise, floats behind at the
+// top and lifts and spreads on the way down, a little behind and above the shoulders, like a
+// parachute.
+const riseCape: Contour = [[-8, -13], [-14, -3], [-6, -2]];
+const apexCape: Contour = [[-11, -12], [-19, -9], [-10, -4]];
+const fallCape: Contour = [[-10, -15], [-19, -16], [-11, -6]];
+const riseSpeed = 150;
+const fallSpeed = 120;
+function blend(a: Contour, b: Contour, u: number): Contour
 {
-    if (t.climbing) {return required(climbPoses[Math.floor(t.y / 5) % 2], "a climb pose");}
-    if (t.dashTime > 0) {return dashPose(armless);}
+    const e = u * u * (3 - 2 * u);
+    return a.map(([x, y], i) =>
+    {
+        const [bx, by] = required(b[i], "a contour vertex");
+        return [x + (bx - x) * e, y + (by - y) * e];
+    }) as Contour;
+}
+function airCape(vy: number, time: number): Contour
+{
+    if (vy <= 0) {return blend(riseCape, apexCape, Math.max(0, 1 + vy / riseSpeed));}
+    const fall = Math.min(1, vy / fallSpeed);
+    const [upper, [tx, ty], [lx, ly]] = blend(apexCape, fallCape, fall);
+    // A falling cape catches the air and ripples gently along its hem.
+    const flutter = fall * Math.sin(time * 4.5);
+    return [upper, [tx, ty + 0.8 * flutter], [lx + 0.6 * Math.sin(time * 4.5 - 1), ly]];
+}
+
+// Picks the body frame and target cape for the traveler's current state; armless while the net is out.
+function travelerFrame(t: Traveler, armless: boolean, time: number): Frame
+{
+    const arm = armless ? null : hanging;
+    const net = armless ? "net" : "";
+    if (t.climbing)
+    {
+        const high = Math.floor(t.y / 5) % 2 === 1;
+        return high
+            ? { body: "climb1", headY: -24, legs: gathered, cape: [[-7, -13], [-10, -5], [-4, -3]], reaching: true }
+            : { body: "climb0", headY: -23, legs: tucked, cape: [[-6, -12], [-9, -3], [-4, -3]], reaching: true };
+    }
+    if (t.dashTime > 0)
+    {
+        return { body: "dash" + net, headY: -19, legs: extended, cape: [[-14, -12], [-26, -14], [-17, -6]], arm };
+    }
     if (!t.grounded)
     {
-        if (t.vy < -55) {return pushOff(armless);}
-        if (t.vy > 55) {return falling(armless);}
-        return apex(armless);
+        const cape = airCape(t.vy, time);
+        if (t.vy < -55) {return { body: "rise" + net, headY: -24, legs: extended, cape, arm };}
+        if (t.vy > 55) {return { body: "fall" + net, headY: -23, legs: planted, cape, arm };}
+        return { body: "apex" + net, headY: -21, legs: tucked, cape, arm };
     }
-    if (t.landingTime > 0) {return landing(armless);}
-    if (t.walking) {return runPose(t.stride, armless);}
-    return required(
-        idlePoses[Math.floor((t.idleTime / idlePeriod) * idlePoses.length) % idlePoses.length],
-        "an idle pose",
-    )(armless);
+    if (t.landingTime > 0)
+    {
+        return { body: "land" + net, headY: -21, legs: planted, cape: [[-9, -13], [-16, -10], [-10, -5]], arm };
+    }
+    if (t.walking) {return runFrame(t.stride, armless);}
+    return { body: "idle" + net, headY: -25, legs: planted, cape: idleCape(t.idleTime), arm };
+}
+
+// The cape's vertices each follow their target on a damped spring, the shoulder quickest and the
+// hem slowest, so turns, landings, starts and stops blend and a change travels down the cloth.
+// A traveler set afresh (a respawn, the baseline harness) or a jump in time snaps it in place.
+const stiffness = [20, 12, 10];
+const damping = 0.8;
+// A drawn vertex holds still until the eased one has moved this far, so no hem pixel flickers;
+// it then moves on a quarter-pixel grid, which bounds the cached frames.
+const hold = 0.5;
+const grid = 4;
+interface Cape {
+    traveler: Traveler | null;
+    time: number;
+    facing: number;
+    at: number[];
+    speed: number[];
+    drawn: number[];
+}
+const cape: Cape = { traveler: null, time: 0, facing: 1, at: [], speed: [], drawn: [] };
+
+function easeCape(t: Traveler, target: Contour, time: number): Contour
+{
+    const goal = target.flat();
+    const dt = time - cape.time;
+    if (cape.traveler !== t || dt < 0 || dt > 0.25)
+    {
+        cape.at = [...goal];
+        cape.speed = goal.map(() => 0);
+        cape.drawn = [...goal];
+    }
+    else
+    {
+        // A turn flips the cloth to the new back, still close to the body, to swing out from there.
+        if (t.facing !== cape.facing)
+        {
+            cape.at = cape.at.map((v, i) => (i % 2 === 0 ? v * 0.3 : v));
+            cape.speed = cape.speed.map(() => 0);
+        }
+        const steps = Math.ceil(dt * 120);
+        for (let s = 0; s < steps; s++)
+        {
+            const h = dt / steps;
+            goal.forEach((g, i) =>
+            {
+                const w = required(stiffness[Math.floor(i / 2)], "a cape stiffness");
+                const at = required(cape.at[i], "a cape vertex");
+                const speed = required(cape.speed[i], "a cape speed");
+                const v = speed + (w * w * (g - at) - 2 * damping * w * speed) * h;
+                cape.speed[i] = v;
+                cape.at[i] = at + v * h;
+            });
+        }
+        cape.drawn = cape.drawn.map((d, i) =>
+        {
+            const at = required(cape.at[i], "a cape vertex");
+            return Math.abs(at - d) < hold ? d : Math.round(at * grid) / grid;
+        });
+    }
+    cape.traveler = t;
+    cape.time = time;
+    cape.facing = t.facing;
+    const d = cape.drawn;
+    return [
+        [required(d[0], "x"), required(d[1], "y")],
+        [required(d[2], "x"), required(d[3], "y")],
+        [required(d[4], "x"), required(d[5], "y")],
+    ];
+}
+
+// Painted poses by body frame and drawn cape, cleared when it grows past a few thousand.
+const poses = new Map<string, Pose>();
+function travelerPose(t: Traveler, armless: boolean, time: number): Pose
+{
+    const frame = travelerFrame(t, armless, time);
+    const contour = easeCape(t, frame.cape, time);
+    const key = frame.body + ":" + contour.flat().join(",");
+    let cached = poses.get(key);
+    if (!cached)
+    {
+        if (poses.size > 4000) {poses.clear();}
+        cached = pose(frame.headY, frame.legs, contour, frame.reaching, frame.lean, frame.arm === undefined ? hanging : frame.arm);
+        poses.set(key, cached);
+    }
+    return cached;
 }
 
 /** How long a swing of the net takes, in seconds. */
@@ -475,7 +493,7 @@ function drawNet(t: Traveler, shoulder: Point, flash: boolean): void
 export function drawTraveler(t: Traveler, sway: number, flash: boolean): void
 {
     const netOut = !t.climbing && (t.swing > 0 || t.netHold > 0);
-    const { image, origin, shoulder } = travelerPose(t, netOut);
+    const { image, origin, shoulder } = travelerPose(t, netOut, clock.play);
     const x = Math.round(t.x - camera.x) + sway;
     const y = Math.round(t.y);
     // The shoulder pixel's left edge in the world; a traveler facing west is drawn mirrored.
