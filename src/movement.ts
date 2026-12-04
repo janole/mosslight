@@ -18,21 +18,24 @@ const jumpEdges = spatial(level.jumpEdges, p => [p.x, p.x]);
 
 const halfWidth = 3;
 const height = 14;
-// The jump: a quick rise under riseGravity to jumpApex (about 28 px in 0.18 s, stepped by frame),
-// then a slower fall under fallGravity, the cape catching air, that air drag caps at maxFallSpeed.
-// At a run it carries about 50 px, so a stepping stone is landed short of its far edge.
+// The jump launches at jumpSpeed and keeps that speed while Space is held, for up to jumpHoldTime,
+// then arcs over under riseGravity: a tap rises about 9 px, a hold of 0.14 s or more reaches
+// jumpApex (stepped by frame, about 26 px). The fall is slower, under fallGravity, the cape
+// catching air, that air drag caps at maxFallSpeed. A full jump let go at the top carries about
+// 53 px at a run, so a stepping stone is landed short of its far edge.
+// Space held on into the fall opens the cape: capeGravity, and a cap of capeFallSpeed that a faster
+// fall eases down to at capeBraking, for a soft, longer glide.
 // A jump pressed within coyoteTime of walking off a ledge still counts, and one pressed up to
 // jumpBufferTime before landing or reaching a rope leaps the moment the traveler can.
-// Letting go of Space while still rising faster than hopSpeed cuts the rise to it, once per jump,
-// so a tap hops about hopApex above the point of release. The rise is quick, so hopApex sits low:
-// a tap of a frame or two gives about a third of the full height, a press of 0.1 s nearly all of it.
 const riseGravity = 1500;
 const fallGravity = 0.6 * riseGravity;
-const jumpApex = 30;
-const jumpSpeed = Math.sqrt(2 * riseGravity * jumpApex);
-const hopApex = 5;
-const hopSpeed = Math.sqrt(2 * riseGravity * hopApex);
+const jumpApex = 26;
+const jumpSpeed = 150;
+const jumpHoldTime = (jumpApex - jumpSpeed * jumpSpeed / (2 * riseGravity)) / jumpSpeed;
 const maxFallSpeed = 155;
+const capeGravity = 0.4 * fallGravity;
+const capeFallSpeed = 85;
+const capeBraking = 600;
 const coyoteTime = 0.09;
 const jumpBufferTime = 0.1;
 // The stage being played, an index into level.stages, and the checkpoint a fall returns to.
@@ -44,14 +47,16 @@ let regrabTime = 0;
 // Time left to jump after walking off a ledge, and on a jump pressed before it could be taken.
 let coyote = 0;
 let bufferedJump = 0;
-// Whether letting go of Space may still cut the current jump's rise.
-let cuttable = false;
+// Time left to keep rising at jumpSpeed while Space stays held, and whether the cape opens on the fall.
+let jumpHold = 0;
+let capeOpen = false;
 function spawnTraveler(): Traveler
 {
     rope = null;
     coyote = 0;
     bufferedJump = 0;
-    cuttable = false;
+    jumpHold = 0;
+    capeOpen = false;
     return {
         ...checkpoint,
         vy: 0,
@@ -179,8 +184,8 @@ function guideTraveler(): void
 {
     clearInput();
     held.add("ArrowRight");
-    // Space stays held, so every demo jump is the full one.
-    held.add("Space");
+    // Space stays held through the rise, so every demo jump is the full one, and is let go at the top.
+    if (traveler.grounded || traveler.climbing || traveler.vy < 0) {held.add("Space");}
 
     if (
         traveler.grounded &&
@@ -224,13 +229,10 @@ export function setDemonstrating(on: boolean): void
     demonstrating = on;
 }
 
-// Steers from the keys and moves across; returns whether a dash is carrying the traveler.
-function steer(t: Traveler, dt: number): boolean
+// Takes a pressed or buffered jump when the traveler can; returns whether it leaps this step.
+// Letting go of Space ends the sustained rise and keeps the cape closed.
+function jumpOnPress(t: Traveler, dt: number): boolean
 {
-    const left = held.has("ArrowLeft") || held.has("KeyA");
-    const right = held.has("ArrowRight") || held.has("KeyD");
-    const direction = Number(right) - Number(left);
-    if (direction && t.dashTime <= 0) {t.facing = direction > 0 ? 1 : -1;}
     if (pressed.has("jump")) {bufferedJump = jumpBufferTime;}
     // Walking off a ledge leaves a moment to jump; a jump or a dash carrying off it does not.
     if (t.grounded) {coyote = coyoteTime;}
@@ -241,16 +243,27 @@ function steer(t: Traveler, dt: number): boolean
         t.vy = -jumpSpeed;
         bufferedJump = 0;
         coyote = 0;
-        cuttable = true;
+        jumpHold = jumpHoldTime;
+        capeOpen = true;
     }
-    if (cuttable && t.vy < -hopSpeed && !held.has("Space"))
+    if (!held.has("Space"))
     {
-        t.vy = -hopSpeed;
-        cuttable = false;
+        jumpHold = 0;
+        capeOpen = false;
     }
-    if (t.vy >= -hopSpeed) {cuttable = false;}
     bufferedJump = Math.max(0, bufferedJump - dt);
     coyote = Math.max(0, coyote - dt);
+    return jumping;
+}
+
+// Steers from the keys and moves across; returns whether a dash is carrying the traveler.
+function steer(t: Traveler, dt: number): boolean
+{
+    const left = held.has("ArrowLeft") || held.has("KeyA");
+    const right = held.has("ArrowRight") || held.has("KeyD");
+    const direction = Number(right) - Number(left);
+    if (direction && t.dashTime <= 0) {t.facing = direction > 0 ? 1 : -1;}
+    const jumping = jumpOnPress(t, dt);
     if (pressed.has("dash") && t.dashReady)
     {
         t.dashTime = 0.14;
@@ -311,11 +324,25 @@ function climbOrFall(t: Traveler, dt: number): void
             t.grounded = true;
         }
     }
-    else
-    {
-        t.vy = Math.min(t.vy + (t.vy < 0 ? riseGravity : fallGravity) * dt, maxFallSpeed);
-        moveVertical(t.vy * dt);
-    }
+    else {fly(t, dt);}
+    if (t.climbing) {capeOpen = false;}
+}
+
+// Moves through the air: the sustained rise, the arc over, then the fall, gliding if the cape is open.
+function fly(t: Traveler, dt: number): void
+{
+    // A ceiling (vy set to 0) ends the sustained rise.
+    if (t.vy >= 0) {jumpHold = 0;}
+    const sustained = jumpHold > 0;
+    jumpHold = Math.max(0, jumpHold - dt);
+    const cape = capeOpen && t.vy >= 0;
+    if (sustained) {t.vy = -jumpSpeed;}
+    // The open cape eases a faster fall down to its own cap rather than clamping it.
+    else if (cape && t.vy > capeFallSpeed) {t.vy = Math.max(capeFallSpeed, t.vy - capeBraking * dt);}
+    else if (cape) {t.vy = Math.min(t.vy + capeGravity * dt, capeFallSpeed);}
+    else {t.vy = Math.min(t.vy + (t.vy < 0 ? riseGravity : fallGravity) * dt, maxFallSpeed);}
+    moveVertical(t.vy * dt);
+    if (t.grounded) {capeOpen = false;}
 }
 
 // Advances the animation timers from how far the traveler moved this step.
