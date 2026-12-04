@@ -61,10 +61,11 @@ for (const stage of ["", "double", "long", "grove"]) {
                     pixels = Math.max(pixels, game.tileStats().pixels);
                 }
                 // The most a tile holds: mid-clearing between dusk and night, both hours in both
-                // weathers, plus the next hour's shower blend.
+                // weathers, plus the next hour's shower blend. Untimed, so it pans in 16 px steps:
+                // the most held matches the 2 px pan on every stage at an eighth of the frames.
                 game.setClock({ play: 20, weather: 20, nightfall: 0.75 });
                 let turning = 0;
-                for (const x of pan(2)) {
+                for (const x of pan(16)) {
                     camera.x = x;
                     game.draw();
                     game.prepareTiles();
