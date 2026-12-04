@@ -7,7 +7,8 @@ import { gamePage } from "./baseline/browser.mjs";
 // carried to the next stage's start and loops to a fresh run, then keyboard play crosses again
 // with a deliberate miss at the first stage's second gap (the aqueduct's water, the grove's
 // pond or the fallen wood's rising brook), which must respawn at the checkpoint before it.
-// Weather time must run on across joins and respawns and restart with a fresh run. Keyboard play
+// Weather time must run on across joins and respawns and restart with a fresh run; the hour never
+// restarts. Keyboard play
 // also catches the first stage's first chest-height moth with the net (X), and opens the journal
 // on its page (J), which pauses play; the catch must last
 // through the respawn and the joins and be gone with the next fresh run. Up is held
@@ -77,6 +78,11 @@ try {
             const after = await weatherNow();
             if (index === 0) assert.ok(after < 1, "a fresh run restarts the weather");
             else assert.ok(after > before, "the weather runs on across a join");
+            // The hour follows play time in a 200 s day, which no run restarts: after its 45 s of
+            // evening, night has fallen until dawn ends.
+            const { play, nightfall } = await page.evaluate(() => window.mosslight.clock);
+            const day = play % 200;
+            if (day > 46 && day < 199) assert.ok(nightfall > 0, "night falls with play time and runs on across a fresh run");
         };
         // The demo plays every stage and loops to a fresh run.
         for (const index of stages.keys()) {
