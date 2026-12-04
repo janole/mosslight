@@ -20,6 +20,7 @@
     "test": "node tools/baseline/compare.mjs && node tools/check-route.mjs && node tools/check-chunks.mjs",
     "ok": "pnpm run build && pnpm run typecheck && pnpm run lint:fix && pnpm run test",
     "qa": "pnpm run build && pnpm run typecheck && pnpm run lint && pnpm run test",
+    "qa:ci": "pnpm run build && pnpm run typecheck && pnpm run lint && node tools/check-route.mjs && node tools/check-chunks.mjs",
     "baseline:update": "vite build && node tools/baseline/capture.mjs",
     "baseline:compare": "vite build && node tools/baseline/compare.mjs",
     "route:check": "vite build && node tools/check-route.mjs",

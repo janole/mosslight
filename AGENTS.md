@@ -9,9 +9,10 @@ change, run:
 pnpm run ok  # => build + typecheck + lint:fix + test
 ```
 
-`pnpm run qa` is the same without `--fix`; CI runs it. `test` runs the pixel
-baseline comparison, the offline route check and the chunk check against the
-built `dist/index.html`. They need Chromium once: `pnpm exec playwright install
+`pnpm run qa` is the same without `--fix`. CI runs `pnpm run qa:ci`, which
+skips the pixel baseline comparison. `test` runs the pixel baseline
+comparison, the offline route check and the chunk check against the built
+`dist/index.html`. They need Chromium once: `pnpm exec playwright install
 chromium`.
 
 For documentation-only changes, do not run the full gate by default.
@@ -41,12 +42,20 @@ Mosslight is one browser game in a single root package, not a workspace:
 
 ## Working Agreement
 
-- Work on `main`, pulled fast-forward from `origin/main`. Push `main`; no
-  branches, no PRs, never force-push.
-- One commit per piece of work, naming what it covers. Keep mechanical
-  reformatting in its own commit, apart from hand-written changes.
+- Every change lands through a pull request against `main`. Branch from a
+  fresh `origin/main` with the house prefixes (`feat/…`, `fix/…`,
+  `refactor/…`, `chore/…`, `docs/…`), ideally in a worktree of its own.
+- Write the PR body from `.github/PULL_REQUEST_TEMPLATE.md`; `gh pr create
+  --body-file` skips the template, so load it deliberately. Open PRs as
+  ready, not drafts.
+- Merge with squash once CI is green: the PR title becomes the one commit on
+  `main`, so name what the change covers. Delete the branch after merging.
+- If the branch falls behind `main`, merge `main` into it. Never rebase a
+  pushed branch, never force-push, never push to `main` directly.
+- Keep mechanical reformatting in its own PR, apart from hand-written changes.
 - Check each change in the built game in a browser, not just with the gate.
-- Prefer additive linear commits; no rebases/amends unless explicitly requested.
+- CI skips the pixel baseline (its references come from macOS Chromium), so
+  `pnpm run ok` locally is the only pixel check: run it before every PR.
 
 ## Architecture Guardrails
 

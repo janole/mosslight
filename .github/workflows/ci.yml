@@ -31,8 +31,10 @@ jobs:
 
       # No esbuild rebuild step: Vite 8 bundles with Rolldown, so the tree has no esbuild.
 
-      - name: Install Chromium for the pixel, route and chunk checks
+      - name: Install Chromium for the route and chunk checks
         run: pnpm exec playwright install --with-deps chromium
 
+      # No pixel baseline here: the references are captured with macOS Chromium and
+      # Linux Chromium draws some scenes differently. `pnpm run ok` checks pixels locally.
       - name: Run QA
-        run: pnpm qa
+        run: pnpm run qa:ci
