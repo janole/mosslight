@@ -50,9 +50,15 @@ Mosslight is one browser game in a single root package, not a workspace:
 - Write the PR body from `.github/PULL_REQUEST_TEMPLATE.md`; `gh pr create
   --body-file` skips the template, so load it deliberately. Open PRs as
   ready, not drafts.
+- Agents do the whole loop themselves with plain `gh`, under the owner's
+  login: `gh pr create`, then `gh pr merge <n> --squash`. No review or
+  approval step, no bot account, and no generic PR skill (such as
+  `open-pr`) whose rules would override these.
 - Merge with squash once `pnpm run ok` has passed locally; don't wait for CI.
-  The PR title becomes the one commit on `main`, so name what the change
-  covers. Delete the branch after merging.
+  The squash commit on `main` takes the PR title as its subject and the PR
+  body as its message, so name what the change covers in the title and keep
+  the body accurate up to the merge. GitHub deletes the head branch on merge;
+  `--delete-branch` isn't needed.
 - If the branch falls behind `main`, merge `main` into it. Never rebase a
   pushed branch, never force-push, never push to `main` directly.
 - Keep mechanical reformatting in its own PR, apart from hand-written changes.
