@@ -311,6 +311,10 @@ function handholds(g: Brush, landing: Landing, random: Random, paint: Paint): vo
         {
             const reach = 4 + Math.floor(random() * 4);
             stone(g, zone.x + zone.width - reach, reach + 4, () => [y, y + 4], random, paint);
+            // The moon's rim on the hold's top and outer end, transparent until night falls.
+            g.fillStyle = paint("moonEdge");
+            g.fillRect(zone.x + zone.width - reach, y, reach, 1);
+            g.fillRect(zone.x + zone.width - reach, y + 1, 1, 2);
         }
     }
 }

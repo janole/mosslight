@@ -349,6 +349,8 @@ function hollowStump(g: Brush, stump: Landing, paint: Paint): void
             g.fillRect(x - reach, row, reach + 2, 2);
             g.fillStyle = paint("barkLit");
             g.fillRect(x - reach, row, reach, 1);
+            g.fillStyle = paint("moonEdge");
+            g.fillRect(x - reach, row, reach, 1);
         }
     }
     for (let k = 0; k < 3; k++)

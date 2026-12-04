@@ -4,7 +4,7 @@ import { camera, canvas } from "./canvas.ts";
 import { type Layer, layer, levelWidth, type Pass, pieces, useLayers } from "./chunks.ts";
 import { level } from "./level.ts";
 import { deepForestPalettes, forestPalettes, type Paint, type ScenePalettes } from "./palette.ts";
-import { backdrop, bankside, bigTrees, type CloudLight, clouds, foreground, sky, skyRate } from "./scenery.ts";
+import { backdrop, bankside, bigTrees, type CloudLight, clouds, foreground, type OpenSides, sky, skyRate } from "./scenery.ts";
 import { drawHeavens, moonPosition } from "./sky.ts";
 import { ruins, structures } from "./stonework.ts";
 import type { SceneName, SeededRect, Stage } from "./types.ts";
@@ -29,7 +29,7 @@ export interface Scene {
     overSky(): void;
     backdrop: LayerPlan[];
     trees: LayerPlan;
-    ground(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): void;
+    ground(g: CanvasRenderingContext2D, bank: SeededRect, open: OpenSides, paint: Paint): void;
     foreground: LayerPlan;
     // What falls in the three depths of weather, and what it does where it lands.
     weather: { fall(depth: RainLayer): void; settle(): void };
@@ -82,6 +82,14 @@ export interface Look {
 // Stonework and the woodland pieces are the same in every scene; only their palettes follow the stage.
 const ruinPlan: LayerPlan = { rate: 1, build: ruins };
 const structurePlan: LayerPlan = { rate: 1, build: () => [...structures(), ...woodland()] };
+// A bank's end is open unless another bank meets it there.
+function openSides(bank: SeededRect): OpenSides
+{
+    const meets = (x: number): boolean =>
+        level.banks.some(other => other !== bank && other.x <= x && x <= other.x + other.width && other.y < bank.y + bank.height);
+    return { west: !meets(bank.x), east: !meets(bank.x + bank.width) };
+}
+
 // Each scene's banks, drawn in its ground art.
 const floorPlans = new Map<Scene, LayerPlan>();
 function floorPlan(scene: Scene): LayerPlan
@@ -94,14 +102,18 @@ function floorPlan(scene: Scene): LayerPlan
             // Each bank paints inside its own clip, so its extent is the bank itself.
             build: () => [
                 pieces(
-                    level.banks.map(bank => ({
-                        left: bank.x,
-                        right: bank.x + bank.width,
-                        draw: (g: CanvasRenderingContext2D, paint: Paint) =>
-                        {
-                            scene.ground(g, bank, paint);
-                        },
-                    })),
+                    level.banks.map(bank =>
+                    {
+                        const open = openSides(bank);
+                        return {
+                            left: bank.x,
+                            right: bank.x + bank.width,
+                            draw: (g: CanvasRenderingContext2D, paint: Paint) =>
+                            {
+                                scene.ground(g, bank, open, paint);
+                            },
+                        };
+                    }),
                 ),
             ],
         };

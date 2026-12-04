@@ -23,6 +23,8 @@ export const sunset = {
     moonHalo: "rgba(214,226,240,0.4)",
     moonGlow: "rgba(170,195,230,0.3)",
     moonGlowEdge: "rgba(170,195,230,0)",
+    // The moon's rim on the lips of drops and on handholds, which keep the route legible after dark.
+    moonEdge: "rgba(200,216,244,0)",
     // Cloud bands and the storm shadow behind them.
     cloudHigh: "#ab909e",
     cloudHighLit: "#c8a4a4",
@@ -185,6 +187,7 @@ export const rain: Palette = {
     moonHalo: "rgba(190,200,212,0.14)",
     moonGlow: "rgba(150,165,190,0.1)",
     moonGlowEdge: "rgba(150,165,190,0)",
+    moonEdge: "rgba(200,216,244,0)",
     // Cloud bands and the storm shadow behind them.
     cloudHigh: "#5e5870",
     cloudHighLit: "#6a6176",
@@ -343,6 +346,7 @@ export const deepWood: Palette = {
     moonHalo: "rgba(214,226,240,0.4)",
     moonGlow: "rgba(170,195,230,0.3)",
     moonGlowEdge: "rgba(170,195,230,0)",
+    moonEdge: "rgba(200,216,244,0)",
     cloudHigh: "#5f6b6a",
     cloudHighLit: "#67706c",
     cloudLow: "#6e726b",
@@ -484,6 +488,7 @@ export const deepRain: Palette = {
     moonHalo: "rgba(190,200,212,0.14)",
     moonGlow: "rgba(150,165,190,0.1)",
     moonGlowEdge: "rgba(150,165,190,0)",
+    moonEdge: "rgba(200,216,244,0)",
     cloudHigh: "#485a5d",
     cloudHighLit: "#4c5d5e",
     cloudLow: "#4d5e5e",
@@ -612,8 +617,8 @@ export const deepRain: Palette = {
 // Nightfall's keys. Each sets its sky by hand and relights the rest of the scene from the evening
 // key of its weather, depth by depth, so distance and the moon's light stay legible as it darkens.
 
-// The roles of each depth nightfall relights. Roles in none of them (the sky, fireflies, the finish
-// mark, the veil and the moths) keep their own colours.
+// The roles of each depth nightfall relights. Roles in none of them (the sky, the moon's edge,
+// fireflies, the finish mark, the veil and the moths) keep their own colours.
 const depths = {
     // The far ridge, aqueduct and foothill go to a flat blue silhouette against the sky.
     far: ["ridge", "ridgeLit", "aqueduct", "aqueductLit", "aqueductEdge", "aqueductSlit", "aqueductSill", "foothill", "foothillLit", "foothillStone"],
@@ -759,6 +764,7 @@ const dusk: Palette = {
     cloudRim: "rgba(178,196,226,0.15)",
     stormTop: "#4b4560",
     stormBase: "#5f5068",
+    moonEdge: "rgba(200,216,244,0.2)",
 };
 
 /** The forest's night: a deep blue sky full of stars, the clouds dark with moonlit tops. */
@@ -779,6 +785,7 @@ const night: Palette = {
     cloudRim: "rgba(178,196,226,0.85)",
     stormTop: "#151a28",
     stormBase: "#1e2434",
+    moonEdge: "rgba(200,216,244,0.62)",
 };
 
 /** The forest's shower at dusk: an overcast sky barely warmed by the sun gone down. */
@@ -799,6 +806,7 @@ const duskRain: Palette = {
     cloudLowLit: "#6c5a62",
     stormTop: "#3a3748",
     stormBase: "#4a4454",
+    moonEdge: "rgba(176,190,214,0.14)",
 };
 
 /** The forest's shower at night: no stars, the moon a smudge behind the clouds. */
@@ -818,6 +826,7 @@ const nightRain: Palette = {
     cloudRim: "rgba(150,165,190,0.25)",
     stormTop: "#0f121a",
     stormBase: "#171b25",
+    moonEdge: "rgba(176,190,214,0.36)",
 };
 
 /** The deep forest's dusk: a muted amber horizon under a teal sky. */
@@ -840,6 +849,7 @@ const deepDusk: Palette = {
     cloudRim: "rgba(170,196,200,0.12)",
     stormTop: "#3a474c",
     stormBase: "#4b5656",
+    moonEdge: "rgba(196,226,226,0.18)",
 };
 
 /** The deep forest's night: green-black sky, stars and moonlit cloud tops. */
@@ -860,6 +870,7 @@ const deepNight: Palette = {
     cloudRim: "rgba(170,200,204,0.8)",
     stormTop: "#121c20",
     stormBase: "#1a2629",
+    moonEdge: "rgba(196,226,226,0.56)",
 };
 
 /** The deep forest's shower at dusk. */
@@ -880,6 +891,7 @@ const deepDuskRain: Palette = {
     cloudLowLit: "#585c54",
     stormTop: "#33403f",
     stormBase: "#3e4a49",
+    moonEdge: "rgba(170,196,196,0.12)",
 };
 
 /** The deep forest's shower at night. */
@@ -899,6 +911,7 @@ const deepNightRain: Palette = {
     cloudRim: "rgba(150,175,178,0.22)",
     stormTop: "#0d1416",
     stormBase: "#141d1f",
+    moonEdge: "rgba(170,196,196,0.32)",
 };
 
 /** The hours a scene passes through as night falls: the evening it opens in, dusk once the sun is down, and night. */

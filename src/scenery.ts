@@ -573,8 +573,32 @@ function bankFerns(g: CanvasRenderingContext2D, bank: SeededRect, random: Random
     }
 }
 
-/** The forest's bank: earth, buried rocks, turf, tufts, roots and ferns, from the bank's seed. */
-export function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: Paint): void
+// The moon catches the lip of each open end: down the west face, which faces it, and a shorter,
+// broken trace down the east. Transparent until night falls.
+function bankLips(g: CanvasRenderingContext2D, bank: SeededRect, open: OpenSides, paint: Paint): void
+{
+    g.fillStyle = paint("moonEdge");
+    if (open.west)
+    {
+        g.fillRect(0, 0, 1, 18);
+        g.fillRect(1, 0, 1, 5);
+        for (let row = 19; row < 34; row += 2) {g.fillRect(0, row, 1, 1);}
+    }
+    if (open.east)
+    {
+        g.fillRect(bank.width - 1, 0, 1, 12);
+        for (let row = 13; row < 26; row += 2) {g.fillRect(bank.width - 1, row, 1, 1);}
+    }
+}
+
+/** Which ends of a bank drop away, with no bank touching them. */
+export interface OpenSides {
+    west: boolean;
+    east: boolean;
+}
+
+/** The forest's bank: earth, buried rocks, turf, tufts, roots and ferns, from the bank's seed, and the moon on its open lips. */
+export function bankside(g: CanvasRenderingContext2D, bank: SeededRect, open: OpenSides, paint: Paint): void
 {
     const random = seededRandom(bank.seed);
     g.save();
@@ -590,6 +614,7 @@ export function bankside(g: CanvasRenderingContext2D, bank: SeededRect, paint: P
     bankTufts(g, bank, random, paint);
     bankRoots(g, bank, random, paint);
     bankFerns(g, bank, random, paint);
+    bankLips(g, bank, open, paint);
     g.restore();
 }
 
