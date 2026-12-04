@@ -462,6 +462,7 @@ const trailhead: Segment = {
     banks: [{ x: 0, y: 170, width: 300, height: 100, seed: 10101 }],
     trees: [
         { x: 8, y: 170, scale: 0.95, facing: 1, seed: 10102 },
+        { x: 130, y: 170, scale: 0.7, facing: -1, seed: 10108 },
         { x: 236, y: 170, scale: 1.1, facing: -1, seed: 10103 },
     ],
     // A glowworm in the shelter of the pine's roots.
@@ -513,10 +514,13 @@ const frozenStream: Segment = {
         { x: 186, y: 184 },
         { x: 256, y: 180 },
     ],
-    trees: [{ x: 350, y: 170, scale: 0.9, facing: -1, seed: 10306 }],
+    trees: [
+        { x: 46, y: 170, scale: 0.75, facing: 1, seed: 10307 },
+        { x: 350, y: 170, scale: 0.9, facing: -1, seed: 10306 },
+    ],
     creatures: [duskMoth(330, 152, 25.2)],
 };
-// A rest under two big pines.
+// A rest under big pines, where someone has built a snowman.
 const pinewood: Segment = {
     width: 260,
     entryY: 170,
@@ -524,9 +528,11 @@ const pinewood: Segment = {
     checkpoints: [{ x: 40, y: 170 }],
     banks: [{ x: 0, y: 170, width: 260, height: 100, seed: 10401 }],
     trees: [
+        { x: 18, y: 170, scale: 0.72, facing: -1, seed: 10404 },
         { x: 100, y: 170, scale: 1.15, facing: 1, seed: 10402 },
         { x: 228, y: 170, scale: 0.8, facing: -1, seed: 10403 },
     ],
+    snowmen: [{ x: 160, y: 170, seed: 10405 }],
     creatures: [duskMoth(70, 150, 26.6), duskMoth(180, 136, 27.3)],
 };
 // A cliff face climbed ledge by ledge on its handholds, then a jump down across a cleft to a rock
@@ -547,18 +553,21 @@ const cliff: Segment = {
         { x: 200, y: 98, width: 60, height: 72, seed: 10506, holds: [{ x: 186, y: 95, width: 14, height: 39 }] },
     ],
     jumpEdges: [{ x: 260, y: 98 }],
-    trees: [{ x: 40, y: 170, scale: 0.9, facing: 1, seed: 10507 }],
+    trees: [
+        { x: 40, y: 170, scale: 0.9, facing: 1, seed: 10507 },
+        { x: 362, y: 170, scale: 0.7, facing: -1, seed: 10508 },
+    ],
 };
-// The end of the mountain stage: a hut by the pass, its roof climbed by the ladder on its west
-// wall, with the finish on top. A cairn beside it marks the pass.
+// The end of the mountain stage: a hut by the pass under a pitched roof, climbed by a ladder
+// propped against the roof's west slope, with the finish on its ridge. A cairn beside it marks the pass.
 const hutPass: Segment = {
     width: 380,
     entryY: 170,
     exitY: 170,
     checkpoints: [{ x: 24, y: 170 }],
     banks: [{ x: 0, y: 170, width: 380, height: 100, seed: 10601 }],
-    huts: [{ x: 170, y: 118, width: 84, height: 52, seed: 10602, holds: [{ x: 156, y: 115, width: 14, height: 55 }] }],
-    finish: { x: 212, y: 118 },
+    huts: [{ x: 198, y: 112, width: 28, height: 58, seed: 10602, holds: [{ x: 184, y: 109, width: 14, height: 61 }] }],
+    finish: { x: 212, y: 112 },
     trees: [
         { x: 70, y: 170, scale: 1, facing: -1, seed: 10603 },
         { x: 356, y: 170, scale: 0.85, facing: 1, seed: 10604 },
@@ -611,6 +620,7 @@ export function assemble(plans: StagePlan[]): Level
         floes: [],
         crags: [],
         huts: [],
+        snowmen: [],
         creatures: [],
         glowworms: [],
         checkpoints: [],
@@ -672,6 +682,7 @@ export function assemble(plans: StagePlan[]): Level
         placeAll(stage.falls, segment.falls);
         placeAll(stage.ropeBridges, segment.ropeBridges);
         placeAll(stage.floes, segment.floes);
+        placeAll(stage.snowmen, segment.snowmen);
         placeAll(stage.creatures, segment.creatures);
         placeAll(stage.glowworms, segment.glowworms);
         stage.ruins.push(...(segment.ruins ?? []).map(place));

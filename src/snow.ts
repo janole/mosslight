@@ -1,3 +1,4 @@
+import { chimneyTop } from "./alpine.ts";
 import { required } from "./assert.ts";
 import { type RainLayer, weather } from "./atmosphere.ts";
 import { camera, canvas, ctx, seededRandom } from "./canvas.ts";
@@ -7,7 +8,7 @@ import { color, type Role } from "./palette.ts";
 import { spatialRects } from "./spatial.ts";
 import type { Rect } from "./types.ts";
 
-// The mountains' weather: the shower's cycle brings snow instead of rain. Flakes drift slowly down
+// The mountains' weather and their huts' chimney smoke. The shower's cycle brings snow instead of rain. Flakes drift slowly down
 // in the rain's three depths, swaying, and leaning with the wind as it gusts; where they land on
 // the ground they lie a moment before they settle in. Like the rain, everything is a pure function
 // of time and camera.
@@ -118,6 +119,30 @@ export function drawSettling(): void
         if (top === null) {continue;}
         ctx.globalAlpha = 1 - age / settleLife;
         ctx.fillRect(Math.round(x - camera.x), top - 1, hash(cycle, i) < 0.3 ? 2 : 1, 1);
+    }
+    ctx.restore();
+}
+
+/** Draws the smoke rising from the chimney of each hut in view, puffs swelling and fading as the wind carries them west. */
+export function drawChimneySmoke(): void
+{
+    const puffs = 12;
+    ctx.save();
+    ctx.fillStyle = color("smoke");
+    for (const hut of level.huts)
+    {
+        const top = chimneyTop(hut);
+        if (top.x < camera.x - 20 || top.x > camera.x + canvas.width + 80) {continue;}
+        for (let i = 0; i < puffs; i++)
+        {
+            const age = (clock.play * 0.2 + i / puffs) % 1;
+            const r = 1.5 + age * 5;
+            const x = top.x - camera.x - age * 30 - 3 * age * Math.sin(clock.play * 0.9 + i * 1.7);
+            const y = top.y - age * 66;
+            ctx.globalAlpha = Math.min(1, age * 12) * (1 - age);
+            ctx.fillRect(Math.round(x - r), Math.round(y - r * 0.6), Math.round(2 * r), Math.round(1.2 * r));
+            ctx.fillRect(Math.round(x - r * 0.6), Math.round(y - r), Math.round(1.2 * r), Math.round(2 * r));
+        }
     }
     ctx.restore();
 }

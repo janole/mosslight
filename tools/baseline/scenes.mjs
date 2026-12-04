@@ -5,7 +5,8 @@
 // (a ?stage= query): the newer forest segments are captured in ?stage=grove, the second stage
 // alone, and the third stage's pieces (the low ravine, the rising brook, the aqueduct's waterfall,
 // the deadfall and the ruined tower) in ?stage=fallen, and the snowy mountains (the rope bridge,
-// the frozen stream, the cliff face and the hut by the pass) in ?stage=mountains.
+// the frozen stream, the pinewood's snowman, the cliff face and the hut by the pass) in
+// ?stage=mountains.
 
 // Weather is a function of the clock's weather time; the harness sets play time to match. 0 s is
 // the dry opening, 13 s full rain, 20 s half way through the clearing (see weatherCycle in
@@ -44,7 +45,8 @@ export const places = {
     ropeBridge: { query: "?stage=mountains", camera: 380, traveler: { x: 480, y: 170 } },
     frozenStream: { query: "?stage=mountains", camera: 760, traveler: { x: 880, y: 184 } },
     cliff: { query: "?stage=mountains", camera: 1400, traveler: { x: 1600, y: 98 } },
-    hut: { query: "?stage=mountains", camera: 1660, traveler: { x: 1972, y: 118 } }
+    pinewood: { query: "?stage=mountains", camera: 1120, traveler: { x: 1180, y: 170 } },
+    hut: { query: "?stage=mountains", camera: 1660, traveler: { x: 1972, y: 112 } }
 };
 
 // Poses are captured dry with the camera following the traveler as the game does.
