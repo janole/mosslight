@@ -1,4 +1,4 @@
-import { drawFalls, drawFireflies, drawMotes, drawRiver, drawSwarms, weather } from "./atmosphere.ts";
+import { drawFalls, drawFireflies, drawMotes, drawRiver, drawRiverSurface, drawSwarms, weather } from "./atmosphere.ts";
 import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.ts";
 import { fade } from "./chapter.ts";
 import { drawLayer, prepareTiles, setTileWidth, tileStats } from "./chunks.ts";
@@ -25,12 +25,12 @@ function draw(): void
     setScenePalette(look.scene.palettes, weather(), clock.nightfall);
     drawLayer(look.sky);
     look.scene.overSky();
-    look.backdrop.forEach(drawLayer);
+    for (const layer of look.backdrop) {drawLayer(layer);}
     look.scene.weather.fall(0);
     drawLayer(look.ruins);
     drawLayer(look.trees);
 
-    drawRiver();
+    drawRiver(look.structures);
     drawMotes(false);
 
     for (const bank of banks.near(camera.x, camera.x + canvas.width))
@@ -38,6 +38,8 @@ function draw(): void
         fillWorldRect(bank.x, bank.y, bank.width, bank.height, color("bankFace"));
     }
     drawLayer(look.structures);
+    // Whatever stands in a river sinks below its surface, under the ripples.
+    drawRiverSurface();
     // The fall pours over the front of the aqueduct's channel and arch, behind the ropes.
     drawFalls();
     drawRopes();

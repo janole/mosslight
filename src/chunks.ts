@@ -155,14 +155,14 @@ function reach(layer: Layer): { offset: number; first: number; last: number; low
     };
 }
 
-/** Draws a layer's tiles in view, painting missing ones and dropping those far out of view. */
-export function drawLayer(layer: Layer): void
+/** Draws a layer's tiles in view (into g, the game canvas by default), painting missing ones and dropping those far out of view. */
+export function drawLayer(layer: Layer, g: CanvasRenderingContext2D = ctx): void
 {
     const { offset, first, last, lowest, highest } = reach(layer);
     for (let index = Math.max(lowest, first); index <= Math.min(highest, last); index++)
     {
         const image = tile(layer, index);
-        if (image) {drawKeyed(ctx, image, index * tileWidth - offset, 0);}
+        if (image) {drawKeyed(g, image, index * tileWidth - offset, 0);}
     }
     for (const index of layer.tiles.keys())
     {
