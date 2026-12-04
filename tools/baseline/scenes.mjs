@@ -19,7 +19,7 @@ const nightPlaces = ["opening", "bridge", "ruins", "aqueduct", "overlook", "pond
 const nightShowers = ["bridge", "falls"];
 
 const standing = { vy: 0, grounded: true, climbing: false, dashTime: 0, landingTime: 0,
-    walking: false, stride: 0, idleTime: 0.6, facing: 1, swing: 0, serve: false, netHold: 0,
+    walking: false, stride: 0, idleTime: 0.6, facing: 1, swing: 0, stroke: "forehand", netHold: 0,
     swingCool: 0, airTime: 0 };
 
 export const places = {
@@ -49,9 +49,11 @@ export const poses = {
     jump: { x: 628, y: 150, grounded: false, vy: -150, idleTime: 0 },
     climb: { x: 846, y: 152, grounded: false, climbing: true, vy: -72, idleTime: 0 },
     rope: { x: 1482, y: 120, grounded: false, climbing: true, vy: -72, idleTime: 0 },
-    // The net half way through a forehand while running, and a serve over the head in the air.
+    // The net half way through a forehand while running, a serve over the head in the air, and a
+    // low sweep skimming the ground ahead.
     swing: { x: 300, y: 180, walking: true, stride: 23, idleTime: 0, swing: 0.1 },
-    serve: { x: 628, y: 150, grounded: false, vy: -40, idleTime: 0, swing: 0.12, serve: true }
+    serve: { x: 628, y: 150, grounded: false, vy: -40, idleTime: 0, swing: 0.12, stroke: "serve" },
+    low: { x: 300, y: 180, walking: true, stride: 23, idleTime: 0, swing: 0.1, stroke: "low" }
 };
 
 // The dusk moths of the glade (the first stage's quiet walk, which no other capture shows): in
@@ -68,6 +70,13 @@ export const moths = {
     perch: { query: "?stage=fallen", time: 3, camera: 0, traveler: { x: 40, y: 170 } },
     flee: { query: "?stage=fallen", time: 3, camera: 1850, traveler: { x: 2036, y: 170, facing: -1 } },
     luna: { query: "?stage=fallen", time: 3.2, camera: 1290, traveler: { x: 1460, y: 110, ...hanging } }
+};
+
+// Glowworms on the Grove's far pond bank: glowing on the bank at dusk, and at night with the bank's
+// glowworm (the Grove's third) caught and glowing in the jar on the traveler's belt.
+export const glowworms = {
+    bank: { time: 2, nightfall: nightfalls.dusk, camera: 1100, traveler: { x: 1262, y: 170, facing: -1 } },
+    jar: { time: 2, nightfall: nightfalls.night, camera: 1100, traveler: { x: 1225, y: 170 }, jar: [2] }
 };
 
 export function scenes() {
@@ -92,6 +101,9 @@ export function scenes() {
     }
     for (const [name, { query = "", time, camera, traveler }] of Object.entries(moths)) {
         list.push({ name: `moth-${name}`, query, time, camera, traveler: { ...standing, ...traveler } });
+    }
+    for (const [name, { time, nightfall, camera, traveler, jar }] of Object.entries(glowworms)) {
+        list.push({ name: `glowworm-${name}`, query: "?stage=grove", time, nightfall, camera, jar, traveler: { ...standing, ...traveler } });
     }
     return list;
 }

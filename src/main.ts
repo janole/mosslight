@@ -5,6 +5,7 @@ import { drawLayer, prepareTiles, setTileWidth, tileStats } from "./chunks.ts";
 import type { SceneClock } from "./clock.ts";
 import { clock, setClock } from "./clock.ts";
 import { creatureAt, drawCreatures, lastCatch, tally } from "./creatures.ts";
+import { drawGlowworms, drawJar, jarCount, lastGlowworm, setJar } from "./glowworms.ts";
 import { journalOpen } from "./journal.ts";
 import { level } from "./level.ts";
 import { clearInput, currentStage, setDemonstrating, setTraveler, traveler, update } from "./movement.ts";
@@ -43,6 +44,7 @@ function draw(): void
     drawLayer(look.floor);
     drawSwarms();
     drawFireflies();
+    drawGlowworms();
     drawCreatures(traveler);
     look.scene.weather.settle();
     look.scene.weather.fall(1);
@@ -50,7 +52,9 @@ function draw(): void
     drawMotes(true);
     for (const { finish } of level.stages) {fillWorldRect(finish.x - 3, finish.y - 2, 6, 2, color("finish"));}
     // The net flashes for a moment after a catch.
-    drawTraveler(traveler, hangingSway(traveler), clock.play - lastCatch() < 0.12);
+    const sway = hangingSway(traveler);
+    drawTraveler(traveler, sway, clock.play - Math.max(lastCatch(), lastGlowworm()) < 0.12);
+    drawJar(traveler, sway);
     look.scene.weather.fall(2);
     drawLayer(look.foreground);
     const veil = fade();
@@ -109,10 +113,13 @@ interface MosslightHandle {
     setDemonstrating(on: boolean): void;
     setTraveler(next: Traveler): void;
     readonly traveler: Traveler;
-    // For the route check (tools/check-route.mjs): the stage being played and the moths caught
-    // this run, of the whole chapter.
+    // For the route check (tools/check-route.mjs): the stage being played and the moths and
+    // glowworms caught this run, of the whole chapter.
     readonly stage: number;
     readonly moths: number;
+    readonly glowworms: number;
+    // For the baseline: puts the glowworms at these indices in the jar.
+    setJar(indices: number[]): void;
     creatureAt(i: number): Point;
     // For the chunk check (tools/check-chunks.mjs).
     prepareTiles(): void;
@@ -135,6 +142,7 @@ window.mosslight = {
     setDemonstrating,
     setTraveler,
     creatureAt: i => creatureAt(i, traveler),
+    setJar,
     prepareTiles,
     setTileWidth,
     tileStats,
@@ -149,6 +157,10 @@ window.mosslight = {
     get moths()
     {
         return tally().caught;
+    },
+    get glowworms()
+    {
+        return jarCount();
     },
 };
 

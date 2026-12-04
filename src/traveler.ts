@@ -1,7 +1,7 @@
 import { required } from "./assert.ts";
 import { camera, ctx } from "./canvas.ts";
 import { color, drawKeyed, forestPalettes, type KeyedImage, type Paint, paintKeyed, type Role } from "./palette.ts";
-import type { Point, Pose, Traveler } from "./types.ts";
+import type { Point, Pose, Stroke, Traveler } from "./types.ts";
 
 // Pattern letters for the palette's cloth roles: hood, red, mid, shadow, dark, kit (boots and
 // belt), face, brown and tan.
@@ -358,12 +358,14 @@ export const swingDuration = 0.24;
 // The swing's angle around the shoulder, in radians (0 ahead, a quarter turn up), u from 0 at the
 // start of the swing to 1 at its end. Both start behind the back. The forehand dips to the waist
 // as it comes through, reaches chest height in front and follows through upward; the serve goes
-// up and over the head and down forward.
-function swingAngle(serve: boolean, u: number): number
+// up and over the head and down forward; the low sweep goes down past the feet and skims the
+// ground ahead.
+const sweeps: Record<Stroke, number> = { forehand: 205, serve: -235, low: 150 };
+function swingAngle(stroke: Stroke, u: number): number
 {
     const v = Math.min(1, Math.max(0, u));
     const e = v * v * (3 - 2 * v);
-    return ((serve ? 200 - 235 * e : 200 + 205 * e) * Math.PI) / 180;
+    return ((200 + sweeps[stroke] * e) * Math.PI) / 180;
 }
 
 function swingProgress(t: Traveler, ago = 0): number
@@ -372,17 +374,19 @@ function swingProgress(t: Traveler, ago = 0): number
 }
 
 // The forehand sweeps an ellipse around the shoulder, 14 px across and 7 deep, so the handle
-// foreshortens as it passes the body; the serve a 14 px circle. Relative to the shoulder, facing east.
-function hoopOffset(serve: boolean, u: number): Point
+// foreshortens as it passes the body; the serve a 14 px circle; the low sweep an ellipse 9 deep,
+// which brings the hoop down to the ground. Relative to the shoulder, facing east.
+const depths: Record<Stroke, number> = { forehand: 7, serve: 14, low: 9 };
+function hoopOffset(stroke: Stroke, u: number): Point
 {
-    const a = swingAngle(serve, u);
-    return { x: Math.cos(a) * 14, y: -Math.sin(a) * (serve ? 14 : 7) };
+    const a = swingAngle(stroke, u);
+    return { x: Math.cos(a) * 14, y: -Math.sin(a) * depths[stroke] };
 }
 
-/** Whether the net has come round in front far enough to catch: the forehand once it is ahead, the serve once it is overhead. */
+/** Whether the net has come round in front far enough to catch: the forehand and the low sweep once it is ahead, the serve once it is overhead. */
 export function netInFront(t: Traveler): boolean
 {
-    return t.swing > 0 && Math.cos(swingAngle(t.serve, swingProgress(t))) >= (t.serve ? -0.3 : -0.1);
+    return t.swing > 0 && Math.cos(swingAngle(t.stroke, swingProgress(t))) >= (t.stroke === "serve" ? -0.3 : -0.1);
 }
 
 // The net arm in 16 directions: the sleeve from the shoulder and the hand 2 px out, where the
@@ -421,7 +425,7 @@ const rim: [number, number][] = [
 function drawNet(t: Traveler, shoulder: Point, flash: boolean): void
 {
     const u = swingProgress(t);
-    const offset = hoopOffset(t.serve, u);
+    const offset = hoopOffset(t.stroke, u);
     const hx = shoulder.x + offset.x * t.facing;
     const hy = shoulder.y + offset.y;
     const length = Math.hypot(offset.x, offset.y);
@@ -433,7 +437,7 @@ function drawNet(t: Traveler, shoulder: Point, flash: boolean): void
     let by = 1;
     if (t.swing > 0)
     {
-        const before = hoopOffset(t.serve, swingProgress(t, 1 / 60));
+        const before = hoopOffset(t.stroke, swingProgress(t, 1 / 60));
         const vx = (offset.x - before.x) * t.facing;
         const vy = offset.y - before.y;
         const v = Math.hypot(vx, vy);
@@ -476,7 +480,7 @@ export function drawTraveler(t: Traveler, sway: number, flash: boolean): void
     const y = Math.round(t.y);
     // The shoulder pixel's left edge in the world; a traveler facing west is drawn mirrored.
     const at = { x: t.x + sway + (t.facing > 0 ? shoulder.x : -shoulder.x - 1), y: t.y + shoulder.y };
-    const offset = hoopOffset(t.serve, swingProgress(t));
+    const offset = hoopOffset(t.stroke, swingProgress(t));
     // The net and its arm pass behind the body while they are behind the back.
     const behind = netOut && offset.x < -1;
     const arm = netArms[(Math.round(Math.atan2(offset.y, offset.x) / (Math.PI / 8)) + 16) % 16];

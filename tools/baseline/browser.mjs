@@ -32,6 +32,7 @@ export async function capture(page, scene) {
         const { camera, canvas, level } = game;
         game.setClock({ play: scene.time, weather: scene.time, nightfall: scene.nightfall ?? 0 });
         game.setDemonstrating(false);
+        game.setJar(scene.jar ?? []);
         game.setTraveler({ ...game.traveler, ...scene.traveler });
         camera.x = scene.camera ?? Math.max(0, Math.min(level.width - canvas.width,
             game.traveler.x - canvas.width * 0.42));

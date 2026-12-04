@@ -1,5 +1,5 @@
 import { required } from "./assert.ts";
-import type { Creature, Level, Point, Rect, Segment, StagePlan } from "./types.ts";
+import type { Creature, Glowworm, Level, Point, Rect, Segment, StagePlan } from "./types.ts";
 
 // Coordinates in a segment are relative to its left edge. Entry and exit are ground heights there.
 //
@@ -32,6 +32,12 @@ function owlet(x: number, y: number, behaviour: "perch" | "flee", seed: number):
 function luna(x: number, y: number, seed: number): Creature
 {
     return { x, y, kind: "luna", behaviour: "light", seed };
+}
+// A glowworm on the surface at (x, y): on a bank, a log or a rock top, or low on a stump's side, so
+// a low sweep from the ground beside it reaches it.
+function glowworm(x: number, y: number, seed: number): Glowworm
+{
+    return { x, y, seed };
 }
 
 const bridge: Segment = {
@@ -208,6 +214,8 @@ const ravine: Segment = {
     ravines: [{ x: 110, y: 176, width: 152, height: 94, seed: 8205 }],
     jumpEdges: [{ x: 230, y: 170 }],
     trees: [{ x: 44, y: 170, scale: 0.82, facing: -1, seed: 8204 }],
+    // Glowworms on the log's mossy top and on the far lip.
+    glowworms: [glowworm(150, 170, 1.1), glowworm(276, 158, 2.4)],
 };
 // A pond crossed on three mossy stepping stones of uneven heights. Each stone is wide enough that
 // a jump from the edge before it lands short of its far edge.
@@ -233,6 +241,7 @@ const pond: Segment = {
         { x: 286, y: 182 },
     ],
     trees: [{ x: 364, y: 170, scale: 0.95, facing: -1, seed: 8307 }],
+    glowworms: [glowworm(338, 170, 3.7)],
 };
 // A hollow stump stands at the edge of a drop. Climb its handholds and leap from the top: the far
 // bank is too far to reach from the path, and a walk off the top falls short.
@@ -262,6 +271,8 @@ const hollow: Segment = {
         { x: 352, y: 182, scale: 0.8, facing: -1, seed: 8405 },
     ],
     ruins: [{ kind: "pier", x: 300, y: 182, seed: 8406 }],
+    // A glowworm low on the stump's side, swept from the foot of its handholds.
+    glowworms: [glowworm(148, 165, 4.2)],
     // The hawk moth darts over the drop, in reach of a serve at the top of the leap from the stump.
     creatures: [duskMoth(40, 152, 8.3), hawkMoth(240, 78, 16.7)],
 };
@@ -304,6 +315,7 @@ const lowRavine: Segment = {
         { x: 60, y: 170, scale: 0.75, facing: 1, seed: 9205 },
         { x: 284, y: 182, scale: 0.95, facing: -1, seed: 9206 },
     ],
+    glowworms: [glowworm(130, 170, 5.6)],
 };
 // A brook climbed on two rocks, each higher than the last, then down to the far bank.
 const risingBrook: Segment = {
@@ -328,6 +340,8 @@ const risingBrook: Segment = {
         { x: 384, y: 158, scale: 0.8, facing: 1, seed: 9307 },
     ],
     ruins: [{ kind: "rubble", x: 330, y: 158, seed: 9308 }],
+    // A glowworm on the first rock's top, swept on the way up the brook.
+    glowworms: [glowworm(172, 160, 6.3)],
     creatures: [duskMoth(350, 140, 10.2)],
 };
 // A rest in two patches of tall grass.
@@ -391,6 +405,7 @@ const deadfall: Segment = {
         { x: 30, y: 170, scale: 1.05, facing: -1, seed: 9707 },
         { x: 344, y: 170, scale: 0.8, facing: 1, seed: 9708 },
     ],
+    glowworms: [glowworm(236, 156, 7.8)],
     // An owlet on the far bank keeps away from the traveler; a dash startles it off.
     creatures: [owlet(330, 150, "flee", 19.6)],
 };
@@ -476,6 +491,7 @@ export function assemble(plans: StagePlan[]): Level
         falls: [],
         towers: [],
         creatures: [],
+        glowworms: [],
         checkpoints: [],
         jumpEdges: [],
         climbZones: [],
@@ -532,6 +548,7 @@ export function assemble(plans: StagePlan[]): Level
         placeAll(stage.meadows, segment.meadows);
         placeAll(stage.falls, segment.falls);
         placeAll(stage.creatures, segment.creatures);
+        placeAll(stage.glowworms, segment.glowworms);
         stage.ruins.push(...(segment.ruins ?? []).map(place));
         stage.trees.push(...(segment.trees ?? []).map(place));
         stage.checkpoints.push(...(segment.checkpoints ?? []).map(place));
