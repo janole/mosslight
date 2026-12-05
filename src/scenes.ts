@@ -36,7 +36,7 @@ export interface Scene {
     foreground: LayerPlan[];
     // What falls in the three depths of weather, and what it does where it lands.
     weather: { fall(depth: RainLayer): void; settle(): void };
-    // The wind at time t in px/s (negative blows west), or null for still air; the cape leans with it.
+    // The wind at time t in px/s (negative blows west), or null for still air; its strength fills the cape and scarf out behind.
     wind: ((time: number) => number) | null;
     // Whether the traveler wears a scarf that streams in the air.
     scarf: boolean;

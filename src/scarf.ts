@@ -1,145 +1,112 @@
-import { required } from "./assert.ts";
-import { camera, ctx } from "./canvas.ts";
+import { ctx } from "./canvas.ts";
+import { easeCloth, restingCloth } from "./cloth.ts";
 import { color } from "./palette.ts";
 import type { Point, Traveler } from "./types.ts";
 
-// The scarf's loose end: a short chain of points hung from the back of the neck, moved by verlet
-// steps in the world. Each point is dragged toward the wind's speed and pulled down a little, so
-// standing it hangs and sways, running it streams flat behind and on a fall it lifts. The cloth
-// flutters across the air it trails in, harder the faster that air goes and toward the tip.
+// The scarf the traveler wears in the mountains: a wrap round the collar, knotted at the back,
+// and a loose end that trails behind like the cape, whichever way the traveler faces. Its shape
+// comes from the air the traveler moves through: standing it hangs down the back, at a run it
+// lifts and streams behind on the cape, on a fall it rises and on a rise it trails low. A breeze
+// fills it out a little more behind. A slow wave runs from the knot to the tip, and the points
+// ease toward that shape with the cape's springs, so it moves as calmly as the cape.
 const links = 6;
 const linkLength = 2.2;
-const gravity = 110;
-const drag = 9;
-const flutter = 1.6;
-const stepRate = 120;
-// A traveler set afresh (a respawn, the baseline harness) or a jump in time settles the scarf
-// over this long at the traveler's present speed, so a single frame shows it already trailing.
-const settleTime = 1.5;
 const runSpeed = 110;
-const dashSpeed = 290;
+const runWave = 112;
+const idlePeriod = 2.4;
+const scarf = restingCloth([18, 15, 13, 11, 10, 9]);
 
-interface Scarf {
-    traveler: Traveler | null;
-    time: number;
-    anchor: Point;
-    points: Point[];
-    previous: Point[];
-}
-const scarf: Scarf = { traveler: null, time: 0, anchor: { x: 0, y: 0 }, points: [], previous: [] };
-
-function step(anchor: Point, h: number, time: number, wind: number): void
+// How fast the traveler moves ahead, eased so a step or a stop doesn't jolt the scarf, and how
+// long they have kept up a run: that builds over about a second and lifts the scarf higher.
+const momentumTime = 0.8;
+const pace = { traveler: null as Traveler | null, time: 0, x: 0, speed: 0, momentum: 0 };
+function paceOf(t: Traveler, time: number): void
 {
-    const { points, previous } = scarf;
-    points[0] = { ...anchor };
-    previous[0] = { ...anchor };
-    for (let i = 1; i <= links; i++)
+    const dt = time - pace.time;
+    if (pace.traveler !== t || dt < 0 || dt > 0.25)
     {
-        const p = required(points[i], "a scarf point");
-        const q = required(previous[i], "a scarf point");
-        const vx = (p.x - q.x) / h;
-        const vy = (p.y - q.y) / h;
-        const airX = wind - vx;
-        const airY = -vy;
-        const air = Math.hypot(airX, airY);
-        let ax = drag * airX;
-        let ay = gravity + drag * airY;
-        if (air > 0.01)
-        {
-            const wave = flutter * air * (i / links) * Math.sin(time * 13 - i * 0.9);
-            ax += (-airY / air) * wave;
-            ay += (airX / air) * wave;
-        }
-        previous[i] = p;
-        points[i] = { x: 2 * p.x - q.x + ax * h * h, y: 2 * p.y - q.y + ay * h * h };
+        pace.speed = t.dashTime > 0 ? 290 : t.walking ? runSpeed : 0;
+        pace.momentum = pace.speed > 0 ? 1 : 0;
     }
-    // Each link keeps its length, the point nearer the neck leading.
-    for (let i = 1; i <= links; i++)
+    else if (dt > 0)
     {
-        const a = required(points[i - 1], "a scarf point");
-        const b = required(points[i], "a scarf point");
-        const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-        points[i] = { x: a.x + ((b.x - a.x) * linkLength) / d, y: a.y + ((b.y - a.y) * linkLength) / d };
+        const measured = Math.abs(t.x - pace.x) / dt;
+        pace.speed += (measured - pace.speed) * Math.min(1, dt / 0.12);
+        const going = Math.max(0, Math.min(1, (pace.speed - 60) / 40));
+        pace.momentum += (going - pace.momentum) * Math.min(1, dt / momentumTime);
     }
+    pace.traveler = t;
+    pace.time = time;
+    pace.x = t.x;
 }
 
-// Hangs the scarf straight down and lets it trail for settleTime with the neck moving at the
-// traveler's present speed, then brings it to the neck.
-function settle(t: Traveler, anchor: Point, time: number, wind: (time: number) => number): void
+// The loose end's points from the knot, facing east: each link turns by an angle from straight
+// down toward the back (a quarter turn is straight behind), lifted by speed, a kept-up run and a fall.
+function scarfShape(t: Traveler, time: number, breeze: number): number[]
 {
-    const vx = t.dashTime > 0 ? t.facing * dashSpeed : t.walking ? t.facing * runSpeed : 0;
-    const vy = t.grounded ? 0 : t.vy;
-    const start = { x: anchor.x - vx * settleTime, y: anchor.y - vy * settleTime };
-    scarf.points = Array.from({ length: links + 1 }, (_, i) => ({ x: start.x, y: start.y + i * linkLength }));
-    scarf.previous = scarf.points.map(p => ({ ...p }));
-    const steps = settleTime * stepRate;
-    const h = 1 / stepRate;
-    for (let s = 1; s <= steps; s++)
+    paceOf(t, time);
+    const run = Math.min(1.3, pace.speed / runSpeed);
+    const fall = t.grounded || t.climbing ? 0 : t.vy > 0 ? Math.min(1, t.vy / 120) : -0.4 * Math.min(1, -t.vy / 150);
+    // A kept-up run lifts it almost level behind.
+    const lift = 0.4 + 0.95 * Math.min(1.1, run + breeze / 60) + 0.45 * fall + 0.3 * pace.momentum;
+    // The end droops toward the tip, slow and still the most, at a run just enough to lie on the
+    // cape, and less once the run is kept up.
+    const sag = 0.25 + 0.25 * (1 - Math.min(1, run)) - 0.12 * pace.momentum;
+    const phase = t.walking
+        ? (t.stride / runWave) * 2 * Math.PI
+        : t.grounded ? (t.idleTime / idlePeriod) * 2 * Math.PI : time * 4.5;
+    const swell = 0.12 + 0.1 * Math.min(1, run);
+    const points: number[] = [];
+    let x = 0;
+    let y = 0;
+    for (let k = 1; k <= links; k++)
     {
-        const at = time - settleTime + s * h;
-        step({ x: start.x + vx * s * h, y: start.y + vy * s * h }, h, at, wind(at));
+        const u = k / links;
+        const angle = Math.max(0.05, lift - sag * u + swell * u * Math.sin(phase - k * 0.7));
+        x -= linkLength * Math.sin(angle);
+        y += linkLength * Math.cos(angle);
+        points.push(x, y);
     }
-    const dx = anchor.x - start.x - vx * settleTime;
-    const dy = anchor.y - start.y - vy * settleTime;
-    for (const list of [scarf.points, scarf.previous])
-    {
-        for (const p of list)
-        {
-            p.x += dx;
-            p.y += dy;
-        }
-    }
+    return points;
 }
 
-/** Moves the scarf on to time with its knot at anchor (world pixels), in the given wind (px/s, negative blowing west). */
-export function moveScarf(t: Traveler, anchor: Point, time: number, wind: (time: number) => number): void
-{
-    const dt = time - scarf.time;
-    if (scarf.traveler !== t || dt < 0 || dt > 0.25)
-    {
-        settle(t, anchor, time, wind);
-    }
-    else
-    {
-        // The neck moves in a straight line from where it was over the steps of this frame.
-        const steps = Math.ceil(dt * stepRate);
-        const from = scarf.anchor;
-        for (let s = 1; s <= steps; s++)
-        {
-            const u = s / steps;
-            const at = scarf.time + dt * u;
-            step({ x: from.x + (anchor.x - from.x) * u, y: from.y + (anchor.y - from.y) * u }, dt / steps, at, wind(at));
-        }
-    }
-    scarf.traveler = t;
-    scarf.time = time;
-    scarf.anchor = { ...anchor };
-}
-
-/** Draws the scarf's loose end, a ribbon two pixels wide near the neck and one toward the tip. */
-export function drawScarfEnd(): void
+/** Draws the scarf on a traveler drawn facing east from its soles: the wrap on the collar row at neck, then the loose end over the cape, in a breeze of this strength (px/s). */
+export function drawScarf(t: Traveler, neck: Point, time: number, breeze: number): void
 {
     const lit = color("neckScarf");
     const shade = color("neckScarfShade");
-    for (let i = 1; i <= links; i++)
+    ctx.fillStyle = shade;
+    ctx.fillRect(neck.x - 3, neck.y, 1, 2);
+    ctx.fillRect(neck.x + 1, neck.y, 1, 1);
+    ctx.fillStyle = lit;
+    ctx.fillRect(neck.x - 2, neck.y, 3, 1);
+
+    const end = easeCloth(scarf, t, scarfShape(t, time, breeze), time);
+    const knot = { x: neck.x - 2.5, y: neck.y + 0.5 };
+    let ax = knot.x;
+    let ay = knot.y;
+    for (let i = 0; i < links; i++)
     {
-        const a = required(scarf.points[i - 1], "a scarf point");
-        const b = required(scarf.points[i], "a scarf point");
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
+        const bx = knot.x + (end[2 * i] ?? 0);
+        const by = knot.y + (end[2 * i + 1] ?? 0);
+        const dx = bx - ax;
+        const dy = by - ay;
         const flat = Math.abs(dx) >= Math.abs(dy);
         const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
-        for (let k = i === 1 ? 0 : 1; k <= n; k++)
+        for (let k = i === 0 ? 0 : 1; k <= n; k++)
         {
-            const x = Math.floor(a.x + (dx * k) / n - camera.x);
-            const y = Math.floor(a.y + (dy * k) / n);
-            if (i <= links / 2)
+            const px = Math.floor(ax + (dx * k) / n);
+            const py = Math.floor(ay + (dy * k) / n);
+            // Two pixels wide near the knot, one toward the tip.
+            if (i < links / 2)
             {
                 ctx.fillStyle = shade;
-                ctx.fillRect(flat ? x : x + 1, flat ? y + 1 : y, 1, 1);
+                ctx.fillRect(flat ? px : px - 1, flat ? py + 1 : py, 1, 1);
             }
             ctx.fillStyle = lit;
-            ctx.fillRect(x, y, 1, 1);
+            ctx.fillRect(px, py, 1, 1);
         }
+        ax = bx;
+        ay = by;
     }
 }

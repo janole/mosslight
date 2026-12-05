@@ -90,9 +90,9 @@ export const glowworms = {
     jar: { time: 2, nightfall: nightfalls.night, camera: 1100, traveler: { x: 1225, y: 170 }, jar: [2] }
 };
 
-// The traveler's scarf in the mountains' wind (which blows west), settled as a single frame shows
-// it: streaming behind while running either way, blown ahead while standing facing west, and
-// lifting on a fall.
+// The traveler's scarf in the mountains, which trails behind like the cape whichever way the
+// traveler faces: lifted almost level by a kept-up run either way, hanging down the back while
+// standing facing west, and rising on a fall.
 const pinewood = { query: "?stage=mountains", time: weathers.dry, camera: 1120 };
 export const scarves = {
     runEast: { ...pinewood, traveler: { x: 1180, y: 170, walking: true, stride: 23, idleTime: 0 } },
