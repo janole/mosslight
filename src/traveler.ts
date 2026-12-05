@@ -1,8 +1,9 @@
 import { required } from "./assert.ts";
 import { camera, ctx } from "./canvas.ts";
 import { clock } from "./clock.ts";
+import { easeCloth, restingCloth } from "./cloth.ts";
 import { color, drawKeyed, forestPalettes, type KeyedImage, type Paint, paintKeyed, repaintKeyed, type Role } from "./palette.ts";
-import { drawScarfEnd, moveScarf } from "./scarf.ts";
+import { drawScarf } from "./scarf.ts";
 import type { Point, Pose, Stroke, Traveler } from "./types.ts";
 
 // Pattern letters for the palette's cloth roles: hood, red, mid, shadow, dark, kit (boots and
@@ -121,7 +122,7 @@ function pose(
         draw: drawPose,
         origin,
         shoulder: { x: Math.ceil(lean / 2) + 1, y: headY + 12 },
-        neck: { x: lean, y: headY + 7 },
+        neck: { x: lean, y: headY + 8 },
     };
 }
 const hanging: Arm = [0, [".ms", ".sd", "..tf", "..bb"]];
@@ -296,67 +297,11 @@ function travelerFrame(t: Traveler, armless: boolean, time: number): Frame
     return { body: "idle" + net, headY: -25, legs: planted, cape: idleCape(t.idleTime), arm };
 }
 
-// The cape's vertices each follow their target on a damped spring, the shoulder quickest and the
-// hem slowest, so turns, landings, starts and stops blend and a change travels down the cloth.
-// A traveler set afresh (a respawn, the baseline harness) or a jump in time snaps it in place.
-const stiffness = [20, 12, 10];
-const damping = 0.8;
-// A drawn vertex holds still until the eased one has moved this far, so no hem pixel flickers;
-// it then moves on a quarter-pixel grid.
-const hold = 0.5;
-const grid = 4;
-interface Cape {
-    traveler: Traveler | null;
-    time: number;
-    facing: number;
-    at: number[];
-    speed: number[];
-    drawn: number[];
-}
-const cape: Cape = { traveler: null, time: 0, facing: 1, at: [], speed: [], drawn: [] };
-
+// The cape eases toward its contour, the shoulder quickest and the hem slowest.
+const cape = restingCloth([20, 12, 10]);
 function easeCape(t: Traveler, target: Contour, time: number): Contour
 {
-    const goal = target.flat();
-    const dt = time - cape.time;
-    if (cape.traveler !== t || dt < 0 || dt > 0.25)
-    {
-        cape.at = [...goal];
-        cape.speed = goal.map(() => 0);
-        cape.drawn = [...goal];
-    }
-    else
-    {
-        // A turn flips the cloth to the new back, still close to the body, to swing out from there.
-        if (t.facing !== cape.facing)
-        {
-            cape.at = cape.at.map((v, i) => (i % 2 === 0 ? v * 0.3 : v));
-            cape.speed = cape.speed.map(() => 0);
-        }
-        const steps = Math.ceil(dt * 120);
-        for (let s = 0; s < steps; s++)
-        {
-            const h = dt / steps;
-            goal.forEach((g, i) =>
-            {
-                const w = required(stiffness[Math.floor(i / 2)], "a cape stiffness");
-                const at = required(cape.at[i], "a cape vertex");
-                const speed = required(cape.speed[i], "a cape speed");
-                const v = speed + (w * w * (g - at) - 2 * damping * w * speed) * h;
-                cape.speed[i] = v;
-                cape.at[i] = at + v * h;
-            });
-        }
-        cape.drawn = cape.drawn.map((d, i) =>
-        {
-            const at = required(cape.at[i], "a cape vertex");
-            return Math.abs(at - d) < hold ? d : Math.round(at * grid) / grid;
-        });
-    }
-    cape.traveler = t;
-    cape.time = time;
-    cape.facing = t.facing;
-    const d = cape.drawn;
+    const d = easeCloth(cape, t, target.flat(), time);
     return [
         [required(d[0], "x"), required(d[1], "y")],
         [required(d[2], "x"), required(d[3], "y")],
@@ -373,23 +318,22 @@ const body: KeyedImage = paintKeyed(forestPalettes, 33, bodyHeight, (g, paint) =
 {
     required(current, "a pose").draw(g, paint);
 });
-// The cape leans with the wind: blowing at the traveler's back it streams further out behind and
-// a little higher, blowing from behind it folds in. Wind is in px/s, negative blowing west.
-function windblown([upper, tip, lower]: Contour, wind: number, facing: number): Contour
+// A breeze fills the cape out behind, whichever way the traveler faces: like the scarf, the cloth
+// follows the body, not the wind's direction. Breeze is the wind's strength in px/s.
+function windblown([upper, tip, lower]: Contour, breeze: number): Contour
 {
-    const ahead = wind * facing;
-    const lean = (x: number, gain: number): number => x + Math.max(-2.5, Math.min(2.5, gain * ahead));
+    const back = (x: number, gain: number): number => x - Math.min(2.5, gain * breeze);
     return [
-        [lean(upper[0], 0.03), upper[1]],
-        [lean(tip[0], 0.08), tip[1] - Math.min(1.5, 0.05 * Math.max(0, -ahead))],
-        [lean(lower[0], 0.05), lower[1]],
+        [back(upper[0], 0.03), upper[1]],
+        [back(tip[0], 0.08), tip[1] - Math.min(1.5, 0.05 * breeze)],
+        [back(lower[0], 0.05), lower[1]],
     ];
 }
 
-function travelerPose(t: Traveler, armless: boolean, time: number, wind: number): Pose
+function travelerPose(t: Traveler, armless: boolean, time: number, breeze: number): Pose
 {
     const frame = travelerFrame(t, armless, time);
-    const contour = easeCape(t, wind === 0 ? frame.cape : windblown(frame.cape, wind, t.facing), time);
+    const contour = easeCape(t, breeze === 0 ? frame.cape : windblown(frame.cape, breeze), time);
     const key = frame.body + ":" + contour.flat().join(",");
     if (!current || key !== currentKey)
     {
@@ -519,20 +463,10 @@ function drawNet(t: Traveler, shoulder: Point, flash: boolean): void
     }
 }
 
-/** The air a scene gives the traveler: its wind (px/s at a time, negative blowing west, null for still air) and whether a scarf is worn. */
+/** The air a scene gives the traveler: its wind (px/s at a time, null for still air), whose strength fills the cape and scarf out behind, and whether a scarf is worn. */
 export interface Air {
     wind: ((time: number) => number) | null;
     scarf: boolean;
-}
-
-// The scarf wraps the collar row from the back of the neck to under the chin, its knot at the back.
-function drawScarfWrap(neck: Point): void
-{
-    ctx.fillStyle = color("neckScarfShade");
-    ctx.fillRect(neck.x - 3, neck.y, 1, 2);
-    ctx.fillRect(neck.x + 1, neck.y, 1, 1);
-    ctx.fillStyle = color("neckScarf");
-    ctx.fillRect(neck.x - 2, neck.y, 3, 1);
 }
 
 /** Draws the traveler at its soles, shifted by sway, in the scene's air; while the net is out, the net and the arm holding it too, lit by flash after a catch. */
@@ -540,15 +474,10 @@ export function drawTraveler(t: Traveler, sway: number, flash: boolean, air: Air
 {
     const netOut = !t.climbing && (t.swing > 0 || t.netHold > 0);
     const time = clock.play;
-    const { origin, shoulder, neck } = travelerPose(t, netOut, time, air.wind ? air.wind(time) : 0);
+    const breeze = air.wind ? Math.abs(air.wind(time)) : 0;
+    const { origin, shoulder, neck } = travelerPose(t, netOut, time, breeze);
     const x = Math.round(t.x - camera.x) + sway;
     const y = Math.round(t.y);
-    if (air.scarf)
-    {
-        // The loose end hangs from the knot; its pixel centre in the world.
-        const knot = { x: x + camera.x + t.facing * (neck.x - 2.5), y: y + neck.y + 0.5 };
-        moveScarf(t, knot, time, air.wind ?? ((): number => 0));
-    }
     // The shoulder pixel's left edge in the world; a traveler facing west is drawn mirrored.
     const at = { x: t.x + sway + (t.facing > 0 ? shoulder.x : -shoulder.x - 1), y: t.y + shoulder.y };
     const offset = hoopOffset(t.stroke, swingProgress(t));
@@ -570,9 +499,8 @@ export function drawTraveler(t: Traveler, sway: number, flash: boolean, air: Air
     ctx.translate(x, y);
     ctx.scale(t.facing, 1);
     drawKeyed(ctx, body, -origin, -bodyHeight);
-    if (air.scarf) {drawScarfWrap(neck);}
+    // The scarf's loose end lies over the cape it streams across.
+    if (air.scarf) {drawScarf(t, neck, time, breeze);}
     ctx.restore();
-    // The loose end lies over the cape it streams across.
-    if (air.scarf) {drawScarfEnd();}
     if (netOut && !behind) {drawArm();}
 }
