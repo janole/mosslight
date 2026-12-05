@@ -2,6 +2,7 @@ import { required } from "./assert.ts";
 import { camera, ctx } from "./canvas.ts";
 import { clock } from "./clock.ts";
 import { color, drawKeyed, forestPalettes, type KeyedImage, type Paint, paintKeyed, repaintKeyed, type Role } from "./palette.ts";
+import { drawScarfEnd, moveScarf } from "./scarf.ts";
 import type { Point, Pose, Stroke, Traveler } from "./types.ts";
 
 // Pattern letters for the palette's cloth roles: hood, red, mid, shadow, dark, kit (boots and
@@ -120,6 +121,7 @@ function pose(
         draw: drawPose,
         origin,
         shoulder: { x: Math.ceil(lean / 2) + 1, y: headY + 12 },
+        neck: { x: lean, y: headY + 7 },
     };
 }
 const hanging: Arm = [0, [".ms", ".sd", "..tf", "..bb"]];
@@ -371,10 +373,23 @@ const body: KeyedImage = paintKeyed(forestPalettes, 33, bodyHeight, (g, paint) =
 {
     required(current, "a pose").draw(g, paint);
 });
-function travelerPose(t: Traveler, armless: boolean, time: number): Pose
+// The cape leans with the wind: blowing at the traveler's back it streams further out behind and
+// a little higher, blowing from behind it folds in. Wind is in px/s, negative blowing west.
+function windblown([upper, tip, lower]: Contour, wind: number, facing: number): Contour
+{
+    const ahead = wind * facing;
+    const lean = (x: number, gain: number): number => x + Math.max(-2.5, Math.min(2.5, gain * ahead));
+    return [
+        [lean(upper[0], 0.03), upper[1]],
+        [lean(tip[0], 0.08), tip[1] - Math.min(1.5, 0.05 * Math.max(0, -ahead))],
+        [lean(lower[0], 0.05), lower[1]],
+    ];
+}
+
+function travelerPose(t: Traveler, armless: boolean, time: number, wind: number): Pose
 {
     const frame = travelerFrame(t, armless, time);
-    const contour = easeCape(t, frame.cape, time);
+    const contour = easeCape(t, wind === 0 ? frame.cape : windblown(frame.cape, wind, t.facing), time);
     const key = frame.body + ":" + contour.flat().join(",");
     if (!current || key !== currentKey)
     {
@@ -504,13 +519,36 @@ function drawNet(t: Traveler, shoulder: Point, flash: boolean): void
     }
 }
 
-/** Draws the traveler at its soles, shifted by sway; while the net is out, the net and the arm holding it too, lit by flash after a catch. */
-export function drawTraveler(t: Traveler, sway: number, flash: boolean): void
+/** The air a scene gives the traveler: its wind (px/s at a time, negative blowing west, null for still air) and whether a scarf is worn. */
+export interface Air {
+    wind: ((time: number) => number) | null;
+    scarf: boolean;
+}
+
+// The scarf wraps the collar row from the back of the neck to under the chin, its knot at the back.
+function drawScarfWrap(neck: Point): void
+{
+    ctx.fillStyle = color("neckScarfShade");
+    ctx.fillRect(neck.x - 3, neck.y, 1, 2);
+    ctx.fillRect(neck.x + 1, neck.y, 1, 1);
+    ctx.fillStyle = color("neckScarf");
+    ctx.fillRect(neck.x - 2, neck.y, 3, 1);
+}
+
+/** Draws the traveler at its soles, shifted by sway, in the scene's air; while the net is out, the net and the arm holding it too, lit by flash after a catch. */
+export function drawTraveler(t: Traveler, sway: number, flash: boolean, air: Air): void
 {
     const netOut = !t.climbing && (t.swing > 0 || t.netHold > 0);
-    const { origin, shoulder } = travelerPose(t, netOut, clock.play);
+    const time = clock.play;
+    const { origin, shoulder, neck } = travelerPose(t, netOut, time, air.wind ? air.wind(time) : 0);
     const x = Math.round(t.x - camera.x) + sway;
     const y = Math.round(t.y);
+    if (air.scarf)
+    {
+        // The loose end hangs from the knot; its pixel centre in the world.
+        const knot = { x: x + camera.x + t.facing * (neck.x - 2.5), y: y + neck.y + 0.5 };
+        moveScarf(t, knot, time, air.wind ?? ((): number => 0));
+    }
     // The shoulder pixel's left edge in the world; a traveler facing west is drawn mirrored.
     const at = { x: t.x + sway + (t.facing > 0 ? shoulder.x : -shoulder.x - 1), y: t.y + shoulder.y };
     const offset = hoopOffset(t.stroke, swingProgress(t));
@@ -532,6 +570,9 @@ export function drawTraveler(t: Traveler, sway: number, flash: boolean): void
     ctx.translate(x, y);
     ctx.scale(t.facing, 1);
     drawKeyed(ctx, body, -origin, -bodyHeight);
+    if (air.scarf) {drawScarfWrap(neck);}
     ctx.restore();
+    // The loose end lies over the cape it streams across.
+    if (air.scarf) {drawScarfEnd();}
     if (netOut && !behind) {drawArm();}
 }

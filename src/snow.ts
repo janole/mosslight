@@ -53,6 +53,12 @@ function windDrift(t: number): number
     return 12 * t - (12 / 0.31) * Math.cos(0.31 * t);
 }
 
+/** The mountain wind at the traveler's depth at time t, in px/s (negative blows west): the rate the flakes' drift grows at, so the scarf and cape follow the snow. */
+export function mountainWind(t: number): number
+{
+    return -(12 + 12 * Math.sin(0.31 * t));
+}
+
 /** Draws one depth of falling snow at the current snowfall strength. */
 export function drawSnow(layer: RainLayer): void
 {

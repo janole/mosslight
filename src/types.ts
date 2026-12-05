@@ -189,6 +189,8 @@ export interface Pose {
     origin: number;
     // Where the arm hangs from, relative to the soles of a traveler facing east.
     shoulder: Point;
+    // The collar row under the hood, where a scarf wraps, at the neck's x.
+    neck: Point;
 }
 
 /** A CSS colour string: "#rrggbb" or rgba(...). Palette roles name them (src/palette.ts). */

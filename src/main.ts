@@ -57,7 +57,7 @@ function draw(): void
     for (const { finish } of level.stages) {fillWorldRect(finish.x - 3, finish.y - 2, 6, 2, color("finish"));}
     // The net flashes for a moment after a catch.
     const sway = hangingSway(traveler);
-    drawTraveler(traveler, sway, clock.play - Math.max(lastCatch(), lastGlowworm()) < 0.12);
+    drawTraveler(traveler, sway, clock.play - Math.max(lastCatch(), lastGlowworm()) < 0.12, look.scene);
     drawJar(traveler, sway);
     look.scene.weather.fall(2);
     for (const layer of look.foreground) {drawLayer(layer);}
