@@ -1,5 +1,5 @@
 import { required } from "./assert.ts";
-import type { Creature, Glowworm, Level, Point, Rect, Segment, StagePlan } from "./types.ts";
+import type { Creature, Glowworm, Landing, Level, Point, Rect, SeededRect, Segment, StagePlan } from "./types.ts";
 
 // Coordinates in a segment are relative to its left edge. Entry and exit are ground heights there.
 //
@@ -32,6 +32,12 @@ function owlet(x: number, y: number, behaviour: "perch" | "flee", seed: number):
 function luna(x: number, y: number, seed: number): Creature
 {
     return { x, y, kind: "luna", behaviour: "light", seed };
+}
+// A dusk moth circling the light at (x, y): a street lantern's lamp, 5 px east of its post and 31 px
+// up, or the bell in its belfry.
+function lampMoth(x: number, y: number, seed: number): Creature
+{
+    return { x, y, kind: "duskMoth", behaviour: "light", seed };
 }
 // A glowworm on the surface at (x, y): on a bank, a log or a rock top, or low on a stump's side, so
 // a low sweep from the ground beside it reaches it.
@@ -575,6 +581,125 @@ const hutPass: Segment = {
     creatures: [duskMoth(120, 152, 29.1)],
 };
 
+// The town's segments, for the city scene. Big trees there are drawn as half-timbered house fronts
+// standing behind the street, and banks as cobbles.
+
+// The way in: a paved road to the city gate and through its archway, between two towers.
+const townGate: Segment = {
+    width: 340,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 30, y: 170 }],
+    banks: [{ x: 0, y: 170, width: 340, height: 100, seed: 11101 }],
+    gates: [{ x: 130, y: 64, width: 124, height: 106, seed: 11102 }],
+    lanterns: [{ x: 286, y: 170, seed: 11103 }],
+    trees: [{ x: 322, y: 170, scale: 0.9, facing: 1, seed: 11104 }],
+    // A glowworm in the weeds at the foot of the gate's east tower.
+    glowworms: [glowworm(240, 170, 9.4)],
+    creatures: [duskMoth(100, 152, 31.2), lampMoth(291, 139, 32.6)],
+};
+// Over the rooftops: up a ladder, a jump up across an alley, then down across the canal to a
+// boathouse roof. A miss in the alley only costs the climb up the next house's drainpipe; a miss
+// over the canal returns to the roof before it.
+const rooftops: Segment = {
+    width: 470,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [
+        { x: 20, y: 170 },
+        { x: 250, y: 114 },
+    ],
+    banks: [
+        { x: 0, y: 170, width: 300, height: 100, seed: 11201 },
+        { x: 354, y: 170, width: 116, height: 100, seed: 11202 },
+    ],
+    rivers: [{ x: 300, y: 204, width: 54, height: 66, seed: 11203 }],
+    houses: [
+        { x: 70, y: 124, width: 90, height: 46, seed: 11204, climb: "ladder", holds: [{ x: 56, y: 121, width: 14, height: 49 }] },
+        { x: 190, y: 114, width: 110, height: 56, seed: 11205, climb: "pipe", holds: [{ x: 176, y: 111, width: 14, height: 59 }] },
+        { x: 354, y: 140, width: 76, height: 30, seed: 11206, holds: [] },
+    ],
+    jumpEdges: [
+        { x: 160, y: 124 },
+        { x: 300, y: 114 },
+    ],
+    lanterns: [{ x: 36, y: 170, seed: 11207 }],
+    trees: [{ x: 462, y: 170, scale: 0.8, facing: -1, seed: 11208 }],
+    // The hawk moth darts over the canal; a glowworm from the gate draws it down.
+    creatures: [hawkMoth(327, 84, 33.9)],
+};
+// A rest in the market street: stalls under striped awnings, pennants strung between the houses
+// and lanterns the moths circle.
+const market: Segment = {
+    width: 380,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 30, y: 170 }],
+    banks: [{ x: 0, y: 170, width: 380, height: 100, seed: 11301 }],
+    stalls: [
+        { x: 66, y: 138, width: 56, height: 32, seed: 11302 },
+        { x: 168, y: 134, width: 64, height: 36, seed: 11303 },
+        { x: 268, y: 140, width: 52, height: 30, seed: 11304 },
+    ],
+    bunting: [
+        { x: 34, y: 94, width: 132, height: 12, seed: 11305 },
+        { x: 204, y: 90, width: 140, height: 12, seed: 11306 },
+    ],
+    lanterns: [
+        { x: 146, y: 170, seed: 11307 },
+        { x: 248, y: 170, seed: 11308 },
+    ],
+    trees: [
+        { x: 20, y: 170, scale: 0.95, facing: -1, seed: 11309 },
+        { x: 186, y: 170, scale: 1.1, facing: 1, seed: 11310 },
+        { x: 352, y: 170, scale: 1, facing: -1, seed: 11311 },
+    ],
+    // A glowworm in a crack of the cobbles by the last stall.
+    glowworms: [glowworm(336, 170, 10.7)],
+    creatures: [duskMoth(46, 152, 34.5), lampMoth(151, 139, 35.8), duskMoth(250, 126, 36.4)],
+};
+// Along the eaves: up a drainpipe, a jump down across an alley and a jump up across the next. Each
+// house has a drainpipe on its west wall, so a miss lands in the alley and climbs out of it.
+const eaves: Segment = {
+    width: 440,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 20, y: 170 }],
+    banks: [{ x: 0, y: 170, width: 440, height: 100, seed: 11401 }],
+    houses: [
+        { x: 60, y: 104, width: 90, height: 66, seed: 11402, climb: "pipe", holds: [{ x: 46, y: 101, width: 14, height: 69 }] },
+        { x: 184, y: 116, width: 78, height: 54, seed: 11403, climb: "pipe", holds: [{ x: 170, y: 113, width: 14, height: 57 }] },
+        { x: 294, y: 106, width: 86, height: 64, seed: 11404, climb: "pipe", holds: [{ x: 280, y: 103, width: 14, height: 67 }] },
+    ],
+    jumpEdges: [
+        { x: 150, y: 104 },
+        { x: 262, y: 116 },
+    ],
+    trees: [{ x: 424, y: 170, scale: 0.8, facing: 1, seed: 11405 }],
+    // A glowworm in the moss on the middle roof.
+    glowworms: [glowworm(240, 116, 11.3)],
+    creatures: [duskMoth(222, 90, 37.1)],
+};
+// The end of the town's stage: the bell tower. A ladder to the sexton's roof, then the handholds up
+// the shaft to the belfry, with the finish under the bell.
+const belfry: Segment = {
+    width: 400,
+    entryY: 170,
+    exitY: 170,
+    checkpoints: [{ x: 24, y: 170 }],
+    banks: [{ x: 0, y: 170, width: 400, height: 100, seed: 11501 }],
+    houses: [{ x: 150, y: 132, width: 64, height: 38, seed: 11502, climb: "ladder", holds: [{ x: 136, y: 129, width: 14, height: 41 }] }],
+    bellTowers: [{ x: 214, y: 84, width: 64, height: 86, seed: 11503, holds: [{ x: 200, y: 81, width: 14, height: 51 }] }],
+    finish: { x: 246, y: 84 },
+    lanterns: [{ x: 110, y: 170, seed: 11504 }],
+    trees: [
+        { x: 54, y: 170, scale: 1, facing: -1, seed: 11505 },
+        { x: 350, y: 170, scale: 0.9, facing: 1, seed: 11506 },
+    ],
+    // A moth circles the bell, a jump and a serve above the belfry floor.
+    creatures: [duskMoth(50, 152, 38.2), lampMoth(246, 48, 39.6)],
+};
+
 /** How far above the soles a hanging traveler's hands are. */
 export const ropeReach = 22;
 
@@ -621,6 +746,12 @@ export function assemble(plans: StagePlan[]): Level
         crags: [],
         huts: [],
         snowmen: [],
+        houses: [],
+        gates: [],
+        stalls: [],
+        bunting: [],
+        lanterns: [],
+        bellTowers: [],
         creatures: [],
         glowworms: [],
         checkpoints: [],
@@ -628,6 +759,8 @@ export function assemble(plans: StagePlan[]): Level
         climbZones: [],
         solids: [],
     };
+    // The banks of a town stage, which are paved.
+    const paved = new Set<SeededRect>();
     let ground = plans[0]?.segments[0]?.entryY ?? 0;
     // Lays one segment at the end of the level and returns how it moved local points.
     function lay(segment: Segment): <T extends Point>(p: T) => T
@@ -652,23 +785,25 @@ export function assemble(plans: StagePlan[]): Level
         stage.rivers.push(...(segment.rivers ?? []).map(grounded));
         stage.arches.push(...(segment.arches ?? []).map(place));
         stage.decks.push(...(segment.decks ?? []).map(d => ({ ...place(d), postBase: d.postBase + dy })));
-        for (const [locals, placed] of [
-            [segment.landings, stage.landings],
-            [segment.stumps, stage.stumps],
-            [segment.towers, stage.towers],
-            [segment.crags, stage.crags],
-            [segment.huts, stage.huts],
-        ] as const)
+        // Whatever is climbed by its handholds to the ledge at its top.
+        function placeClimbed<T extends Landing>(into: T[], locals: readonly T[] | undefined): void
         {
             for (const local of locals ?? [])
             {
                 const landing = { ...place(local), holds: local.holds.map(place) };
-                placed.push(landing);
+                into.push(landing);
                 stage.climbZones.push(
                     ...landing.holds.map(z => ({ ...z, ledge: { x: landing.x, y: landing.y } })),
                 );
             }
         }
+        placeClimbed(stage.landings, segment.landings);
+        placeClimbed(stage.stumps, segment.stumps);
+        placeClimbed(stage.towers, segment.towers);
+        placeClimbed(stage.crags, segment.crags);
+        placeClimbed(stage.huts, segment.huts);
+        placeClimbed(stage.houses, segment.houses);
+        placeClimbed(stage.bellTowers, segment.bellTowers);
         for (const rope of (segment.ropes ?? []).map(place))
         {
             stage.ropes.push(rope);
@@ -683,6 +818,10 @@ export function assemble(plans: StagePlan[]): Level
         placeAll(stage.ropeBridges, segment.ropeBridges);
         placeAll(stage.floes, segment.floes);
         placeAll(stage.snowmen, segment.snowmen);
+        placeAll(stage.gates, segment.gates);
+        placeAll(stage.stalls, segment.stalls);
+        placeAll(stage.bunting, segment.bunting);
+        placeAll(stage.lanterns, segment.lanterns);
         placeAll(stage.creatures, segment.creatures);
         placeAll(stage.glowworms, segment.glowworms);
         stage.ruins.push(...(segment.ruins ?? []).map(place));
@@ -698,7 +837,9 @@ export function assemble(plans: StagePlan[]): Level
         const entryY = required(segments[0], "a stage's first segment").entryY;
         if (i) {lay(step(170 + entryY - ground));}
         const left = stage.width;
+        const firstBank = stage.banks.length;
         const places = segments.map(lay);
+        if (scene === "city") {for (const bank of stage.banks.slice(firstBank)) {paved.add(bank);}}
         const start = required(segments[0]?.checkpoints?.[0], "a stage's first checkpoint");
         const finish = required(segments.at(-1)?.finish, "a stage's finish");
         stage.stages.push({
@@ -709,8 +850,8 @@ export function assemble(plans: StagePlan[]): Level
             name,
         });
     }
+    stage.solids.push(...stage.banks.map(bank => ({ ...bank, kind: paved.has(bank) ? "cobble" as const : "bank" as const })));
     for (const [kind, pieces] of [
-        ["bank", stage.banks],
         ["deck", stage.decks],
         ["landing", stage.landings],
         ["landing", stage.towers],
@@ -721,6 +862,8 @@ export function assemble(plans: StagePlan[]): Level
         ["ice", stage.floes],
         ["landing", stage.crags],
         ["landing", stage.huts],
+        ["roof", stage.houses],
+        ["landing", stage.bellTowers],
     ] as const)
     {
         stage.solids.push(...pieces.map(p => ({ ...p, kind })));
@@ -751,10 +894,19 @@ const highPass: StagePlan = {
     scene: "mountains",
     segments: [trailhead, ropeBridge, frozenStream, pinewood, cliff, hutPass],
 };
+// The walled town: in through the city gate, over the rooftops and the canal, a rest in the market
+// street, along the eaves and up the bell tower. It plays alone as ?stage=city until a chapter
+// takes it up.
+const walledTown: StagePlan = {
+    name: "The Walled Town",
+    scene: "city",
+    segments: [townGate, rooftops, market, eaves, belfry],
+};
 /** The chapter's title, shown on its cards. */
 export const chapterTitle = "Chapter I · Through the Forest";
 // The chapter plays three different stages, joined by fades. ?stage=crossing, ?stage=grove and
-// ?stage=fallen play one stage alone, and ?stage=mountains the snowy mountains' stage. Test
+// ?stage=fallen play one stage alone, ?stage=mountains the snowy mountains' stage and ?stage=city
+// the walled town's. Test
 // layouts: ?stage=double is one stage of two copies of the first, for joins, checkpoints and the
 // demo; ?stage=long a chapter of six copies of it, for chunked drawing on a level about twice the
 // chapter's width.
@@ -765,6 +917,7 @@ const layouts: Partial<Record<string, StagePlan[]>> = {
     grove: [grove],
     fallen: [fallenWood],
     mountains: [highPass],
+    city: [walledTown],
 };
 const chosen = layouts[new URLSearchParams(location.search).get("stage") ?? ""] ?? [crossing, grove, fallenWood];
 /** The chapter being played, chosen by ?stage= and three stages by default. */

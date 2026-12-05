@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { openGame } from "./baseline/browser.mjs";
 
 // Checks the chunked scenery on the built game, on the chapter, ?stage=double, the
-// six-stage ?stage=long, ?stage=grove, the newer forest segments, and ?stage=mountains:
+// six-stage ?stage=long, ?stage=grove, the newer forest segments, ?stage=mountains and ?stage=city:
 // - Seams: a full pan east then west, dry, in full rain and mid-clearing, and mid-clearing again
 //   between dusk and night, must give the same pixels in 256 px tiles as with each layer painted
 //   as one picture.
@@ -12,7 +12,7 @@ import { openGame } from "./baseline/browser.mjs";
 
 const tileWidth = 256;
 const results = [];
-for (const stage of ["", "double", "long", "grove", "mountains"]) {
+for (const stage of ["", "double", "long", "grove", "mountains", "city"]) {
     const { browser, page } = await openGame(stage ? "?stage=" + stage : "");
     try {
         const outcome = await page.evaluate(

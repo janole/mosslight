@@ -45,8 +45,8 @@ function timberBridge(g: Brush, deck: Deck, random: Random, paint: Paint): void
     }
 }
 
-// Each column has a top and bottom, so the same chipped face can taper into a wedge.
-function stone(g: Brush, x: number, width: number, bounds: StoneBounds, random: Random, paint: Paint): void
+/** One chipped stone; each column has a top and bottom, so the same face can taper into a wedge. */
+export function stone(g: Brush, x: number, width: number, bounds: StoneBounds, random: Random, paint: Paint): void
 {
     const face = required(
         [paint("stoneA"), paint("stoneB"), paint("stoneC"), paint("stoneD")][Math.floor(random() * 4)],
@@ -83,7 +83,8 @@ function stone(g: Brush, x: number, width: number, bounds: StoneBounds, random: 
     }
 }
 
-function wall(
+/** A wall of stones in courses, each course high. */
+export function wall(
     g: Brush,
     x: number,
     top: number,
@@ -302,8 +303,8 @@ function drawRuin(g: Brush, ruin: Ruin, paint: Paint): void
     }
 }
 
-// Handholds jut from the west face of a climbable wall, one at every course.
-function handholds(g: Brush, landing: Landing, random: Random, paint: Paint): void
+/** Handholds jutting from the west face of a climbable wall, one at every course. */
+export function handholds(g: Brush, landing: Landing, random: Random, paint: Paint): void
 {
     for (const zone of landing.holds)
     {

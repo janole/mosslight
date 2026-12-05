@@ -6,7 +6,7 @@ import { level } from "./level.ts";
 import { color, type Role } from "./palette.ts";
 import { riverLights } from "./sky.ts";
 import { spatial, spatialRects } from "./spatial.ts";
-import type { Point, Rect } from "./types.ts";
+import type { Point, Rect, SceneName, Solid } from "./types.ts";
 
 // Motes fill the air in stretches as wide as the original crossing, 42 to a stretch, and only the
 // stretches in view are drawn. The first keeps the original seed, so its motes stay put.
@@ -341,12 +341,13 @@ export function drawRain(layer: RainLayer): void
 
 const groundTops = spatialRects(level.solids.filter(s => s.kind !== "deck"));
 const rivers = spatialRects(level.rivers);
-function groundAt(x: number, tops: readonly Rect[]): number | null
+// The topmost solid under a column, which is what the rain lands on.
+function groundAt(x: number, tops: readonly Solid[]): Solid | null
 {
-    let top: number | null = null;
+    let top: Solid | null = null;
     for (const s of tops)
     {
-        if (x >= s.x && x < s.x + s.width && (top === null || s.y < top)) {top = s.y;}
+        if (x >= s.x && x < s.x + s.width && (top === null || s.y < top.y)) {top = s;}
     }
     return top;
 }
@@ -391,13 +392,17 @@ export function drawSplashes(): void
             if (progress < 0.35) {ctx.fillRect(sx, y - 1, 1, 2);}
             continue;
         }
-        const top = groundAt(x, nearTops);
-        if (top === null) {continue;}
-        const lift = Math.round(Math.sin(progress * Math.PI) * 2);
+        const ground = groundAt(x, nearTops);
+        if (ground === null) {continue;}
+        const top = ground.y;
+        // Tiles and cobbles are hard: the drops bounce higher off them and scatter wider.
+        const hard = ground.kind === "roof" || ground.kind === "cobble";
+        const lift = Math.round(Math.sin(progress * Math.PI) * (hard ? 3 : 2));
+        const reach = Math.round(progress * (hard ? 2 : 1));
         ctx.fillStyle = color("splashGround");
         if (progress < 0.3) {ctx.fillRect(sx, top - 2, 1, 2);}
-        ctx.fillRect(sx - 1 - Math.round(progress), top - 1 - lift, 1, 1);
-        ctx.fillRect(sx + 1 + Math.round(progress), top - 1 - lift, 1, 1);
+        ctx.fillRect(sx - 1 - reach, top - 1 - lift, 1, 1);
+        ctx.fillRect(sx + 1 + reach, top - 1 - lift, 1, 1);
     }
 }
 
@@ -436,9 +441,10 @@ function addSwarmSite(x: number, y: number, radius: number): void
         radius,
     });
 }
-// Gnats keep out of the cold: no pocket shelters them in the mountains.
-const mountainous = (x: number): boolean => level.stages.filter(stage => stage.left <= x).at(-1)?.scene === "mountains";
-for (const water of level.rivers.filter(w => !mountainous(w.x)))
+// Gnats keep out of the cold: no pocket shelters them in the mountains. In the town they gather
+// over the canal but not over the cobbles.
+const sceneAt = (x: number): SceneName | undefined => level.stages.filter(stage => stage.left <= x).at(-1)?.scene;
+for (const water of level.rivers.filter(w => sceneAt(w.x) !== "mountains"))
 {
     // A bank meeting the water's end shelters the air above it.
     for (const [edge, inward] of [[water.x, 1], [water.x + water.width, -1]] as const)
@@ -449,7 +455,7 @@ for (const water of level.rivers.filter(w => !mountainous(w.x)))
         }
     }
 }
-for (const bank of level.banks.filter(b => !mountainous(b.x)))
+for (const bank of level.banks.filter(b => sceneAt(b.x) !== "mountains" && sceneAt(b.x) !== "city"))
 {
     for (let at = 0; at + 100 <= bank.width; at += 260)
     {

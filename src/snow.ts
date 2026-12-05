@@ -6,6 +6,7 @@ import { clock } from "./clock.ts";
 import { level } from "./level.ts";
 import { color, type Role } from "./palette.ts";
 import { spatialRects } from "./spatial.ts";
+import { townChimneys } from "./town.ts";
 import type { Rect } from "./types.ts";
 
 // The mountains' weather and their huts' chimney smoke. The shower's cycle brings snow instead of rain. Flakes drift slowly down
@@ -129,15 +130,16 @@ export function drawSettling(): void
     ctx.restore();
 }
 
-/** Draws the smoke rising from the chimney of each hut in view, puffs swelling and fading as the wind carries them west. */
+const chimneys = [...level.huts.map(chimneyTop), ...townChimneys];
+
+/** Draws the smoke rising from the chimney of each hut and town house in view, puffs swelling and fading as the wind carries them west. */
 export function drawChimneySmoke(): void
 {
     const puffs = 12;
     ctx.save();
     ctx.fillStyle = color("smoke");
-    for (const hut of level.huts)
+    for (const top of chimneys)
     {
-        const top = chimneyTop(hut);
         if (top.x < camera.x - 20 || top.x > camera.x + canvas.width + 80) {continue;}
         for (let i = 0; i < puffs; i++)
         {

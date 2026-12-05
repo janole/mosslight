@@ -193,7 +193,8 @@ function bay(g: Brush, x: number, random: Random, paint: Paint): void
     if (random() < 0.5) {g.fillRect(x + 2, 112, 3 + Math.floor(random() * 6), 2);}
 }
 
-function tower(g: Brush, x: number, top: number, w: number, paint: Paint): void
+/** A far tower under a pointed cap, standing on the far wall at y 115. */
+export function tower(g: Brush, x: number, top: number, w: number, paint: Paint): void
 {
     g.fillStyle = paint("aqueduct");
     g.fillRect(x, top, w, 115 - top);
