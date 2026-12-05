@@ -199,7 +199,7 @@ canvas {
     filter: drop-shadow(calc(var(--ui) * 1px) calc(var(--ui) * 1px) 0 var(--ink));
 }
 .hud .stage + .pixel-text {
-    opacity: 0.85;
+    opacity: 0.75;
 }
 /* Each basic dims once used; with all three used the hints fade, leaving the strip. */
 .controls > span {
