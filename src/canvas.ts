@@ -28,23 +28,18 @@ export const canvas: HTMLCanvasElement = view;
 export const ctx = context2d(canvas, { alpha: false });
 ctx.imageSmoothingEnabled = false;
 
-// Spike: ?fit=integer (whole CSS pixels, the old behaviour), crisp (whole device pixels), fill
-// (exactly fits the window), or auto (crisp unless that leaves more than 15% of the fit unused).
-const fitMode = new URLSearchParams(location.search).get("fit") ?? "auto";
-
+// The scale for a fit: whole device pixels keep every game pixel the same size, unless that would
+// leave more than 15% of the fit unused (a 2× tablet at 2.46× fits better filled exactly, where
+// uneven pixels are too small to see).
 function scaleFor(fit: number): number
 {
     const crisp = fit * devicePixelRatio >= 1 ? Math.floor(fit * devicePixelRatio) / devicePixelRatio : fit;
-    if (fitMode === "integer") {return fit >= 1 ? Math.floor(fit) : fit;}
-    if (fitMode === "crisp") {return crisp;}
-    if (fitMode === "fill") {return fit;}
     return crisp >= fit * 0.85 ? crisp : fit;
 }
 
 // The controls bar, in game pixels: under the scene when the margin below it is tall enough, else
-// over the scene's bottom edge. ?ui= sizes the UI pixel against a game pixel.
+// over the scene's bottom edge.
 const barHeight = 17;
-const uiSize = Number(new URLSearchParams(location.search).get("ui") ?? 1);
 
 /** Scales the canvas to fit the window and places the controls bar; publishes the game pixel as --px and the UI pixel, snapped to device pixels, as --ui. */
 export function resize(): void
@@ -53,7 +48,7 @@ export function resize(): void
     const scale = scaleFor(fit);
     canvas.style.width = canvas.width * scale + "px";
     canvas.style.height = canvas.height * scale + "px";
-    const ui = Math.max(1, Math.round(scale * uiSize * devicePixelRatio)) / devicePixelRatio;
+    const ui = Math.max(1, Math.round(scale * devicePixelRatio)) / devicePixelRatio;
     document.documentElement.style.setProperty("--px", String(scale));
     document.documentElement.style.setProperty("--ui", String(ui));
     const margin = (innerHeight - canvas.height * scale) / 2;
