@@ -90,6 +90,17 @@ export const glowworms = {
     jar: { time: 2, nightfall: nightfalls.night, camera: 1100, traveler: { x: 1225, y: 170 }, jar: [2] }
 };
 
+// The traveler's scarf in the mountains' wind (which blows west), settled as a single frame shows
+// it: streaming behind while running either way, blown ahead while standing facing west, and
+// lifting on a fall.
+const pinewood = { query: "?stage=mountains", time: weathers.dry, camera: 1120 };
+export const scarves = {
+    runEast: { ...pinewood, traveler: { x: 1180, y: 170, walking: true, stride: 23, idleTime: 0 } },
+    runWest: { ...pinewood, traveler: { x: 1180, y: 170, walking: true, stride: 23, idleTime: 0, facing: -1 } },
+    standWest: { ...pinewood, traveler: { x: 1180, y: 170, facing: -1 } },
+    fall: { ...pinewood, traveler: { x: 1300, y: 150, grounded: false, vy: 120, idleTime: 0 } }
+};
+
 export function scenes() {
     const list = [];
     for (const [place, { query = "", camera, traveler }] of Object.entries(places)) {
@@ -112,6 +123,9 @@ export function scenes() {
     }
     for (const [name, { query = "", time, camera, traveler, jar }] of Object.entries(moths)) {
         list.push({ name: `moth-${name}`, query, time, camera, jar, traveler: { ...standing, ...traveler } });
+    }
+    for (const [name, { query, time, camera, traveler }] of Object.entries(scarves)) {
+        list.push({ name: `scarf-${name}`, query, time, camera, traveler: { ...standing, ...traveler } });
     }
     for (const [name, { time, nightfall, camera, traveler, jar }] of Object.entries(glowworms)) {
         list.push({ name: `glowworm-${name}`, query: "?stage=grove", time, nightfall, camera, jar, traveler: { ...standing, ...traveler } });

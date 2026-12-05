@@ -7,7 +7,7 @@ import { level } from "./level.ts";
 import { deepForestPalettes, forestPalettes, mountainPalettes, type Paint, type ScenePalettes } from "./palette.ts";
 import { backdrop, bankside, bigTrees, type CloudLight, clouds, foreground, type OpenSides, sky, skyRate } from "./scenery.ts";
 import { drawHeavens, moonPosition } from "./sky.ts";
-import { drawSettling, drawSnow } from "./snow.ts";
+import { drawSettling, drawSnow, mountainWind } from "./snow.ts";
 import { ruins, structures } from "./stonework.ts";
 import type { SceneName, SeededRect, Stage } from "./types.ts";
 import { woodland } from "./woodland.ts";
@@ -36,6 +36,10 @@ export interface Scene {
     foreground: LayerPlan[];
     // What falls in the three depths of weather, and what it does where it lands.
     weather: { fall(depth: RainLayer): void; settle(): void };
+    // The wind at time t in px/s (negative blows west), or null for still air; the cape leans with it.
+    wind: ((time: number) => number) | null;
+    // Whether the traveler wears a scarf that streams in the air.
+    scarf: boolean;
 }
 
 // The sun, moon and stars go behind the drifting clouds, whose rims the moon lights.
@@ -60,11 +64,13 @@ function forestScene(palettes: ScenePalettes): Scene
         ground: bankside,
         foreground: [{ rate: 1.4, build: foreground }],
         weather: { fall: drawRain, settle: drawSplashes },
+        wind: null,
+        scarf: false,
     };
 }
 
 // The snowy mountains: far peaks and snowy woods, pines for big trees, rock banks under snow, and
-// snow in place of the rain, and two foreground layers of snowed-under shrubs and small firs. The forest's sky
+// snow in place of the rain, a wind the traveler's scarf and cape follow, and two foreground layers of snowed-under shrubs and small firs. The forest's sky
 // carries over in the mountains' palettes.
 const mountainScene: Scene = {
     palettes: mountainPalettes,
@@ -75,6 +81,8 @@ const mountainScene: Scene = {
     ground: snowbank,
     foreground: snowyForegrounds,
     weather: { fall: drawSnow, settle: drawSettling },
+    wind: mountainWind,
+    scarf: true,
 };
 
 const scenes: Record<SceneName, Scene> = {

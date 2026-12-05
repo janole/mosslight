@@ -151,6 +151,9 @@ export const sunset = {
     skin: "#f6c18a",
     leather: "#a16d50",
     tan: "#d09261",
+    // The scarf the traveler wears in the mountains, ochre against the red cape and the snow.
+    neckScarf: "#e0b04e",
+    neckScarfShade: "#a87634",
     // Moths keep their dry colours too, so each species stays readable.
     rosyWing: "#e58aa6",
     rosyBand: "#f3d672",
@@ -338,6 +341,9 @@ export const rain: Palette = {
     skin: "#f6c18a",
     leather: "#a16d50",
     tan: "#d09261",
+    // The scarf the traveler wears in the mountains, ochre against the red cape and the snow.
+    neckScarf: "#e0b04e",
+    neckScarfShade: "#a87634",
     // Moths keep their dry colours too, so each species stays readable.
     rosyWing: "#e58aa6",
     rosyBand: "#f3d672",
@@ -511,6 +517,9 @@ export const deepWood: Palette = {
     skin: "#f6c18a",
     leather: "#a16d50",
     tan: "#d09261",
+    // The scarf the traveler wears in the mountains, ochre against the red cape and the snow.
+    neckScarf: "#e0b04e",
+    neckScarfShade: "#a87634",
     // Moths keep their dry colours too, so each species stays readable.
     rosyWing: "#e58aa6",
     rosyBand: "#f3d672",
@@ -678,6 +687,9 @@ export const deepRain: Palette = {
     skin: "#f6c18a",
     leather: "#a16d50",
     tan: "#d09261",
+    // The scarf the traveler wears in the mountains, ochre against the red cape and the snow.
+    neckScarf: "#e0b04e",
+    neckScarfShade: "#a87634",
     // Moths keep their dry colours too, so each species stays readable.
     rosyWing: "#e58aa6",
     rosyBand: "#f3d672",
@@ -960,7 +972,7 @@ const depths = {
     water: ["water", "ripple", "fall", "fallLit", "fallShade", "foam", "splash", "splashFade", "splashGround"],
     air: ["moteFar", "moteNear", "gnat", "gnatLit", "showerFar", "showerMid", "showerNear", "smoke"],
     foreground: ["undergrowth", "undergrowthLit", "undergrowthSnow", "undergrowthSnowShade"],
-    traveler: ["hoodLit", "cloak", "cloakMid", "cloakShadow", "clothDark", "kit", "skin", "leather", "tan"],
+    traveler: ["hoodLit", "cloak", "cloakMid", "cloakShadow", "clothDark", "kit", "skin", "leather", "tan", "neckScarf", "neckScarfShade"],
 } as const satisfies Record<string, readonly Role[]>;
 
 /** How one depth is relit: its evening colours scaled by scale, then pulled amount of the way toward toward. */
