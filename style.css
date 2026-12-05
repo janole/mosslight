@@ -37,8 +37,8 @@ main {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: min(70%, 34em);
-    padding: 0.8em 1.2em;
+    width: calc(290px * var(--px, 1));
+    padding: calc(6px * var(--px, 1)) calc(8px * var(--px, 1));
     box-sizing: border-box;
     transform: translate(-50%, -50%);
     display: flex;
@@ -55,7 +55,7 @@ main {
 .journal strong {
     font-size: 1.25em;
 }
-.journal canvas {
+.journal .portrait {
     width: 6.75em;
     height: 4.5em;
     margin: 0.4em;
@@ -63,7 +63,7 @@ main {
     outline: 1px dashed rgb(255 240 214 / 35%);
     outline-offset: 0.4em;
 }
-.journal canvas.blank {
+.journal .portrait.blank {
     background: none;
 }
 .journal .name {
@@ -100,4 +100,24 @@ main {
 canvas {
     display: block;
     image-rendering: pixelated;
+}
+.card [data-pixel],
+.instructions [data-pixel],
+.journal [data-pixel] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.pixel-text {
+    margin: calc(var(--px, 1) * 1px) auto;
+    width: calc(var(--w) * var(--px, 1) * 1px);
+    height: calc(var(--h) * var(--px, 1) * 1px);
+}
+.pixel-text[hidden] {
+    display: none;
 }

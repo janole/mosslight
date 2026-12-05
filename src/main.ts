@@ -1,3 +1,5 @@
+import "./pixeltext.ts";
+
 import { drawFalls, drawFireflies, drawMotes, drawRiver, drawRiverSurface, drawSwarms, weather } from "./atmosphere.ts";
 import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.ts";
 import { fade } from "./chapter.ts";

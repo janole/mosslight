@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
     <title>Mosslight · a pixel-art platformer at dusk</title>
     <meta name="description" content="A small pixel-art platformer at dusk: cross bridges, ruins and woods, catch moths with a net and fill your moth journal. Plays in the browser, no download.">
     <meta property="og:type" content="website">
@@ -14,15 +14,15 @@
 <body>
     <main>
         <canvas aria-describedby="controls" width="480" height="270" aria-label="Mosslight game view">Mosslight requires Canvas 2D.</canvas>
-        <div class="card" id="card" aria-live="polite" hidden><strong></strong><span></span></div>
+        <div class="card" id="card" aria-live="polite" hidden><strong data-pixel="bold"></strong><span data-pixel></span></div>
         <div class="journal" id="journal" aria-live="polite" hidden>
-            <strong></strong>
-            <canvas width="9" height="6" aria-hidden="true"></canvas>
-            <span class="name"></span><span></span><span></span><span></span><span class="page"></span>
+            <strong data-pixel="bold"></strong>
+            <canvas class="portrait" width="9" height="6" aria-hidden="true"></canvas>
+            <span class="name" data-pixel="bold"></span><span data-pixel data-wrap="260"></span><span data-pixel data-wrap="260"></span><span data-pixel></span><span class="page" data-pixel></span>
         </div>
         <div class="instructions">
-            <strong id="prompt">Press any key to play</strong>
-            <span id="controls">← → / A D move · Space jump · ↑ / W climb · Shift dash · X net · J journal</span>
+            <strong id="prompt" data-pixel="bold">Press any key to play</strong>
+            <span id="controls" data-pixel>← → / A D move · Space jump · ↑ / W climb · Shift dash · X net · J journal</span>
         </div>
     </main>
     <script type="module" src="src/main.ts"></script>

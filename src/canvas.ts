@@ -28,13 +28,27 @@ export const canvas: HTMLCanvasElement = view;
 export const ctx = context2d(canvas, { alpha: false });
 ctx.imageSmoothingEnabled = false;
 
-/** Scales the canvas to fit the window, by whole pixels when it fits at least once. */
+// Spike: ?fit=integer (whole CSS pixels, the old behaviour), crisp (whole device pixels), fill
+// (exactly fits the window), or auto (crisp unless that leaves more than 15% of the fit unused).
+const fitMode = new URLSearchParams(location.search).get("fit") ?? "auto";
+
+function scaleFor(fit: number): number
+{
+    const crisp = fit * devicePixelRatio >= 1 ? Math.floor(fit * devicePixelRatio) / devicePixelRatio : fit;
+    if (fitMode === "integer") {return fit >= 1 ? Math.floor(fit) : fit;}
+    if (fitMode === "crisp") {return crisp;}
+    if (fitMode === "fill") {return fit;}
+    return crisp >= fit * 0.85 ? crisp : fit;
+}
+
+/** Scales the canvas to fit the window, and publishes the factor as --px for the pixel-text overlays. */
 export function resize(): void
 {
     const fit = Math.min(innerWidth / canvas.width, innerHeight / canvas.height);
-    const scale = fit >= 1 ? Math.floor(fit) : fit;
+    const scale = scaleFor(fit);
     canvas.style.width = canvas.width * scale + "px";
     canvas.style.height = canvas.height * scale + "px";
+    document.documentElement.style.setProperty("--px", String(scale));
 }
 
 /** A seeded random stream; seededRandom(random.state) resumes it exactly where it stands, so art can replay its share. */
