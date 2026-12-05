@@ -73,6 +73,7 @@ const glyphs: Record<string, string> = {
     ":": ". . # . # . . .",
     "'": "# # . . . . . .",
     "-": "... ... ... ### ... ... ... ...",
+    "+": "... ... .#. ### .#. ... ... ...",
     "/": "..# ..# .#. .#. #.. #.. ... ...",
     "·": ". . . # . . . .",
     "(": ".# #. #. #. #. .# .. ..",
@@ -132,13 +133,18 @@ export function drawText(ctx: CanvasRenderingContext2D, text: string, x: number,
     for (const char of text)
     {
         const glyph = glyphOf(char);
-        glyph.forEach((row, dy) =>
+        // A struck-twice dot would read as a dash; bold squares it instead.
+        if (bold && char === "·") {ctx.fillRect(left, y + 2, 2, 2);}
+        else
         {
-            for (let dx = 0; dx < row.length; dx++)
+            glyph.forEach((row, dy) =>
             {
-                if (row[dx] === "#") {ctx.fillRect(left + dx, y + dy, bold ? 2 : 1, 1);}
-            }
-        });
+                for (let dx = 0; dx < row.length; dx++)
+                {
+                    if (row[dx] === "#") {ctx.fillRect(left + dx, y + dy, bold ? 2 : 1, 1);}
+                }
+            });
+        }
         left += (glyph[0]?.length ?? 0) + 1 + (bold ? 1 : 0);
     }
 }

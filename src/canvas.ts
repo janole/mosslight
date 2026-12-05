@@ -49,6 +49,7 @@ export function resize(): void
     canvas.style.width = canvas.width * scale + "px";
     canvas.style.height = canvas.height * scale + "px";
     document.documentElement.style.setProperty("--px", String(scale));
+    window.dispatchEvent(new Event("pixelscale"));
 }
 
 /** A seeded random stream; seededRandom(random.state) resumes it exactly where it stands, so art can replay its share. */

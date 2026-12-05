@@ -81,9 +81,9 @@ main {
 .journal[hidden] {
     display: none;
 }
-.card span,
+.card span:not(.pixel-text),
 .card strong,
-.instructions span,
+.instructions span:not(.pixel-text),
 .instructions strong {
     display: table;
     margin: 2px auto;
@@ -103,7 +103,8 @@ canvas {
 }
 .card [data-pixel],
 .instructions [data-pixel],
-.journal [data-pixel] {
+.journal [data-pixel],
+.textlab [data-pixel] {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -113,11 +114,44 @@ canvas {
     clip-path: inset(50%);
     white-space: nowrap;
 }
+/* A frame of bare glyphs; --t is one text pixel in CSS px, so every effect stays on the text grid. */
 .pixel-text {
-    margin: calc(var(--px, 1) * 1px) auto;
-    width: calc(var(--w) * var(--px, 1) * 1px);
-    height: calc(var(--h) * var(--px, 1) * 1px);
+    --ink: rgb(18 14 20 / 85%);
+    display: table;
+    margin: calc(var(--t) * 1px) auto;
+    padding: calc(var(--t) * 1px) calc(var(--t) * 3px);
+}
+.pixel-text canvas {
+    display: block;
+    width: calc(var(--w) * var(--t) * 1px);
+    height: calc(var(--h) * var(--t) * 1px);
+}
+.pixel-text.fx-box {
+    padding: calc(var(--t) * 2px) calc(var(--t) * 4px);
+    background: var(--box);
+}
+.pixel-text.fx-drop canvas {
+    filter: drop-shadow(calc(var(--t) * 1px) calc(var(--t) * 1px) 0 var(--ink));
+}
+.pixel-text.fx-outline canvas {
+    filter: drop-shadow(calc(var(--t) * 1px) 0 0 var(--ink)) drop-shadow(calc(var(--t) * -1px) 0 0 var(--ink))
+        drop-shadow(0 calc(var(--t) * 1px) 0 var(--ink)) drop-shadow(0 calc(var(--t) * -1px) 0 var(--ink));
+}
+.pixel-text.fx-outline.fx-glow canvas {
+    filter: drop-shadow(calc(var(--t) * 1px) 0 0 var(--ink)) drop-shadow(calc(var(--t) * -1px) 0 0 var(--ink))
+        drop-shadow(0 calc(var(--t) * 1px) 0 var(--ink)) drop-shadow(0 calc(var(--t) * -1px) 0 var(--ink))
+        drop-shadow(0 0 calc(var(--t) * 4px) rgb(255 190 110 / 55%));
 }
 .pixel-text[hidden] {
     display: none;
+}
+.textlab {
+    position: absolute;
+    top: 4%;
+    inset-inline: 0;
+    color: #fff0d6;
+    pointer-events: none;
+}
+.textlab [data-pixel] {
+    background: rgb(30 28 33 / 86%);
 }
