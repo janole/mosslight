@@ -14,8 +14,8 @@ export interface Rect extends Point {
     height: number;
 }
 
-/** Banks are earth the forest floor grows on, the deck is a bridge's planks, the landing is a ledge climbed by its handholds; logs, stepping stones and hollow stumps are the newer forest pieces, and ice is the mountains' floes. */
-export type SolidKind = "bank" | "deck" | "landing" | "log" | "stone" | "stump" | "ice";
+/** Banks are earth the forest floor grows on, the deck is a bridge's planks, the landing is a ledge climbed by its handholds; logs, stepping stones and hollow stumps are the newer forest pieces, ice is the mountains' floes, and in the town a roof is a house walked on along its ridge and cobble the paved street. */
+export type SolidKind = "bank" | "deck" | "landing" | "log" | "stone" | "stump" | "ice" | "roof" | "cobble";
 
 /** A rectangle the traveler stands on and cannot pass through. */
 export interface Solid extends Rect {
@@ -37,6 +37,10 @@ export interface Deck extends SeededRect {
 /** A stone ledge with the handholds that climb to it. */
 export interface Landing extends SeededRect {
     holds: Rect[];
+}
+/** A town house walked on along its roof's ridge and climbed by a ladder or a drainpipe on its west wall. */
+export interface House extends Landing {
+    climb?: "ladder" | "pipe";
 }
 /** Where holding up climbs: a wall ends on the ledge at its top, a rope (no ledge) hangs from its top. */
 export interface ClimbZone extends Rect {
@@ -93,6 +97,19 @@ export interface Features {
     huts: Landing[];
     // Snowmen standing on the ground at their point, for decoration.
     snowmen: SeededPoint[];
+    // Town houses: the top is the ridge of the roof, the walking surface, and the rest the front below it.
+    houses: House[];
+    // City gates: a gatehouse of two towers and an archway the street runs through, from its
+    // battlements down to the ground. Art behind the traveler, not a solid.
+    gates: SeededRect[];
+    // Market stalls under striped awnings, from the awning's top down to the ground, for decoration.
+    stalls: SeededRect[];
+    // Strings of pennants hung across the street: from its west end (x, y), width px east.
+    bunting: SeededRect[];
+    // Street lanterns standing on the ground at their point; moths circle their light.
+    lanterns: SeededPoint[];
+    // Bell towers: the landing is the belfry's floor, climbed by the handholds on the shaft's west face.
+    bellTowers: Landing[];
     // Creatures the net catches, each at its home point.
     creatures: Creature[];
     // Glowworms glowing where they sit on a bank, log or stump, swept up by a low swing.
@@ -130,8 +147,8 @@ export interface Segment extends Partial<Features> {
     finish?: Point;
 }
 
-/** The look a stage is drawn in (src/scenes.ts): the evening forest, the darker, mossier deep forest, or the snowy mountains. */
-export type SceneName = "forest" | "deepForest" | "mountains";
+/** The look a stage is drawn in (src/scenes.ts): the evening forest, the darker, mossier deep forest, the snowy mountains, or the walled town. */
+export type SceneName = "forest" | "deepForest" | "mountains" | "city";
 
 /** A stage to assemble: its name (shown on its card), its scene and its segments in order. */
 export interface StagePlan {

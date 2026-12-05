@@ -183,11 +183,41 @@ export const sunset = {
     iceLit: "#d4e8f0",
     iceDeep: "#5b7d92",
     smoke: "rgba(214,212,222,0.55)",
-    hutWindow: "#ffcf7a",
+    windowLit: "#ffcf7a",
     undergrowthSnow: "#c8cede",
     undergrowthSnowShade: "#8c94b0",
     carrot: "#e0803a",
     scarf: "#b8423a",
+    // The town: two far bands of roofs, the half-timbered fronts behind the street, the houses whose
+    // roofs are walked on, drainpipes, banners and awnings, the bell, and lantern light, which keeps its
+    // colour like the lit windows.
+    townFar: "#93828a",
+    townFarLit: "#b99e90",
+    townFarRoof: "#9c7772",
+    townNear: "#625863",
+    townNearLit: "#8a766c",
+    townNearRoof: "#73504f",
+    frontWall: "#8a7868",
+    frontWallLit: "#ab947a",
+    frontTimber: "#40333a",
+    frontRoof: "#633f40",
+    frontRoofLit: "#8c5a4a",
+    plaster: "#cbb692",
+    plasterLit: "#ecd8a6",
+    plasterShade: "#9d8b79",
+    roofTile: "#a9573f",
+    roofTileLit: "#dc8e5c",
+    roofTileShade: "#7d4038",
+    windowDark: "#2c2a3a",
+    pipe: "#5d8276",
+    pipeLit: "#9cc2a6",
+    banner: "#b5443c",
+    bannerAlt: "#3f608c",
+    bannerTrim: "#e8c56c",
+    linen: "#e6dabd",
+    bell: "#a8823a",
+    bellLit: "#f0d27c",
+    lanternGlow: "rgba(255,207,122,0.26)",
 } as const satisfies Record<string, Color>;
 
 /** A colour role: what a colour is for, such as the sky top, a conifer or the hood. */
@@ -373,11 +403,41 @@ export const rain: Palette = {
     iceLit: "#d4e8f0",
     iceDeep: "#5b7d92",
     smoke: "rgba(214,212,222,0.55)",
-    hutWindow: "#ffcf7a",
+    windowLit: "#ffcf7a",
     undergrowthSnow: "#c8cede",
     undergrowthSnowShade: "#8c94b0",
     carrot: "#e0803a",
     scarf: "#b8423a",
+    // The town: two far bands of roofs, the half-timbered fronts behind the street, the houses whose
+    // roofs are walked on, drainpipes, banners and awnings, the bell, and lantern light, which keeps its
+    // colour like the lit windows.
+    townFar: "#6f6572",
+    townFarLit: "#8c7a76",
+    townFarRoof: "#765c5e",
+    townNear: "#4a4551",
+    townNearLit: "#685c59",
+    townNearRoof: "#573e41",
+    frontWall: "#685d56",
+    frontWallLit: "#817364",
+    frontTimber: "#302830",
+    frontRoof: "#4a3134",
+    frontRoofLit: "#69463d",
+    plaster: "#988d78",
+    plasterLit: "#b1a889",
+    plasterShade: "#766b64",
+    roofTile: "#804334",
+    roofTileLit: "#a66e4c",
+    roofTileShade: "#5f322e",
+    windowDark: "#212130",
+    pipe: "#466462",
+    pipeLit: "#769789",
+    banner: "#893531",
+    bannerAlt: "#2f4a74",
+    bannerTrim: "#af9959",
+    linen: "#ada99c",
+    bell: "#7e6530",
+    bellLit: "#b5a366",
+    lanternGlow: "rgba(255,207,122,0.26)",
 };
 
 /** A scene's two looks: clear weather and the full shower it blends toward. */
@@ -549,11 +609,41 @@ export const deepWood: Palette = {
     iceLit: "#d4e8f0",
     iceDeep: "#5b7d92",
     smoke: "rgba(214,212,222,0.55)",
-    hutWindow: "#ffcf7a",
+    windowLit: "#ffcf7a",
     undergrowthSnow: "#c8cede",
     undergrowthSnowShade: "#8c94b0",
     carrot: "#e0803a",
     scarf: "#b8423a",
+    // The town: two far bands of roofs, the half-timbered fronts behind the street, the houses whose
+    // roofs are walked on, drainpipes, banners and awnings, the bell, and lantern light, which keeps its
+    // colour like the lit windows.
+    townFar: "#93828a",
+    townFarLit: "#b99e90",
+    townFarRoof: "#9c7772",
+    townNear: "#625863",
+    townNearLit: "#8a766c",
+    townNearRoof: "#73504f",
+    frontWall: "#8a7868",
+    frontWallLit: "#ab947a",
+    frontTimber: "#40333a",
+    frontRoof: "#633f40",
+    frontRoofLit: "#8c5a4a",
+    plaster: "#cbb692",
+    plasterLit: "#ecd8a6",
+    plasterShade: "#9d8b79",
+    roofTile: "#a9573f",
+    roofTileLit: "#dc8e5c",
+    roofTileShade: "#7d4038",
+    windowDark: "#2c2a3a",
+    pipe: "#5d8276",
+    pipeLit: "#9cc2a6",
+    banner: "#b5443c",
+    bannerAlt: "#3f608c",
+    bannerTrim: "#e8c56c",
+    linen: "#e6dabd",
+    bell: "#a8823a",
+    bellLit: "#f0d27c",
+    lanternGlow: "rgba(255,207,122,0.26)",
 };
 
 /** The deep forest's shower. */
@@ -719,11 +809,41 @@ export const deepRain: Palette = {
     iceLit: "#d4e8f0",
     iceDeep: "#5b7d92",
     smoke: "rgba(214,212,222,0.55)",
-    hutWindow: "#ffcf7a",
+    windowLit: "#ffcf7a",
     undergrowthSnow: "#c8cede",
     undergrowthSnowShade: "#8c94b0",
     carrot: "#e0803a",
     scarf: "#b8423a",
+    // The town: two far bands of roofs, the half-timbered fronts behind the street, the houses whose
+    // roofs are walked on, drainpipes, banners and awnings, the bell, and lantern light, which keeps its
+    // colour like the lit windows.
+    townFar: "#6f6572",
+    townFarLit: "#8c7a76",
+    townFarRoof: "#765c5e",
+    townNear: "#4a4551",
+    townNearLit: "#685c59",
+    townNearRoof: "#573e41",
+    frontWall: "#685d56",
+    frontWallLit: "#817364",
+    frontTimber: "#302830",
+    frontRoof: "#4a3134",
+    frontRoofLit: "#69463d",
+    plaster: "#988d78",
+    plasterLit: "#b1a889",
+    plasterShade: "#766b64",
+    roofTile: "#804334",
+    roofTileLit: "#a66e4c",
+    roofTileShade: "#5f322e",
+    windowDark: "#212130",
+    pipe: "#466462",
+    pipeLit: "#769789",
+    banner: "#893531",
+    bannerAlt: "#2f4a74",
+    bannerTrim: "#af9959",
+    linen: "#ada99c",
+    bell: "#7e6530",
+    bellLit: "#b5a366",
+    lanternGlow: "rgba(255,207,122,0.26)",
 };
 
 /** The mountains' dry evening: a cold dusk, the sun's last light pink on the snowfields, grey rock and dark pines. */
@@ -827,7 +947,7 @@ export const alpenglow: Palette = {
     iceLit: "#d2e6f2",
     iceDeep: "#506e88",
     smoke: "rgba(200,198,214,0.5)",
-    hutWindow: "#ffc870",
+    windowLit: "#ffc870",
     undergrowthSnow: "#c4cadc",
     undergrowthSnowShade: "#7c84a2",
     carrot: "#e8803c",
@@ -936,11 +1056,68 @@ export const snowfall: Palette = {
     iceLit: "#c8d8e4",
     iceDeep: "#566e84",
     smoke: "rgba(190,190,204,0.45)",
-    hutWindow: "#ffc870",
+    windowLit: "#ffc870",
     undergrowthSnow: "#c4cadc",
     undergrowthSnowShade: "#7c84a2",
     carrot: "#c47844",
     scarf: "#9a4040",
+};
+
+// The town's far wall and its towers are drawn in the aqueduct's roles, the hill it stands on in
+// the ridge's and the foothill's: warm stone here, where the forest's are a pale haze.
+const townStone = {
+    ridge: "#a98f90",
+    ridgeLit: "#bb9c92",
+    aqueduct: "#a08684",
+    aqueductLit: "#cba88e",
+    aqueductEdge: "#bd9c8c",
+    aqueductSlit: "#7d6a70",
+    aqueductSill: "#c7a58e",
+    foothill: "#96828a",
+    foothillLit: "#ab918c",
+    foothillStone: "#a58c88",
+    // Its masonry and cobbles are swept and dry: a warm grey where the forest's ruins are green.
+    mortar: "#453f42",
+    stoneA: "#7f766b",
+    stoneB: "#736c65",
+    stoneC: "#8b8072",
+    stoneD: "#78706a",
+    stoneEdge: "#9c907c",
+    stoneLit: "#b5a68a",
+    stonePit: "#5e5852",
+} as const satisfies Partial<Palette>;
+
+/** The town's dry evening: the sun lower than over the forest, the sky deeper and the stone warm. */
+export const townEvening: Palette = {
+    ...sunset,
+    ...townStone,
+    skyTop: "#7c7391",
+    skyHigh: "#b18d9b",
+    skyLow: "#e8a585",
+    horizon: "#f7c987",
+};
+
+/** The town in its shower: the forest's rain over wet stone. */
+export const townRain: Palette = {
+    ...rain,
+    ridge: "#8c8590",
+    ridgeLit: "#96909a",
+    aqueduct: "#847d88",
+    aqueductLit: "#9c939a",
+    aqueductEdge: "#948b92",
+    aqueductSlit: "#6c6672",
+    aqueductSill: "#989096",
+    foothill: "#7f7a86",
+    foothillLit: "#8c8690",
+    foothillStone: "#8a848c",
+    mortar: "#343137",
+    stoneA: "#5f5c58",
+    stoneB: "#565353",
+    stoneC: "#68635e",
+    stoneD: "#5a5757",
+    stoneEdge: "#766f66",
+    stoneLit: "#888172",
+    stonePit: "#474444",
 };
 
 // Nightfall's keys. Each sets its sky by hand and relights the rest of the scene from the evening
@@ -952,8 +1129,8 @@ const depths = {
     // The far ridge, aqueduct and foothill go to a flat blue silhouette against the sky.
     far: ["ridge", "ridgeLit", "aqueduct", "aqueductLit", "aqueductEdge", "aqueductSlit", "aqueductSill", "foothill", "foothillLit", "foothillStone",
         "peak", "peakLit", "peakSnow", "peakSnowLit", "range", "rangeSnow"],
-    farWoods: ["farConifer", "farConiferLit", "farConiferSnow"],
-    nearWoods: ["nearConifer", "nearConiferLit", "nearConiferSnow"],
+    farWoods: ["farConifer", "farConiferLit", "farConiferSnow", "townFar", "townFarLit", "townFarRoof"],
+    nearWoods: ["nearConifer", "nearConiferLit", "nearConiferSnow", "townNear", "townNearLit", "townNearRoof"],
     // The shaded body of near things: bark, leaves, earth, stone, timber and rope.
     body: [
         "bark", "barkMid", "foliageDeep", "foliageShadow", "foliage", "foliageMid",
@@ -962,12 +1139,15 @@ const depths = {
         "deckShadow", "post", "brace", "plank", "plankDark", "plankSeam",
         "mortar", "stoneA", "stoneB", "stoneC", "stoneD", "stonePit", "moss", "hangVine", "hangLeaf", "rope", "ropeIron",
         "snowShade", "ice", "iceDeep", "carrot", "scarf",
+        "frontWall", "frontWallLit", "frontTimber", "frontRoof", "frontRoofLit", "plaster", "plasterShade", "roofTile", "roofTileShade", "windowDark",
+        "pipe", "banner", "bannerAlt", "linen", "bell",
     ],
     // The near edges the evening sun lit, which keep a little of the moon's.
     edge: [
         "barkLit", "foliageLit", "foliageSun", "rockEdgeLit", "rockEdge", "turfTop", "turfSun", "tuftLit",
         "vineLeafLit", "fernLit", "postLit", "postCap", "plankLit", "stoneEdge", "stoneLit", "mossLit", "mossSun",
         "hangLeafLit", "ropeLit", "snow", "snowLit", "iceLit",
+        "plasterLit", "roofTileLit", "pipeLit", "bannerTrim", "bellLit",
     ],
     water: ["water", "ripple", "fall", "fallLit", "fallShade", "foam", "splash", "splashFade", "splashGround"],
     air: ["moteFar", "moteNear", "gnat", "gnatLit", "showerFar", "showerMid", "showerNear", "smoke"],
@@ -1364,6 +1544,13 @@ const alpineNightSnow: Palette = {
     moonEdge: "rgba(176,190,214,0.36)",
 };
 
+// The town keeps the forest's skies and lighting after sunset; its lit windows and lanterns are in
+// no depth, so they glow on as everything round them darkens.
+const townDusk: Palette = { ...dusk, ...relight(townEvening, forestDusk) };
+const townNight: Palette = { ...night, ...relight(townEvening, forestNight) };
+const townDuskRain: Palette = { ...duskRain, ...relight(townRain, forestDusk) };
+const townNightRain: Palette = { ...nightRain, ...relight(townRain, forestNightWet) };
+
 /** The hours a scene passes through as night falls: the evening it opens in, dusk once the sun is down, and night. */
 export type Hour = "evening" | "dusk" | "night";
 
@@ -1389,6 +1576,13 @@ export const mountainPalettes: ScenePalettes = {
     evening: { clear: alpenglow, wet: snowfall },
     dusk: { clear: alpineDusk, wet: alpineDuskSnow },
     night: { clear: alpineNight, wet: alpineNightSnow },
+};
+
+/** The town through nightfall, dry and in its shower. */
+export const townPalettes: ScenePalettes = {
+    evening: { clear: townEvening, wet: townRain },
+    dusk: { clear: townDusk, wet: townDuskRain },
+    night: { clear: townNight, wet: townNightRain },
 };
 
 /** The two hours a moment of nightfall lies between, and how far it is from the first to the second. */

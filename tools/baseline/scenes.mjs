@@ -6,7 +6,8 @@
 // alone, and the third stage's pieces (the low ravine, the rising brook, the aqueduct's waterfall,
 // the deadfall and the ruined tower) in ?stage=fallen, and the snowy mountains (the rope bridge,
 // the frozen stream, the pinewood's snowman, the cliff face and the hut by the pass) in
-// ?stage=mountains.
+// ?stage=mountains, and the walled town (the city gate, the rooftops by the canal, the market
+// street, the eaves and the bell tower) in ?stage=city.
 
 // Weather is a function of the clock's weather time; the harness sets play time to match. 0 s is
 // the dry opening, 13 s full rain, 20 s half way through the clearing (see weatherCycle in
@@ -14,11 +15,12 @@
 export const weathers = { dry: 0, rain: 13, clearing: 20 };
 
 // Nightfall (clock.nightfall in src/clock.ts): the sun going down, dusk with the sun just set,
-// and night with the moon up. Captured dry at places across all three stages and the mountains, plus
-// a shower at night on the bridge and at the waterfall, and snow at night at the hut.
+// and night with the moon up. Captured dry at places across all three stages, the mountains and the
+// town, plus a shower at night on the bridge, at the waterfall and in the market, and snow at night
+// at the hut.
 export const nightfalls = { sinking: 0.25, dusk: 0.5, night: 1 };
-const nightPlaces = ["opening", "bridge", "ruins", "aqueduct", "overlook", "pond", "falls", "tower", "ropeBridge", "hut"];
-const nightShowers = ["bridge", "falls", "hut"];
+const nightPlaces = ["opening", "bridge", "ruins", "aqueduct", "overlook", "pond", "falls", "tower", "ropeBridge", "hut", "market", "belfry"];
+const nightShowers = ["bridge", "falls", "hut", "market"];
 
 const standing = { vy: 0, grounded: true, climbing: false, dashTime: 0, landingTime: 0,
     walking: false, stride: 0, idleTime: 0.6, facing: 1, swing: 0, stroke: "forehand", netHold: 0,
@@ -46,7 +48,12 @@ export const places = {
     frozenStream: { query: "?stage=mountains", camera: 760, traveler: { x: 880, y: 184 } },
     cliff: { query: "?stage=mountains", camera: 1400, traveler: { x: 1600, y: 98 } },
     pinewood: { query: "?stage=mountains", camera: 1120, traveler: { x: 1180, y: 170 } },
-    hut: { query: "?stage=mountains", camera: 1660, traveler: { x: 1972, y: 112 } }
+    hut: { query: "?stage=mountains", camera: 1660, traveler: { x: 1972, y: 112 } },
+    cityGate: { query: "?stage=city", camera: 0, traveler: { x: 100, y: 170 } },
+    rooftops: { query: "?stage=city", camera: 330, traveler: { x: 590, y: 114 } },
+    market: { query: "?stage=city", camera: 800, traveler: { x: 900, y: 170 } },
+    eaves: { query: "?stage=city", camera: 1180, traveler: { x: 1410, y: 116 } },
+    belfry: { query: "?stage=city", camera: 1550, traveler: { x: 1876, y: 84 } }
 };
 
 // Poses are captured dry with the camera following the traveler as the game does.

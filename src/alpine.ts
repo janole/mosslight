@@ -742,7 +742,7 @@ function hut(g: Brush, ridge: Landing, paint: Paint): void
     const wy = eave + 8;
     g.fillStyle = paint("post");
     g.fillRect(wx - 1, wy - 1, 13, 10);
-    g.fillStyle = paint("hutWindow");
+    g.fillStyle = paint("windowLit");
     g.fillRect(wx, wy, 11, 8);
     g.fillStyle = paint("post");
     g.fillRect(wx + 5, wy, 1, 8);
@@ -754,7 +754,7 @@ function hut(g: Brush, ridge: Landing, paint: Paint): void
     g.fillRect(wallRight - 22, bottom - 20, 10, 20);
     g.fillStyle = paint("postLit");
     g.fillRect(wallRight - 22, bottom - 20, 1, 20);
-    g.fillStyle = paint("hutWindow");
+    g.fillStyle = paint("windowLit");
     g.fillRect(wallRight - 14, bottom - 11, 1, 1);
     // The chimney rises from the east slope, behind the roof's snow.
     const cx = x + width + 8;

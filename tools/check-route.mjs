@@ -3,11 +3,11 @@ import { chromium } from "playwright";
 import { gamePage } from "./baseline/browser.mjs";
 
 // Plays the built game offline on the chapter (three different stages), on ?stage=double, on
-// ?stage=grove and ?stage=fallen (the second and third stages alone), and on ?stage=mountains (the
-// snowy mountains' stage), stepping frames by hand. On each: the demo reaches every stage's finish, is
+// ?stage=grove and ?stage=fallen (the second and third stages alone), on ?stage=mountains (the
+// snowy mountains' stage) and on ?stage=city (the walled town's), stepping frames by hand. On each: the demo reaches every stage's finish, is
 // carried to the next stage's start and loops to a fresh run, then keyboard play crosses again
 // with a deliberate miss at the first stage's second gap (the aqueduct's water, the grove's
-// pond, the fallen wood's rising brook or the mountains' frozen stream), which must respawn at the
+// pond, the fallen wood's rising brook, the mountains' frozen stream or the town's canal), which must respawn at the
 // checkpoint before it. Right
 // is held through every jump, stepping stones included, as the demo does.
 // Weather time must run on across joins and respawns and restart with a fresh run; the hour never
@@ -53,12 +53,17 @@ try {
     // The mountains have one river (the frozen stream), three climbs (two crags of the cliff face
     // and the hut's ladder) and no ropes.
     const mountains = { rivers: 1, climbZones: 3, ropes: 0 };
+    // The town has one river (the canal), seven climbs (a ladder and a drainpipe on the rooftops,
+    // three drainpipes along the eaves, the ladder to the sexton's roof and the bell tower's
+    // handholds) and no ropes.
+    const city = { rivers: 1, climbZones: 7, ropes: 0 };
     for (const [query, expected] of [
         ["", { rivers: 3 + 1 + 2, climbZones: 4 + 2 + 4, ropes: 2 + 0 + 2 }],
         ["?stage=double", { rivers: 2 * crossing.rivers, climbZones: 2 * crossing.climbZones, ropes: 2 * crossing.ropes }],
         ["?stage=grove", grove],
         ["?stage=fallen", fallen],
-        ["?stage=mountains", mountains]
+        ["?stage=mountains", mountains],
+        ["?stage=city", city]
     ]) {
         await page.goto(gamePage + query);
         const level = await page.evaluate(() => window.mosslight.level);
