@@ -16,7 +16,7 @@ const card = document.getElementById("card");
 const cardTitle = card?.querySelector("strong");
 const cardLine = card?.querySelector("span");
 
-/** Shows the chapter card for a stage (an index into level.stages), or "complete" at the end, with the moths caught there and in the whole chapter. */
+/** Shows the chapter card for a stage (an index into level.stages), or "complete" at the end with the chapter's moths. */
 export function showCard(stage: number | "complete"): void
 {
     if (!card || !cardTitle || !cardLine) {return;}
@@ -26,12 +26,9 @@ export function showCard(stage: number | "complete"): void
     if (stage === "complete") {cardLine.textContent = `Chapter complete · Moths ${total}`;}
     else
     {
-        const moths = tally(stage);
         const name = required(level.stages[stage], "the stage").name;
-        // A single-stage level has no chapter total beyond the stage's own.
-        const chapterPart = level.stages.length > 1 ? ` · chapter ${total}` : "";
-        cardLine.textContent =
-            `Stage ${String(stage + 1)} of ${String(level.stages.length)} · ${name} · Moths ${String(moths.caught)}/${String(moths.total)}${chapterPart}`;
+        // The moths are counted in the corner (hud.ts); the card only names the stage.
+        cardLine.textContent = `Stage ${String(stage + 1)} of ${String(level.stages.length)} · ${name}`;
     }
     card.hidden = false;
     cardLeft = cardTime;

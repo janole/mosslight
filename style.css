@@ -170,3 +170,46 @@ canvas {
 .controls kbd {
     display: flex;
 }
+
+/* Status floats in the top-left corner of the scene. */
+.hud {
+    position: absolute;
+    top: calc(var(--px) * 6px);
+    left: calc(var(--px) * 7px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--ui) * 3px);
+    color: var(--cream);
+    pointer-events: none;
+}
+.hud .row {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--ui) * 4px);
+}
+.hud canvas:not(.pixel-text) {
+    width: calc(var(--ui) * 9px);
+    height: calc(var(--ui) * 6px);
+    filter: drop-shadow(calc(var(--ui) * 1px) calc(var(--ui) * 1px) 0 var(--ink));
+}
+.hud .stage + .pixel-text {
+    opacity: 0.75;
+}
+/* Each basic dims once used; with all three used the hints fade, leaving the strip. */
+.controls > span {
+    transition: opacity 0.6s;
+}
+.controls > span.learned {
+    opacity: 0.4;
+}
+.controls.learned > span {
+    opacity: 0;
+    transition: opacity 1.5s 1.2s;
+}
+.controls {
+    transition: background-color 1.5s 1.2s;
+}
+.controls.learned {
+    background-color: transparent;
+}
