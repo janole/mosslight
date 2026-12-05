@@ -92,10 +92,12 @@ canvas {
     padding: calc(var(--ui) * 2px) calc(var(--ui) * 3px) calc(var(--ui) * 3px);
 }
 
-/* The prompt floats on a banner near the bottom of the scene. */
+/* The prompt floats on a banner in the soil under the path, centred between the lowest path in
+   view (game y 180, the bridge deck) and the top of the controls bar (y 253 when the bar is over
+   the scene, the scene's bottom edge when it is below). The banner is 16 UI pixels tall. */
 .instructions {
     position: absolute;
-    bottom: calc(var(--px) * 22px);
+    bottom: calc(var(--px) * 54px - var(--ui) * 8px);
     inset-inline: 0;
     display: flex;
     justify-content: center;
@@ -160,6 +162,9 @@ canvas {
 }
 [data-bar="below"] .controls {
     top: 100%;
+}
+[data-bar="below"] .instructions {
+    bottom: calc(var(--px) * 45px - var(--ui) * 8px);
 }
 [data-bar="over"] .controls {
     bottom: 0;
