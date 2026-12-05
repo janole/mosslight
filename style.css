@@ -1,3 +1,8 @@
+/* --px is one game pixel and --ui one UI pixel, both in CSS px (set by resize() in canvas.ts). */
+:root {
+    --cream: #fff0d6;
+    --ink: rgb(18 14 20 / 80%);
+}
 html,
 body {
     height: 100%;
@@ -9,149 +14,159 @@ body {
     background: #19171d;
 }
 main {
-    position: relative;
-}
-.instructions {
-    position: absolute;
-    bottom: 3%;
-    inset-inline: 0;
-    text-align: center;
-    color: #fff0d6;
-    font:
-        500 clamp(10px, 1.8vmin, 16px)/1.5 system-ui,
-        sans-serif;
-    pointer-events: none;
-}
-.card {
-    position: absolute;
-    top: 8%;
-    inset-inline: 0;
-    text-align: center;
-    color: #fff0d6;
-    font:
-        500 clamp(10px, 1.8vmin, 16px)/1.5 system-ui,
-        sans-serif;
-    pointer-events: none;
-}
-.journal {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: calc(290px * var(--px, 1));
-    padding: calc(6px * var(--px, 1)) calc(8px * var(--px, 1));
-    box-sizing: border-box;
-    transform: translate(-50%, -50%);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.35em;
-    text-align: center;
-    color: #fff0d6;
-    background: rgb(30 28 33 / 92%);
-    font:
-        500 clamp(10px, 1.8vmin, 16px)/1.4 system-ui,
-        sans-serif;
 }
-.journal strong {
-    font-size: 1.25em;
-}
-.journal .portrait {
-    width: 6.75em;
-    height: 4.5em;
-    margin: 0.4em;
-    background: #9c8794;
-    outline: 1px dashed rgb(255 240 214 / 35%);
-    outline-offset: 0.4em;
-}
-.journal .portrait.blank {
-    background: none;
-}
-.journal .name {
-    font-size: 1.15em;
-    font-weight: 600;
-}
-.journal .page {
-    margin-top: 0.4em;
-    opacity: 0.7;
-}
-.journal span:empty {
-    display: none;
-}
-.card[hidden],
-.journal[hidden] {
-    display: none;
-}
-.card span:not(.pixel-text),
-.card strong,
-.instructions span:not(.pixel-text),
-.instructions strong {
-    display: table;
-    margin: 2px auto;
-    padding: 1px 8px;
-    background: rgb(30 28 33 / 86%);
-}
-.card strong,
-.instructions strong {
-    font-size: 1.25em;
-}
-.instructions [hidden] {
-    display: none;
+.scene {
+    position: relative;
 }
 canvas {
     display: block;
     image-rendering: pixelated;
 }
-.card [data-pixel],
-.instructions [data-pixel],
-.journal [data-pixel],
-.textlab [data-pixel] {
+[hidden] {
+    display: none !important;
+}
+
+/* Visually hidden sources: the pixel-text canvas beside each one shows its text. */
+[data-pixel] {
     position: absolute;
     width: 1px;
     height: 1px;
-    margin: 0;
-    padding: 0;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
 }
-/* A frame of bare glyphs; --t is one text pixel in CSS px, so every effect stays on the text grid. */
 .pixel-text {
-    --ink: rgb(18 14 20 / 85%);
-    display: table;
-    margin: calc(var(--t) * 1px) auto;
-    padding: calc(var(--t) * 1px) calc(var(--t) * 3px);
+    flex: none;
+    width: calc(var(--w) * var(--ui) * 1px);
+    height: calc(var(--h) * var(--ui) * 1px);
 }
-.pixel-text canvas {
-    display: block;
-    width: calc(var(--w) * var(--t) * 1px);
-    height: calc(var(--h) * var(--t) * 1px);
+.fx-drop {
+    filter: drop-shadow(calc(var(--ui) * 1px) calc(var(--ui) * 1px) 0 var(--ink));
 }
-.pixel-text.fx-box {
-    padding: calc(var(--t) * 2px) calc(var(--t) * 4px);
-    background: var(--box);
+.fx-outline {
+    filter: drop-shadow(calc(var(--ui) * 1px) 0 0 var(--ink)) drop-shadow(calc(var(--ui) * -1px) 0 0 var(--ink))
+        drop-shadow(0 calc(var(--ui) * 1px) 0 var(--ink)) drop-shadow(0 calc(var(--ui) * -1px) 0 var(--ink));
 }
-.pixel-text.fx-drop canvas {
-    filter: drop-shadow(calc(var(--t) * 1px) calc(var(--t) * 1px) 0 var(--ink));
+
+/* Signs (sign.ts): the art sits behind the element's content, sized to the element. */
+[data-sign] {
+    display: flex;
+    position: relative;
+    isolation: isolate;
 }
-.pixel-text.fx-outline canvas {
-    filter: drop-shadow(calc(var(--t) * 1px) 0 0 var(--ink)) drop-shadow(calc(var(--t) * -1px) 0 0 var(--ink))
-        drop-shadow(0 calc(var(--t) * 1px) 0 var(--ink)) drop-shadow(0 calc(var(--t) * -1px) 0 var(--ink));
-}
-.pixel-text.fx-outline.fx-glow canvas {
-    filter: drop-shadow(calc(var(--t) * 1px) 0 0 var(--ink)) drop-shadow(calc(var(--t) * -1px) 0 0 var(--ink))
-        drop-shadow(0 calc(var(--t) * 1px) 0 var(--ink)) drop-shadow(0 calc(var(--t) * -1px) 0 var(--ink))
-        drop-shadow(0 0 calc(var(--t) * 4px) rgb(255 190 110 / 55%));
-}
-.pixel-text[hidden] {
-    display: none;
-}
-.textlab {
+.sign-art {
     position: absolute;
-    top: 4%;
+    top: 0;
+    z-index: -1;
+}
+[data-sign="banner"] {
+    --sign-rim: #1d1a1f;
+    --sign-edge: #c9b48f;
+    --sign-fill: #24393a;
+    --sign-shade: #1b2c2d;
+    --sign-ornament: #c9b48f;
+    color: var(--cream);
+    padding: calc(var(--ui) * 5px) calc(var(--ui) * 14px) calc(var(--ui) * 4px);
+}
+[data-sign="banner"] > .sign-art {
+    filter: drop-shadow(0 calc(var(--ui) * 1px) 0 var(--ink));
+}
+[data-sign="board"] {
+    --sign-rim: #241912;
+    --sign-edge: #8a5f3c;
+    --sign-shade: #5b3c27;
+    --sign-fill: #2b3a31;
+    --sign-ornament: #d9c49c;
+    --sign-dust: rgb(255 240 214 / 7%);
+    color: var(--cream);
+}
+[data-sign="board"] > .sign-art {
+    filter: drop-shadow(calc(var(--ui) * 2px) calc(var(--ui) * 2px) 0 var(--ink));
+}
+[data-sign="key"] {
+    --sign-edge: #a99a80;
+    --sign-fill: #26282a;
+    --sign-shade: #57503f;
+    color: var(--cream);
+    padding: calc(var(--ui) * 2px) calc(var(--ui) * 3px) calc(var(--ui) * 3px);
+}
+
+/* The prompt floats on a banner near the bottom of the scene. */
+.instructions {
+    position: absolute;
+    bottom: calc(var(--px) * 22px);
     inset-inline: 0;
-    color: #fff0d6;
+    display: flex;
+    justify-content: center;
     pointer-events: none;
 }
-.textlab [data-pixel] {
-    background: rgb(30 28 33 / 86%);
+
+/* Progress floats as text with a drop shadow, no box. */
+.card {
+    position: absolute;
+    top: calc(var(--px) * 14px);
+    inset-inline: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--ui) * 3px);
+    color: var(--cream);
+    pointer-events: none;
+}
+
+/* The moth journal is a chalkboard over the paused game. */
+.journal {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(var(--ui) * 280px);
+    padding: calc(var(--ui) * 10px) calc(var(--ui) * 14px);
+    box-sizing: border-box;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--ui) * 4px);
+}
+.journal .portrait {
+    width: calc(var(--ui) * 27px);
+    height: calc(var(--ui) * 18px);
+    margin: calc(var(--ui) * 3px);
+    background: #9c8794;
+    outline: calc(var(--ui) * 1px) dashed rgb(255 240 214 / 35%);
+    outline-offset: calc(var(--ui) * 3px);
+}
+.journal .portrait.blank {
+    background: none;
+}
+.journal .page + .pixel-text {
+    margin-top: calc(var(--ui) * 3px);
+    opacity: 0.7;
+}
+
+/* The controls bar under the scene, as wide as the scene. */
+.controls {
+    box-sizing: border-box;
+    width: calc(var(--px) * 480px);
+    height: calc(var(--px) * 17px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: calc(var(--ui) * 10px);
+    background: #121417;
+    color: #d8c9ab;
+}
+.controls > span {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--ui) * 2px);
+}
+.controls kbd + [data-pixel] + .pixel-text {
+    margin-left: calc(var(--ui) * 2px);
+}
+.controls kbd {
+    display: flex;
 }

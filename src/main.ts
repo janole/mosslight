@@ -1,4 +1,5 @@
 import "./pixeltext.ts";
+import "./sign.ts";
 
 import { drawFalls, drawFireflies, drawMotes, drawRiver, drawRiverSurface, drawSwarms, weather } from "./atmosphere.ts";
 import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.ts";

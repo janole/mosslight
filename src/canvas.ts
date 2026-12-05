@@ -41,14 +41,20 @@ function scaleFor(fit: number): number
     return crisp >= fit * 0.85 ? crisp : fit;
 }
 
-/** Scales the canvas to fit the window, and publishes the factor as --px for the pixel-text overlays. */
+// The controls bar under the scene, in game pixels; ?ui= sizes the UI pixel against a game pixel.
+const barHeight = 17;
+const uiSize = Number(new URLSearchParams(location.search).get("ui") ?? 1);
+
+/** Scales the canvas (and the bar under it) to fit the window; publishes the game pixel as --px and the UI pixel, snapped to device pixels, as --ui. */
 export function resize(): void
 {
-    const fit = Math.min(innerWidth / canvas.width, innerHeight / canvas.height);
+    const fit = Math.min(innerWidth / canvas.width, innerHeight / (canvas.height + barHeight * uiSize));
     const scale = scaleFor(fit);
     canvas.style.width = canvas.width * scale + "px";
     canvas.style.height = canvas.height * scale + "px";
+    const ui = Math.max(1, Math.round(scale * uiSize * devicePixelRatio)) / devicePixelRatio;
     document.documentElement.style.setProperty("--px", String(scale));
+    document.documentElement.style.setProperty("--ui", String(ui));
     window.dispatchEvent(new Event("pixelscale"));
 }
 

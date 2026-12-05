@@ -13,17 +13,29 @@
 </head>
 <body>
     <main>
-        <canvas aria-describedby="controls" width="480" height="270" aria-label="Mosslight game view">Mosslight requires Canvas 2D.</canvas>
-        <div class="card" id="card" aria-live="polite" hidden><strong data-pixel="bold"></strong><span data-pixel></span></div>
-        <div class="journal" id="journal" aria-live="polite" hidden>
-            <strong data-pixel="bold"></strong>
-            <canvas class="portrait" width="9" height="6" aria-hidden="true"></canvas>
-            <span class="name" data-pixel="bold"></span><span data-pixel data-wrap="260"></span><span data-pixel data-wrap="260"></span><span data-pixel></span><span class="page" data-pixel></span>
+        <div class="scene">
+            <canvas aria-describedby="controls" width="480" height="270" aria-label="Mosslight game view">Mosslight requires Canvas 2D.</canvas>
+            <div class="card" id="card" aria-live="polite" hidden>
+                <strong data-pixel="bold" data-fx="drop"></strong>
+                <span data-pixel data-fx="drop"></span>
+            </div>
+            <div class="journal" id="journal" aria-live="polite" data-sign="board" hidden>
+                <strong data-pixel="bold"></strong>
+                <canvas class="portrait" width="9" height="6" aria-hidden="true"></canvas>
+                <span class="name" data-pixel="bold"></span><span data-pixel data-wrap="250"></span><span data-pixel data-wrap="250"></span><span data-pixel></span><span class="page" data-pixel></span>
+            </div>
+            <div class="instructions">
+                <strong id="prompt" data-sign="banner"><span data-pixel data-upper>Press any key to play</span></strong>
+            </div>
         </div>
-        <div class="instructions">
-            <strong id="prompt" data-pixel="bold">Press any key to play</strong>
-            <span id="controls" data-pixel>← → / A D move · Space jump · ↑ / W climb · Shift dash · X net · J journal</span>
-        </div>
+        <footer class="controls" id="controls" aria-label="Controls">
+            <span><kbd data-sign="key"><span data-pixel data-upper>←</span></kbd><kbd data-sign="key"><span data-pixel data-upper>→</span></kbd><kbd data-sign="key"><span data-pixel data-upper>A</span></kbd><kbd data-sign="key"><span data-pixel data-upper>D</span></kbd><span data-pixel data-upper>move</span></span>
+            <span><kbd data-sign="key"><span data-pixel data-upper>Space</span></kbd><span data-pixel data-upper>jump</span></span>
+            <span><kbd data-sign="key"><span data-pixel data-upper>↑</span></kbd><kbd data-sign="key"><span data-pixel data-upper>W</span></kbd><span data-pixel data-upper>climb</span></span>
+            <span><kbd data-sign="key"><span data-pixel data-upper>Shift</span></kbd><span data-pixel data-upper>dash</span></span>
+            <span><kbd data-sign="key"><span data-pixel data-upper>X</span></kbd><span data-pixel data-upper>net</span></span>
+            <span><kbd data-sign="key"><span data-pixel data-upper>J</span></kbd><span data-pixel data-upper>journal</span></span>
+        </footer>
     </main>
     <script type="module" src="src/main.ts"></script>
 </body>
