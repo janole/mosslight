@@ -14,9 +14,7 @@ body {
     background: #19171d;
 }
 main {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    position: relative;
 }
 .scene {
     position: relative;
@@ -147,8 +145,10 @@ canvas {
     opacity: 0.7;
 }
 
-/* The controls bar under the scene, as wide as the scene. */
+/* The controls bar: in the margin under the scene when it fits there, else over the scene's bottom. */
 .controls {
+    position: absolute;
+    left: 0;
     box-sizing: border-box;
     width: calc(var(--px) * 480px);
     height: calc(var(--px) * 17px);
@@ -156,8 +156,14 @@ canvas {
     justify-content: center;
     align-items: center;
     gap: calc(var(--ui) * 10px);
-    background: #121417;
     color: #d8c9ab;
+}
+[data-bar="below"] .controls {
+    top: 100%;
+}
+[data-bar="over"] .controls {
+    bottom: 0;
+    background: rgb(18 20 23 / 72%);
 }
 .controls > span {
     display: flex;
@@ -171,15 +177,14 @@ canvas {
     display: flex;
 }
 
-/* Status floats in the top-left corner of the scene. */
+/* Status floats along the top of the scene: moths on the left, the stage on the right. */
 .hud {
     position: absolute;
     top: calc(var(--px) * 6px);
-    left: calc(var(--px) * 7px);
+    inset-inline: calc(var(--px) * 7px);
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: calc(var(--ui) * 3px);
+    justify-content: space-between;
+    align-items: center;
     color: var(--cream);
     pointer-events: none;
 }
@@ -194,7 +199,7 @@ canvas {
     filter: drop-shadow(calc(var(--ui) * 1px) calc(var(--ui) * 1px) 0 var(--ink));
 }
 .hud .stage + .pixel-text {
-    opacity: 0.75;
+    opacity: 0.85;
 }
 /* Each basic dims once used; with all three used the hints fade, leaving the strip. */
 .controls > span {
@@ -211,5 +216,5 @@ canvas {
     transition: background-color 1.5s 1.2s;
 }
 .controls.learned {
-    background-color: transparent;
+    background-color: transparent !important;
 }
