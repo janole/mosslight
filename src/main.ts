@@ -3,6 +3,7 @@ import "./pixeltext.ts";
 import "./sign.ts";
 
 import { drawFalls, drawFireflies, drawMotes, drawRiver, drawRiverSurface, drawSwarms, weather } from "./atmosphere.ts";
+import { audioState, duckMusic } from "./audio.ts";
 import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.ts";
 import { fade } from "./chapter.ts";
 import { drawLayer, prepareTiles, setTileWidth, tileStats } from "./chunks.ts";
@@ -90,6 +91,7 @@ function frame(now: number): void
     previous = now;
     // The open journal pauses play: the clock, the traveler and the demo all wait.
     if (journalOpen()) {accumulator = 0;}
+    duckMusic(journalOpen());
     while (accumulator >= step)
     {
         update(step);
@@ -135,6 +137,8 @@ interface MosslightHandle {
     prepareTiles(): void;
     setTileWidth(width: number): void;
     tileStats(): ReturnType<typeof tileStats>;
+    // The audio context's state and whether audio is muted.
+    audioState(): ReturnType<typeof audioState>;
 }
 declare global
 {
@@ -156,6 +160,7 @@ window.mosslight = {
     prepareTiles,
     setTileWidth,
     tileStats,
+    audioState,
     get traveler()
     {
         return traveler;

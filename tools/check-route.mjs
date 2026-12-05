@@ -105,8 +105,17 @@ try {
             await reachFinish(index);
             await enter((index + 1) % stages.length);
         }
+        // No audio before the first key, not even in the demo; the key that takes over starts it, and M mutes.
+        const audio = () => page.evaluate(() => window.mosslight.audioState());
+        assert.equal((await audio()).state, "none", "no audio before the first key");
         await page.keyboard.down("ArrowRight");
         await page.keyboard.down("ArrowUp");
+        assert.notEqual((await audio()).state, "none", "the first key starts the audio");
+        const { muted } = await audio();
+        await page.keyboard.press("KeyM");
+        assert.equal((await audio()).muted, !muted, "M toggles mute");
+        await page.keyboard.press("KeyM");
+        assert.equal((await audio()).muted, muted);
         assert.equal(await page.evaluate(() => window.mosslight.stage), 0);
         const moths = () => page.evaluate(() => window.mosslight.moths);
         const glowworms = () => page.evaluate(() => window.mosslight.glowworms);
