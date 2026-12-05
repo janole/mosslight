@@ -419,7 +419,7 @@ function swingNet(t: Traveler, dt: number): void
     }
     if (t.swing <= 0) {return;}
     const box = netBox(t);
-    if (box && catchIn(box, t) > 0) {showCard(stage);}
+    if (box) {catchIn(box, t);}
     if (box) {catchGlowworms(box);}
     t.swing = Math.max(0, t.swing - dt);
     if (t.swing === 0)

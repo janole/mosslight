@@ -28,13 +28,32 @@ export const canvas: HTMLCanvasElement = view;
 export const ctx = context2d(canvas, { alpha: false });
 ctx.imageSmoothingEnabled = false;
 
-/** Scales the canvas to fit the window, by whole pixels when it fits at least once. */
+// The scale for a fit: whole device pixels keep every game pixel the same size, unless that would
+// leave more than 15% of the fit unused (a 2× tablet at 2.46× fits better filled exactly, where
+// uneven pixels are too small to see).
+function scaleFor(fit: number): number
+{
+    const crisp = fit * devicePixelRatio >= 1 ? Math.floor(fit * devicePixelRatio) / devicePixelRatio : fit;
+    return crisp >= fit * 0.85 ? crisp : fit;
+}
+
+// The controls bar, in game pixels: under the scene when the margin below it is tall enough, else
+// over the scene's bottom edge.
+const barHeight = 17;
+
+/** Scales the canvas to fit the window and places the controls bar; publishes the game pixel as --px and the UI pixel, snapped to device pixels, as --ui. */
 export function resize(): void
 {
     const fit = Math.min(innerWidth / canvas.width, innerHeight / canvas.height);
-    const scale = fit >= 1 ? Math.floor(fit) : fit;
+    const scale = scaleFor(fit);
     canvas.style.width = canvas.width * scale + "px";
     canvas.style.height = canvas.height * scale + "px";
+    const ui = Math.max(1, Math.round(scale * devicePixelRatio)) / devicePixelRatio;
+    document.documentElement.style.setProperty("--px", String(scale));
+    document.documentElement.style.setProperty("--ui", String(ui));
+    const margin = (innerHeight - canvas.height * scale) / 2;
+    document.documentElement.dataset.bar = margin >= barHeight * scale ? "below" : "over";
+    window.dispatchEvent(new Event("pixelscale"));
 }
 
 /** A seeded random stream; seededRandom(random.state) resumes it exactly where it stands, so art can replay its share. */

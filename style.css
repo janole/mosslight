@@ -1,3 +1,8 @@
+/* --px is one game pixel and --ui one UI pixel, both in CSS px (set by resize() in canvas.ts). */
+:root {
+    --cream: #fff0d6;
+    --ink: rgb(18 14 20 / 80%);
+}
 html,
 body {
     height: 100%;
@@ -11,93 +16,205 @@ body {
 main {
     position: relative;
 }
+.scene {
+    position: relative;
+}
+canvas {
+    display: block;
+    image-rendering: pixelated;
+}
+[hidden] {
+    display: none !important;
+}
+
+/* Visually hidden sources: the pixel-text canvas beside each one shows its text. */
+[data-pixel] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.pixel-text {
+    flex: none;
+    width: calc(var(--w) * var(--ui) * 1px);
+    height: calc(var(--h) * var(--ui) * 1px);
+}
+.fx-drop {
+    filter: drop-shadow(calc(var(--ui) * 1px) calc(var(--ui) * 1px) 0 var(--ink));
+}
+.fx-outline {
+    filter: drop-shadow(calc(var(--ui) * 1px) 0 0 var(--ink)) drop-shadow(calc(var(--ui) * -1px) 0 0 var(--ink))
+        drop-shadow(0 calc(var(--ui) * 1px) 0 var(--ink)) drop-shadow(0 calc(var(--ui) * -1px) 0 var(--ink));
+}
+
+/* Signs (sign.ts): the art sits behind the element's content, sized to the element. */
+[data-sign] {
+    display: flex;
+    position: relative;
+    isolation: isolate;
+}
+.sign-art {
+    position: absolute;
+    top: 0;
+    z-index: -1;
+}
+[data-sign="banner"] {
+    --sign-rim: #1d1a1f;
+    --sign-edge: #c9b48f;
+    --sign-fill: #24393a;
+    --sign-shade: #1b2c2d;
+    --sign-ornament: #c9b48f;
+    color: var(--cream);
+    padding: calc(var(--ui) * 5px) calc(var(--ui) * 14px) calc(var(--ui) * 4px);
+}
+[data-sign="banner"] > .sign-art {
+    filter: drop-shadow(0 calc(var(--ui) * 1px) 0 var(--ink));
+}
+[data-sign="board"] {
+    --sign-rim: #241912;
+    --sign-edge: #8a5f3c;
+    --sign-shade: #5b3c27;
+    --sign-fill: #2b3a31;
+    --sign-ornament: #d9c49c;
+    --sign-dust: rgb(255 240 214 / 7%);
+    color: var(--cream);
+}
+[data-sign="board"] > .sign-art {
+    filter: drop-shadow(calc(var(--ui) * 2px) calc(var(--ui) * 2px) 0 var(--ink));
+}
+[data-sign="key"] {
+    --sign-edge: #a99a80;
+    --sign-fill: #26282a;
+    --sign-shade: #57503f;
+    color: var(--cream);
+    padding: calc(var(--ui) * 2px) calc(var(--ui) * 3px) calc(var(--ui) * 3px);
+}
+
+/* The prompt floats on a banner near the bottom of the scene. */
 .instructions {
     position: absolute;
-    bottom: 3%;
+    bottom: calc(var(--px) * 22px);
     inset-inline: 0;
-    text-align: center;
-    color: #fff0d6;
-    font:
-        500 clamp(10px, 1.8vmin, 16px)/1.5 system-ui,
-        sans-serif;
+    display: flex;
+    justify-content: center;
     pointer-events: none;
 }
+
+/* Progress floats as text with a drop shadow, no box. */
 .card {
     position: absolute;
-    top: 8%;
+    top: calc(var(--px) * 14px);
     inset-inline: 0;
-    text-align: center;
-    color: #fff0d6;
-    font:
-        500 clamp(10px, 1.8vmin, 16px)/1.5 system-ui,
-        sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--ui) * 3px);
+    color: var(--cream);
     pointer-events: none;
 }
+
+/* The moth journal is a chalkboard over the paused game. */
 .journal {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: min(70%, 34em);
-    padding: 0.8em 1.2em;
+    width: calc(var(--ui) * 280px);
+    padding: calc(var(--ui) * 10px) calc(var(--ui) * 14px);
     box-sizing: border-box;
     transform: translate(-50%, -50%);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.35em;
-    text-align: center;
-    color: #fff0d6;
-    background: rgb(30 28 33 / 92%);
-    font:
-        500 clamp(10px, 1.8vmin, 16px)/1.4 system-ui,
-        sans-serif;
+    gap: calc(var(--ui) * 4px);
 }
-.journal strong {
-    font-size: 1.25em;
-}
-.journal canvas {
-    width: 6.75em;
-    height: 4.5em;
-    margin: 0.4em;
+.journal .portrait {
+    width: calc(var(--ui) * 27px);
+    height: calc(var(--ui) * 18px);
+    margin: calc(var(--ui) * 3px);
     background: #9c8794;
-    outline: 1px dashed rgb(255 240 214 / 35%);
-    outline-offset: 0.4em;
+    outline: calc(var(--ui) * 1px) dashed rgb(255 240 214 / 35%);
+    outline-offset: calc(var(--ui) * 3px);
 }
-.journal canvas.blank {
+.journal .portrait.blank {
     background: none;
 }
-.journal .name {
-    font-size: 1.15em;
-    font-weight: 600;
-}
-.journal .page {
-    margin-top: 0.4em;
+.journal .page + .pixel-text {
+    margin-top: calc(var(--ui) * 3px);
     opacity: 0.7;
 }
-.journal span:empty {
-    display: none;
+
+/* The controls bar: in the margin under the scene when it fits there, else over the scene's bottom. */
+.controls {
+    position: absolute;
+    left: 0;
+    box-sizing: border-box;
+    width: calc(var(--px) * 480px);
+    height: calc(var(--px) * 17px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: calc(var(--ui) * 10px);
+    color: #d8c9ab;
 }
-.card[hidden],
-.journal[hidden] {
-    display: none;
+[data-bar="below"] .controls {
+    top: 100%;
 }
-.card span,
-.card strong,
-.instructions span,
-.instructions strong {
-    display: table;
-    margin: 2px auto;
-    padding: 1px 8px;
-    background: rgb(30 28 33 / 86%);
+[data-bar="over"] .controls {
+    bottom: 0;
+    background: rgb(18 20 23 / 72%);
 }
-.card strong,
-.instructions strong {
-    font-size: 1.25em;
+.controls > span {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--ui) * 2px);
 }
-.instructions [hidden] {
-    display: none;
+.controls kbd + [data-pixel] + .pixel-text {
+    margin-left: calc(var(--ui) * 2px);
 }
-canvas {
-    display: block;
-    image-rendering: pixelated;
+.controls kbd {
+    display: flex;
+}
+
+/* Status floats along the top of the scene: moths on the left, the stage on the right. */
+.hud {
+    position: absolute;
+    top: calc(var(--px) * 6px);
+    inset-inline: calc(var(--px) * 7px);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--cream);
+    pointer-events: none;
+}
+.hud .row {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--ui) * 4px);
+}
+.hud canvas:not(.pixel-text) {
+    width: calc(var(--ui) * 9px);
+    height: calc(var(--ui) * 6px);
+    filter: drop-shadow(calc(var(--ui) * 1px) calc(var(--ui) * 1px) 0 var(--ink));
+}
+.hud .stage + .pixel-text {
+    opacity: 0.75;
+}
+/* Each basic dims once used; with all three used the hints fade, leaving the strip. */
+.controls > span {
+    transition: opacity 0.6s;
+}
+.controls > span.learned {
+    opacity: 0.4;
+}
+.controls.learned > span {
+    opacity: 0;
+    transition: opacity 1.5s 1.2s;
+}
+.controls {
+    transition: background-color 1.5s 1.2s;
+}
+.controls.learned {
+    background-color: transparent !important;
 }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
     <title>Mosslight · a pixel-art platformer at dusk</title>
     <meta name="description" content="A small pixel-art platformer at dusk: cross bridges, ruins and woods, catch moths with a net and fill your moth journal. Plays in the browser, no download.">
     <meta property="og:type" content="website">
@@ -13,17 +13,33 @@
 </head>
 <body>
     <main>
-        <canvas aria-describedby="controls" width="480" height="270" aria-label="Mosslight game view">Mosslight requires Canvas 2D.</canvas>
-        <div class="card" id="card" aria-live="polite" hidden><strong></strong><span></span></div>
-        <div class="journal" id="journal" aria-live="polite" hidden>
-            <strong></strong>
-            <canvas width="9" height="6" aria-hidden="true"></canvas>
-            <span class="name"></span><span></span><span></span><span></span><span class="page"></span>
+        <div class="scene">
+            <canvas aria-describedby="controls" width="480" height="270" aria-label="Mosslight game view">Mosslight requires Canvas 2D.</canvas>
+            <div class="hud" id="hud" aria-live="polite">
+                <div class="row"><canvas width="9" height="6" aria-hidden="true"></canvas><span class="moths" data-pixel="bold" data-fx="drop"></span></div>
+                <span class="stage" data-pixel data-fx="drop"></span>
+            </div>
+            <div class="card" id="card" aria-live="polite" hidden>
+                <strong data-pixel="bold" data-fx="drop"></strong>
+                <span data-pixel data-fx="drop"></span>
+            </div>
+            <div class="journal" id="journal" aria-live="polite" data-sign="board" hidden>
+                <strong data-pixel="bold"></strong>
+                <canvas class="portrait" width="9" height="6" aria-hidden="true"></canvas>
+                <span class="name" data-pixel="bold"></span><span data-pixel data-wrap="250"></span><span data-pixel data-wrap="250"></span><span data-pixel></span><span class="page" data-pixel></span>
+            </div>
+            <div class="instructions">
+                <strong id="prompt" data-sign="banner"><span data-pixel data-upper>Press any key to play</span></strong>
+            </div>
         </div>
-        <div class="instructions">
-            <strong id="prompt">Press any key to play</strong>
-            <span id="controls">← → / A D move · Space jump · ↑ / W climb · Shift dash · X net · J journal</span>
-        </div>
+        <footer class="controls" id="controls" aria-label="Controls">
+            <span data-learn="move"><kbd data-sign="key"><span data-pixel data-upper>←</span></kbd><kbd data-sign="key"><span data-pixel data-upper>→</span></kbd><kbd data-sign="key"><span data-pixel data-upper>A</span></kbd><kbd data-sign="key"><span data-pixel data-upper>D</span></kbd><span data-pixel data-upper>move</span></span>
+            <span data-learn="jump"><kbd data-sign="key"><span data-pixel data-upper>Space</span></kbd><span data-pixel data-upper>jump</span></span>
+            <span><kbd data-sign="key"><span data-pixel data-upper>↑</span></kbd><kbd data-sign="key"><span data-pixel data-upper>W</span></kbd><span data-pixel data-upper>climb</span></span>
+            <span><kbd data-sign="key"><span data-pixel data-upper>Shift</span></kbd><span data-pixel data-upper>dash</span></span>
+            <span data-learn="net"><kbd data-sign="key"><span data-pixel data-upper>X</span></kbd><span data-pixel data-upper>net</span></span>
+            <span><kbd data-sign="key"><span data-pixel data-upper>J</span></kbd><span data-pixel data-upper>journal</span></span>
+        </footer>
     </main>
     <script type="module" src="src/main.ts"></script>
 </body>
