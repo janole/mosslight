@@ -15,6 +15,7 @@ import { updateHud } from "./hud.ts";
 import { journalOpen } from "./journal.ts";
 import { level } from "./level.ts";
 import { clearInput, currentStage, setDemonstrating, setTraveler, traveler, update } from "./movement.ts";
+import { followScene, musicState, scheduleMusic } from "./music.ts";
 import { color, setScenePalette } from "./palette.ts";
 import { drawRopes, hangingSway } from "./ropes.ts";
 import { lookInView } from "./scenes.ts";
@@ -95,8 +96,10 @@ function frame(now: number): void
     while (accumulator >= step)
     {
         update(step);
+        followScene(step);
         accumulator -= step;
     }
+    scheduleMusic();
     draw();
     updateHud(currentStage());
     prepareTiles();
@@ -139,6 +142,8 @@ interface MosslightHandle {
     tileStats(): ReturnType<typeof tileStats>;
     // The audio context's state and whether audio is muted.
     audioState(): ReturnType<typeof audioState>;
+    // The soundtrack's bar, step and stem levels.
+    musicState(): ReturnType<typeof musicState>;
 }
 declare global
 {
@@ -161,6 +166,7 @@ window.mosslight = {
     setTileWidth,
     tileStats,
     audioState,
+    musicState,
     get traveler()
     {
         return traveler;
