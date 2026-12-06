@@ -2,18 +2,34 @@
 
 ## Quality Gate
 
-Before finishing any code, package metadata, baseline or behavior-affecting
+Before finishing any code, package metadata or behavior-affecting
 change, run:
 
 ```bash
-pnpm run ok  # => build + typecheck + lint:fix + test
+pnpm run ok  # => build + typecheck + lint:fix
 ```
 
-`pnpm run qa` is the same without `--fix`. CI runs `pnpm run qa:ci`: only
-the build, typecheck and lint. `test` runs the pixel baseline
-comparison, the offline route check and the chunk check against the built
-`dist/index.html`. They need Chromium once: `pnpm exec playwright install
-chromium`.
+`pnpm run qa` is the same without `--fix`; CI runs it as `pnpm run qa:ci`.
+
+The checks against the built game in headless Chromium are **manual**, not
+part of the gate: they draw in software and heat the machine. Run them only
+when a change touches what they cover, one at a time, once near the end
+rather than while iterating, and not in parallel with other sessions' checks:
+
+- `pnpm run test:browser` - the route, chunk and canvas checks together.
+- `route:check` - when a change touches movement, jumps, the level's
+  geometry, the demo, creatures, the catch, joins or audio.
+- `chunks:check` - when it touches scenery tiles, layers or how pictures are
+  cached.
+- `canvases:check` - when it touches what is painted or cached per frame.
+
+They need Chromium once: `pnpm exec playwright install chromium`. For a look,
+prefer a screenshot of the built `dist/index.html` in a real browser.
+
+The **pixel baseline** (`baseline:compare`, `baseline:update`) is parked
+until after a real release: nothing is released yet and the look changes with
+nearly every change. Don't run or update it for now; we may bring it back
+then to freeze the look.
 
 For documentation-only changes, do not run the full gate by default.
 
@@ -23,8 +39,9 @@ Mosslight is one browser game in a single root package, not a workspace:
 
 - `src/` - strict TypeScript modules (see `README.md` for where things live).
 - `index.html`, `style.css` - the source page; it only runs through Vite.
-- `tools/` - Node scripts for the pixel baseline, route and chunk checks.
-- `baseline/reference/` - committed reference captures.
+- `tools/` - Node scripts for the route, chunk and canvas checks and the
+  (parked) pixel baseline.
+- `baseline/reference/` - committed reference captures (parked).
 
 ## Ground Rules
 
@@ -34,9 +51,6 @@ Mosslight is one browser game in a single root package, not a workspace:
   no network dependencies) and the keyboard controls.
 - **No game engine.** The hand-built pixel renderer is part of the project's
   character.
-- **Pixel-identical unless the change says otherwise.** The baseline stays at
-  0 differing pixels. Run `pnpm run baseline:update` only after an intended
-  visual change, and commit the new references with that change.
 - Modules share nothing through globals; `window.mosslight` exists only for
   the checks in `tools/`.
 
@@ -63,9 +77,8 @@ Mosslight is one browser game in a single root package, not a workspace:
   pushed branch, never force-push, never push to `main` directly.
 - Keep mechanical reformatting in its own PR, apart from hand-written changes.
 - Check each change in the built game in a browser, not just with the gate.
-- CI runs no browser checks, so `pnpm run ok` locally is the only pixel,
-  route and chunk check: run it once before every PR. While iterating, run
-  just the part you need (`baseline:compare`, `route:check`, `chunks:check`).
+- Run `pnpm run ok` before every PR, plus the manual browser checks the
+  change calls for (see Quality Gate), and say in the PR which ones ran.
 
 ## Architecture Guardrails
 
