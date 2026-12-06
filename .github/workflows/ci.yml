@@ -31,7 +31,7 @@ jobs:
 
       # No esbuild rebuild step: Vite 8 bundles with Rolldown, so the tree has no esbuild.
 
-      # Build, type check and lint only. The pixel baseline (captured with macOS Chromium),
-      # the route check and the chunk check run locally in `pnpm run ok`.
+      # Build, type check and lint only. The browser checks are run by hand (see AGENTS.md);
+      # the pixel baseline is parked until after a real release.
       - name: Run QA
         run: pnpm run qa:ci
