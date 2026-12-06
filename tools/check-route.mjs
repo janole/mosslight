@@ -21,6 +21,8 @@ import { gamePage } from "./baseline/browser.mjs";
 // little below its top. Then Space just after running off a ledge (coyote time) and just before
 // landing (the jump buffer) must still jump, and later or earlier presses must not, and a tap of
 // Space must hop clearly lower than a held jump. Keyboard play holds Space until each rise slows.
+// The first key must start the soundtrack, whose clock then advances, and its stems must follow a
+// forced evening, night and shower.
 
 const browser = await chromium.launch();
 try {
@@ -116,6 +118,14 @@ try {
         assert.equal((await audio()).muted, !muted, "M toggles mute");
         await page.keyboard.press("KeyM");
         assert.equal((await audio()).muted, muted);
+        // The soundtrack starts with the audio, at the next drawn frame, and its clock runs on by itself.
+        const music = () => page.evaluate(() => window.mosslight.musicState());
+        await page.evaluate(() => {
+            let frames = 0;
+            window.advanceUntil(() => ++frames > 1);
+        });
+        const { step } = await music();
+        await page.waitForFunction(from => window.mosslight.musicState().step > from, step, { polling: 50 });
         assert.equal(await page.evaluate(() => window.mosslight.stage), 0);
         const moths = () => page.evaluate(() => window.mosslight.moths);
         const glowworms = () => page.evaluate(() => window.mosslight.glowworms);
@@ -336,6 +346,23 @@ try {
             });
             assert.equal(vy < 0, jumps, `Space ${frames} frames before landing ${jumps ? "jumps on landing" : "is forgotten"}`);
         }
+        // The stems follow the hour and the weather, eased over a few seconds of play: the kick
+        // leaves and the piano softens at night, and a shower swaps the hats for the shaker.
+        const stemsAt = time =>
+            page.evaluate(time => {
+                window.mosslight.setClock(time);
+                let frames = 0;
+                window.advanceUntil(() => ++frames > 300);
+                return window.mosslight.musicState().stems;
+            }, time);
+        const evening = await stemsAt({ play: 10, weather: 30 });
+        const night = await stemsAt({ play: 120, weather: 30 });
+        const shower = await stemsAt({ play: 10, weather: 11 });
+        assert.equal(evening.kick, 1, "the evening plays the full groove");
+        assert.ok(evening.hats > 0.99 && evening.shaker < 0.01, "a dry evening plays the hats");
+        assert.ok(night.kick < 0.01 && night.keys < evening.keys, "night thins the drums and softens the piano");
+        assert.ok(night.rim > 0.5 && night.hats > 0.5 && night.melody > 0.5, "night keeps the rim, the hats and the melody");
+        assert.ok(shower.shaker > 0.9 && shower.hats < 0.1, "a shower swaps the hats for the shaker");
         console.log(
             `${query || "chapter"}: ${stages.length} stage(s), demo loop and keyboard reached every finish at ` +
                 stages.map(stage => stage.finish.x).join(", ")

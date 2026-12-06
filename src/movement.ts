@@ -360,8 +360,9 @@ function checkFinish(t: Traveler): void
 {
     const finish = required(level.stages[stage], "the stage").finish;
     if (joining() || !t.grounded || t.x < finish.x) {return;}
-    beginJoin();
-    if (stage === level.stages.length - 1) {showCard("complete");}
+    const last = stage === level.stages.length - 1;
+    beginJoin(last);
+    if (last) {showCard("complete");}
 }
 
 // The net: a swing, a short cooldown after it, and the time the net stays out before it is tucked
