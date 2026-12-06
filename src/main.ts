@@ -2,10 +2,11 @@ import "./hints.ts";
 import "./pixeltext.ts";
 import "./sign.ts";
 
+import { required } from "./assert.ts";
 import { drawFalls, drawFireflies, drawMotes, drawRiver, drawRiverSurface, drawSwarms, weather } from "./atmosphere.ts";
 import { audioState, duckMusic } from "./audio.ts";
 import { camera, canvas, ctx, fillWorldRect, resize } from "./canvas.ts";
-import { fade } from "./chapter.ts";
+import { fade, joining } from "./chapter.ts";
 import { drawLayer, prepareTiles, setTileWidth, tileStats } from "./chunks.ts";
 import type { SceneClock } from "./clock.ts";
 import { clock, setClock } from "./clock.ts";
@@ -99,7 +100,7 @@ function frame(now: number): void
         followScene(step);
         accumulator -= step;
     }
-    scheduleMusic();
+    scheduleMusic(required(level.stages[currentStage()], "the stage").scene, joining());
     draw();
     updateHud(currentStage());
     prepareTiles();
@@ -142,7 +143,7 @@ interface MosslightHandle {
     tileStats(): ReturnType<typeof tileStats>;
     // The audio context's state and whether audio is muted.
     audioState(): ReturnType<typeof audioState>;
-    // The soundtrack's bar, step and stem levels.
+    // The soundtrack's tune, bar, step and stem levels.
     musicState(): ReturnType<typeof musicState>;
 }
 declare global

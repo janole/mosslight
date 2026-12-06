@@ -1,480 +1,426 @@
-// The soundtrack: a 16-bar lounge loop in F major at 90 BPM with swung 16ths, written here as note
-// data and played by Web Audio voices on the music bus. A look-ahead scheduler places each 16th
-// step on the audio clock (step n sounds at a fixed offset from the loop's origin, so the timing
-// can't drift) and skips missed steps after a stall. The stems follow the scene instead of a
-// threat: the kick leaves and the piano softens as night falls, and in a shower the hats give way
-// to a shaker behind a closing lowpass. A stage join plays a held dominant and lands on a section's
-// first bar as the next stage opens; the chapter's end resolves through a tritone substitute into
-// a rising tag over bar 1.
-// Every voice is built once and re-triggered by automation, with no nodes per note: the whole
-// budget is 17 oscillators (8 for the electric piano's four FM notes, 2 bass, 1 kick, 4 for two
-// vibraphone voices, 2 slow modulators) and two looped noise sources (drums, and the vinyl bed).
+// The soundtrack: two 16-bar tunes written here as note data and played by the voices in
+// voices.ts on the music bus. "Mothlight", a music-box waltz in E minor (3/4 at 84 BPM: a music
+// box over a soft pad and a round bass, no drums), plays in the forest and the mountains; "Over
+// the Log Bridge", medieval folk in D dorian (6/8 at 72 BPM: a wooden flute over a plucked lute, a
+// drone, a frame drum and a tambourine), plays in the walled town. Both count twelve 16ths to the
+// bar. A look-ahead scheduler places each step on the audio clock (step n sounds at a fixed offset
+// from the loop's origin, so the timing can't drift) and skips missed steps after a stall. The
+// stems follow the scene: as night falls the accompaniment thins and the lead gets wetter, and in a
+// shower a lowpass closes over everything. A stage join holds a chord under a short run and lands
+// on a section's first bar as the next stage opens, in the next stage's tune; the chapter's end
+// lands on bar 1 under a rising tag.
+// A note is made of its own few nodes, which are dropped when it has rung out; each tune keeps its
+// stems, its room and its echo for good.
 
+import { required } from "./assert.ts";
 import { weather } from "./atmosphere.ts";
 import { audioOutput } from "./audio.ts";
 import { clock } from "./clock.ts";
+import type { SceneName } from "./types.ts";
+import { flute, frameDrum, pad, pluck, struck, sub, tambourine, type Voice } from "./voices.ts";
 
-const bpm = 90;
-const stepsPerBar = 16;
-const stepTime = 60 / bpm / 4;
-// Steps come in pairs; the second of each pair sounds this far through it instead of halfway.
-const pairTime = 2 * stepTime;
-const swing = 0.6;
+const stepsPerBar = 12;
+const loopBars = 16;
+const loopSteps = loopBars * stepsPerBar;
+const sectionSteps = loopSteps / 2;
 // Steps are scheduled this far ahead of the audio clock, in seconds; the first sounds after `lead`.
 const lookAhead = 0.25;
 const lead = 0.1;
-// The stems cross from one hour or weather to another over a bar and a half at the fastest.
-const fadeTime = 1.5 * stepsPerBar * stepTime;
+// The stems cross from one hour or weather to another over these seconds at the fastest.
+const fadeTime = 4;
 // The lowpass over the whole soundtrack, and how far a full shower closes it.
-const toneOpen = 9000;
-const toneWet = 0.4;
+const toneOpen = 14_000;
+const toneWet = 0.25;
 
-/** The layers of the loop, each with a level from 0 to 1. */
-export type Stem = "keys" | "bass" | "kick" | "rim" | "hats" | "shaker" | "melody";
-const stemNames = ["keys", "bass", "kick", "rim", "hats", "shaker", "melody"] as const;
+/** The layers of the two tunes, each with a level from 0 to 1. */
+export type Stem = "box" | "boxLow" | "pad" | "bass" | "flute" | "lute" | "drone" | "drum" | "tambourine";
+type TuneName = "mothlight" | "logBridge";
 
-// A chord: the piano's four notes, rootless and voiced close so each leads into the next, and the
-// bass root, as MIDI notes.
-interface Chord {
-    keys: readonly [number, number, number, number];
-    root: number;
+// A stem's notes: bars split by "|". A bar is "<note>:<steps>", "[<note> <note>]:<steps>" (a chord)
+// and "_:<steps>" (a rest), adding up to twelve steps; a drum's bar is twelve characters, a digit
+// for a hit of that strength and a dot for none. Fewer bars than the loop repeat.
+interface Track {
+    stem: Stem;
+    voice: Voice;
+    line: string;
+    drum?: boolean;
+    pan?: number;
+    /** How much goes to the room and to the echo. */
+    room?: number;
+    echo?: number;
+    /** The share of its length a note sounds for. */
+    gate?: number;
+}
+interface Note {
+    track: number;
+    length: number;
+    notes: readonly number[];
+    velocity: number;
+}
+// What plays before a landing: chords held from the start, and a run on the lead counted in steps
+// back from the landing.
+interface Pickup {
+    held: readonly (readonly [track: number, notes: string])[];
+    run: readonly (readonly [before: number, note: string])[];
+}
+interface Tune {
+    name: TuneName;
+    stepTime: number;
+    level: number;
+    roomSeconds: number;
+    /** The echo's delay in steps and its feedback; none without. */
+    echo?: readonly [steps: number, feedback: number];
+    /** The tracks, the lead first. */
+    tracks: readonly Track[];
+    levels(night: number, rain: number): Partial<Record<Stem, number>>;
+    join: Pickup;
+    ending: Pickup;
+    /** The lead's first bar after the chapter's end: [step, note]. */
+    tag: readonly (readonly [at: number, note: string])[];
 }
 
-const fMaj9: Chord = { keys: [52, 55, 57, 60], root: 41 };
-const dm9: Chord = { keys: [52, 53, 57, 60], root: 38 };
-const gm9: Chord = { keys: [53, 57, 58, 62], root: 43 };
-const c13: Chord = { keys: [52, 57, 58, 62], root: 36 };
-const c13sus: Chord = { keys: [53, 57, 58, 62], root: 36 };
-const bbMaj9: Chord = { keys: [53, 57, 60, 62], root: 34 };
-const am11: Chord = { keys: [55, 60, 62, 64], root: 33 };
-const g13: Chord = { keys: [53, 57, 59, 64], root: 43 };
-const d7alt: Chord = { keys: [54, 58, 60, 63], root: 38 };
-// The tritone substitute for C13, falling a semitone home to F.
-const gb13: Chord = { keys: [52, 56, 58, 63], root: 42 };
+const semitones: Partial<Record<string, number>> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 
-// The loop: an A and a B section of eight bars each; a bar holds one chord, or two changing halfway.
-const bars: readonly (readonly [Chord, Chord?])[] = [
-    [fMaj9], [dm9], [gm9], [c13], [fMaj9], [dm9], [bbMaj9], [c13sus, c13],
-    [bbMaj9], [am11], [dm9], [g13], [gm9], [c13], [am11, d7alt], [gm9, gb13],
-];
-const loopSteps = bars.length * stepsPerBar;
-const sectionSteps = loopSteps / 2;
-
-// The piano's comping: [step, length in steps, velocity, whether it plays the next bar's chord
-// early]. A stab must end by the next one. `push` ends on an anticipation, so `lay` (nothing on
-// the downbeat) follows it.
-type Stab = readonly [at: number, length: number, velocity: number, early?: boolean];
-const push: readonly Stab[] = [[0, 5, 1], [6, 1, 0.5], [10, 2, 0.8], [14, 5, 0.9, true]];
-const lay: readonly Stab[] = [[4, 2, 0.6], [7, 2, 0.7], [10, 3, 0.9]];
-const sit: readonly Stab[] = [[0, 3, 0.9], [3, 3, 0.6], [8, 1, 0.5], [10, 4, 0.8]];
-const comping = [push, lay, sit, push, lay, sit, push, lay, push, lay, push, lay, sit, sit, push, lay];
-
-// The bass: [step, semitones over the root, length in steps, velocity]; `approach` is the note a
-// semitone under the next bar's root, which the next downbeat slides up from.
-const approach = -100;
-type BassNote = readonly [at: number, offset: number, length: number, velocity: number];
-const bassLines: readonly (readonly BassNote[])[] = [
-    [[0, 0, 4, 1], [7, 0, 1, 0.7], [10, 0, 3, 0.9], [14, approach, 2, 0.7]],
-    [[0, 0, 3, 1], [3, 12, 1, 0.5], [6, 0, 2, 0.8], [10, 7, 2, 0.8], [13, 12, 1, 0.5], [14, approach, 2, 0.7]],
-];
-
-// Drum hits per step as velocities. The kick alternates two bars; the rim sits on 2 and 4, with a
-// pickup every fourth bar and a longer fill every eighth; the hats lean on the off-beat eighths.
-const kickLines = [
-    [1, 0, 0, 0, 0, 0, 0, 0.55, 0, 0, 0.8, 0, 0, 0, 0, 0],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.8, 0, 0, 0, 0, 0.4],
-];
-const rimLine = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0];
-const rimPickup = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0.45];
-const rimFill = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0.3, 1, 0.35, 0.5, 0.65];
-const hatLine = [0.5, 0.18, 0.85, 0.25, 0.5, 0.18, 0.85, 0.25, 0.5, 0.18, 0.85, 0.25, 0.5, 0.18, 0.85, 0.3];
-const openHatStep = 14;
-
-// The vibraphone melody: for each bar, [step, MIDI note] pairs; some bars rest.
-type Phrase = readonly (readonly [at: number, note: number])[];
-const melody: readonly Phrase[] = [
-    [[2, 72], [4, 76], [7, 79]], [[0, 77], [6, 76], [10, 72]], [[4, 74], [7, 77], [10, 81]], [[0, 79], [11, 76]],
-    [], [[3, 81], [6, 79], [8, 76], [12, 72]], [[2, 74], [10, 77]], [[0, 74], [8, 76], [14, 79]],
-    [[0, 81], [6, 77], [10, 74]], [[2, 76], [7, 79]], [[0, 77], [4, 76], [6, 74], [10, 69]], [[4, 71], [8, 76], [12, 74]],
-    [], [[3, 70], [6, 74], [10, 76], [13, 79]], [[0, 81], [10, 82], [13, 78]], [[2, 74], [10, 75], [14, 72]],
-];
-// The share of the melody's bars that play in the evening and at night; which ones changes each pass.
-const melodyDensity = [0.9, 0.55] as const;
-// A join's pickup into bar 1 and the chapter's end, on steps counted back from the landing; then
-// the tag that opens the pass after the chapter's end.
-const joinRun: Phrase = [[-4, 74], [-2, 76]];
-const endingRun: Phrase = [[-6, 82], [-4, 80], [-2, 75]];
-const tag: Phrase = [[0, 72], [2, 76], [4, 79], [6, 81], [10, 84]];
-const joinRim = [0.3, 0.45, 0.6];
-
-// Voice levels before the stems; the music bus sets the level of the whole soundtrack.
-const keysLevel = 0.2;
-const bassLevel = 0.17;
-const kickLevel = 0.22;
-const rimLevel = 0.16;
-const hatLevel = 0.06;
-const shakerLevel = 0.07;
-const vibeLevel = 0.11;
-const bedLevel = 0.015;
-// The piano's FM index at the hammer, which decays fast to a fraction of it; night halves both.
-const keysIndex = 1.6;
-
-interface Key {
-    carrier: OscillatorNode;
-    modulator: OscillatorNode;
-    index: GainNode;
+// The MIDI note of a name such as "f#3" or "bb4".
+function midi(name: string): number
+{
+    const [, letter, accidental, octave] = /^([a-g])([#b]?)(\d)$/.exec(name) ?? [];
+    const semitone = required(semitones[letter ?? ""], `the note "${name}"`);
+    return 12 * (Number(octave) + 1) + semitone + (accidental === "#" ? 1 : accidental === "b" ? -1 : 0);
 }
-interface Vibe {
-    tone: OscillatorNode;
-    partial: OscillatorNode;
-    amp: GainNode;
-    partialAmp: GainNode;
+
+const chord = (names: string): number[] => names.split(" ").map(midi);
+// One bar for each chord of a progression, from a table of bars by chord name.
+const bars = (progression: string, table: Partial<Record<string, string>>): string =>
+    progression.split(" ").map(name => required(table[name], `a bar for ${name}`)).join("|");
+// A bar of six eighths walking through a chord.
+const eighths = (notes: string): string => notes.split(" ").map(note => `${note}:2`).join(" ");
+const walks = (table: Record<string, string>): Record<string, string> =>
+    Object.fromEntries(Object.entries(table).map(([name, notes]) => [name, eighths(notes)]));
+
+const comb = [[1, 1, 0.38], [2, 0.3, 0.16], [5.43, 0.16, 0.04]] as const;
+const waltz = "Em C G D Em C D Bm Am D G Em C D Em Em";
+const mothlight: Tune = {
+    name: "mothlight",
+    stepTime: 60 / 84 / 4,
+    level: 1.26,
+    roomSeconds: 2.6,
+    echo: [4, 0.25],
+    tracks: [
+        {
+            stem: "box", voice: struck(0.2, comb), room: 0.45, echo: 0.12, pan: 0.15,
+            line: [
+                "b5:4 e6:4 d6:4", "c6:8 g5:4", "b5:4 d6:4 b5:4", "a5:8 f#5:4",
+                "g5:4 b5:4 e6:4", "g6:8 e6:4", "f#6:4 d6:4 a5:4", "b5:12",
+                "c6:4 e6:4 c6:4", "d6:4 f#6:4 d6:4", "b5:8 d6:4", "e6:8 b5:4",
+                "c6:4 e6:4 g6:4", "f#6:8 d6:4", "e6:12", "_:4 e5:4 g5:4",
+            ].join("|"),
+        },
+        {
+            stem: "boxLow", voice: struck(0.075, comb), room: 0.35, pan: -0.2,
+            line: bars(waltz, walks({ Em: "e3 b3 e4 g4 e4 b3", C: "c3 g3 c4 e4 c4 g3", G: "g3 b3 d4 g4 d4 b3", D: "d3 a3 d4 f#4 d4 a3", Bm: "b2 f#3 b3 d4 b3 f#3", Am: "a2 e3 a3 c4 a3 e3" })),
+        },
+        {
+            stem: "pad", voice: pad(0.035, 800, 0.8, 0.6), room: 0.4, gate: 1,
+            line: bars(waltz, { Em: "[e3 g3 b3]:12", C: "[e3 g3 c4]:12", G: "[d3 g3 b3]:12", D: "[d3 f#3 a3]:12", Bm: "[d3 f#3 b3]:12", Am: "[e3 a3 c4]:12" }),
+        },
+        {
+            stem: "bass", voice: sub(0.07), gate: 0.95,
+            line: bars(waltz, { Em: "e2:12", C: "c2:12", G: "g2:12", D: "d2:12", Bm: "b2:12", Am: "a2:12" }),
+        },
+    ],
+    // Night thins the low comb and the bass; a shower hushes the low comb.
+    levels: (night, rain) => ({ box: 1 - 0.1 * night, boxLow: (1 - 0.45 * night) * (1 - 0.4 * rain), pad: 1, bass: 1 - 0.3 * night }),
+    join: { held: [[2, "d3 f#3 a3"], [3, "d2"]], run: [[4, "f#5"], [2, "a5"]] },
+    ending: { held: [[2, "d3 f#3 b3"], [3, "b2"]], run: [[6, "f#5"], [3, "d5"]] },
+    tag: [[0, "e5"], [2, "g5"], [4, "b5"], [8, "e6"]],
+};
+
+const jig = "Dm C Dm Am Dm C G Dm F C Dm Am F G Am Dm";
+const logBridge: Tune = {
+    name: "logBridge",
+    stepTime: 60 / 72 / 6,
+    level: 1,
+    roomSeconds: 2,
+    tracks: [
+        {
+            stem: "flute", voice: flute(0.2), room: 0.35, pan: 0.1, gate: 0.92,
+            line: [
+                "d5:4 e5:2 f5:4 a5:2", "g5:6 e5:4 c5:2", "d5:4 f5:2 a5:4 g5:2", "e5:8 _:2 a4:2",
+                "d5:4 e5:2 f5:4 a5:2", "c6:6 g5:4 e5:2", "d5:2 g5:2 b5:2 a5:4 g5:2", "f5:2 e5:2 d5:8",
+                "a5:4 c6:2 a5:4 f5:2", "g5:4 e5:2 g5:6", "f5:4 a5:2 d6:4 c6:2", "a5:6 e5:6",
+                "a5:4 c6:2 a5:4 f5:2", "b5:4 d6:2 b5:4 g5:2", "a5:2 g5:2 e5:2 c5:2 e5:2 g5:2", "d5:10 _:2",
+            ].join("|"),
+        },
+        {
+            stem: "lute", voice: pluck(0.26, 0.55, 1.3), room: 0.18, pan: -0.25,
+            line: bars(jig, walks({ Dm: "d3 a3 d4 f4 d4 a3", C: "c3 g3 c4 e4 c4 g3", Am: "a2 e3 a3 c4 a3 e3", G: "g2 d3 g3 b3 g3 d3", F: "f2 c3 f3 a3 f3 c3" })),
+        },
+        {
+            stem: "drone", voice: pad(0.035, 600, 0.3, 0.4), room: 0.2, gate: 1,
+            line: bars(jig, { Dm: "[d2 a2]:12", C: "[c2 g2]:12", Am: "[a2 e3]:12", G: "[g2 d3]:12", F: "[f2 c3]:12" }),
+        },
+        { stem: "drum", voice: frameDrum(0.22, 110, 62, 0.09, 0.5), room: 0.12, drum: true, line: "9.....6..4..|9.....6.....|9.....6..4..|9.....6.4.5." },
+        { stem: "tambourine", voice: tambourine(0.08), room: 0.1, pan: 0.3, drum: true, line: "..5.5...5.5." },
+    ],
+    // At night the frame drum leaves and the tambourine softens; a shower stops the tambourine.
+    levels: (night, rain) => ({ flute: 1 - 0.15 * night, lute: 1, drone: 1, drum: 1 - night, tambourine: (1 - 0.5 * night) * (1 - rain) }),
+    join: { held: [[2, "c2 g2"], [1, "c3 g3 c4 e4"]], run: [[4, "e5"], [2, "c5"]] },
+    ending: { held: [[2, "a2 e3"], [1, "a2 e3 a3 c4"]], run: [[4, "c5"], [2, "e5"]] },
+    tag: [[0, "d5"], [2, "f5"], [4, "a5"], [6, "d6"]],
+};
+
+// A written bar as the notes in it, each with the step of the bar it starts on, and the bar's length.
+function readBar(source: string, drum: boolean): { starts: (Omit<Note, "track"> & { at: number })[]; length: number }
+{
+    const starts = [];
+    let at = 0;
+    if (drum)
+    {
+        for (const [index, hit] of source.split("").entries())
+        {
+            if (hit !== ".") {starts.push({ at: index, length: 1, notes: [0], velocity: Number(hit) / 9 });}
+        }
+        return { starts, length: source.length };
+    }
+    for (const token of source.match(/\[[^\]]+\]:\d+|\S+/g) ?? [])
+    {
+        const [, head = "_", count = "0"] = /^(\[[^\]]+\]|[^:]+):(\d+)$/.exec(token) ?? [];
+        if (head !== "_") {starts.push({ at, length: Number(count), notes: chord(head.replaceAll(/[[\]]/g, "")), velocity: 1 });}
+        at += Number(count);
+    }
+    return { starts, length: at };
+}
+
+// Every step of a tune's loop with the notes that start on it.
+function compile(tune: Tune): Note[][]
+{
+    const steps: Note[][] = Array.from({ length: loopSteps }, () => []);
+    for (const [track, { line, drum = false, stem }] of tune.tracks.entries())
+    {
+        const written = line.split("|");
+        for (let bar = 0; bar < loopBars; bar++)
+        {
+            const { starts, length } = readBar(required(written[bar % written.length], "a bar"), drum);
+            if (length !== stepsPerBar) {throw new Error(`Mosslight's ${tune.name} has ${String(length)} steps in bar ${String(bar + 1)} of its ${stem}.`);}
+            for (const { at, ...note } of starts) {required(steps[bar * stepsPerBar + at], "a step").push({ track, ...note });}
+        }
+    }
+    return steps;
+}
+
+const scores: Record<TuneName, Note[][]> = { mothlight: compile(mothlight), logBridge: compile(logBridge) };
+
+/** The tune a scene plays: the folk tune in the walled town, the music-box waltz everywhere else. */
+function tuneFor(scene: SceneName): Tune
+{
+    return scene === "city" ? logBridge : mothlight;
+}
+
+// A tune's lasting nodes: for each track the stem's gain, which notes play into through a run's
+// inputs, and the lead's send to the room, which night opens.
+interface Band {
+    stems: GainNode[];
+    leadRoom: GainNode | null;
 }
 interface Rig {
     context: AudioContext;
     tone: BiquadFilterNode;
-    stems: Record<Stem, GainNode>;
-    melodySend: GainNode;
-    keys: Key[];
-    keysAmp: GainNode;
-    bass: OscillatorNode[];
-    bassAmp: GainNode;
-    kick: OscillatorNode;
-    kickAmp: GainNode;
-    rimAmp: GainNode;
-    hatAmp: GainNode;
-    shakerAmp: GainNode;
-    vibes: Vibe[];
+    bands: Record<TuneName, Band>;
 }
 
 let rig: Rig | null = null;
+let tune = mothlight;
+// The inputs of the stretch of music now playing, one for each track of its tune; a turn to
+// another stretch fades them, which also ends the notes still ringing in it.
+let run: GainNode[] = [];
 // The hour and the weather as the music hears them: the scene's, eased so neither can jump.
 let night = 0;
 let rain = 0;
 // The audio time of step 0 of the loop, the next step to schedule, the audio time of the last one
-// scheduled, and the step the loop last landed on (a pickup plays on the steps before it).
+// scheduled, and the step the loop last landed on.
 let origin = 0;
 let nextStep = 0;
 let scheduledUntil = 0;
 let landStep = 0;
-// Stage joins since the run's music began on bar 1; they land on the B and the A section in turn.
+// Stage joins since the tune began on bar 1; they land on the B and the A section in turn.
 let joins = 0;
-// Counts passes of the loop across landings, to vary the melody and the hats from one to the next.
-let pass = 0;
-// The pickup under way, the vibraphone voice to strike next and whether the next pass opens with the tag.
-let pickup: { ending: boolean; struck: boolean } | null = null;
-let vibeTurn = 0;
+// Whether the bar after the landing plays the tag, and a count of notes that varies their strength.
 let tagDue = false;
+let played = 0;
 
-const hertz = (note: number): number => 440 * 2 ** ((note - 69) / 12);
-
-// A fixed pseudo-random value from 0 to 1 for a step or bar number.
+// A fixed pseudo-random value from 0 to 1 for a number.
 function chance(n: number): number
 {
     const x = Math.sin(n * 127.1 + 11.7) * 43_758.5453;
     return x - Math.floor(x);
 }
 
-function stemLevels(): Record<Stem, number>
-{
-    return {
-        keys: 1 - 0.25 * night,
-        bass: 1 - 0.1 * night,
-        kick: 1 - night,
-        rim: 1 - 0.35 * night,
-        hats: (1 - 0.35 * night) * (1 - rain),
-        shaker: rain * (1 - 0.2 * night),
-        melody: 1 - 0.2 * night,
-    };
-}
-
-// Sets the stems, the melody's reverb and the lowpass for the eased hour and weather.
-function applyScene(voices: Rig, glide: number): void
-{
-    const now = voices.context.currentTime;
-    const levels = stemLevels();
-    for (const stem of stemNames) {voices.stems[stem].gain.setTargetAtTime(levels[stem], now, glide);}
-    voices.melodySend.gain.setTargetAtTime(0.45 + 0.5 * night, now, glide);
-    voices.tone.frequency.setTargetAtTime(toneOpen * (1 - (1 - toneWet) * rain), now, glide);
-}
-
-function noiseBuffer(context: AudioContext, seconds: number, sample: () => number): AudioBuffer
+// Decaying stereo noise, low-passed as it is written: a dark room of some seconds.
+function room(context: AudioContext, seconds: number): AudioBuffer
 {
     const length = Math.round(seconds * context.sampleRate);
-    const buffer = new AudioBuffer({ length, numberOfChannels: 1, sampleRate: context.sampleRate });
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < length; i++) {data[i] = sample();}
+    const buffer = new AudioBuffer({ length, numberOfChannels: 2, sampleRate: context.sampleRate });
+    for (let channel = 0; channel < 2; channel++)
+    {
+        const data = buffer.getChannelData(channel);
+        let smooth = 0;
+        for (let i = 0; i < length; i++)
+        {
+            const t = i / length;
+            smooth += 0.3 * (Math.random() * 2 - 1 - smooth);
+            data[i] = smooth * Math.exp(-5 * t) * (1 - t);
+        }
+    }
     return buffer;
 }
 
-// Builds every voice, silent, and wires them through the stems and the lowpass into the music bus.
-function build(context: AudioContext, bus: AudioNode, reverb: AudioNode): Rig
+// Builds a tune's stems, room and echo, wired into the lowpass.
+function band(context: AudioContext, from: Tune, to: AudioNode): Band
 {
-    const gain = (value: number, ...to: AudioNode[]): GainNode =>
+    const gain = (value: number, next: AudioNode): GainNode =>
     {
         const node = new GainNode(context, { gain: value });
-        for (const next of to) {node.connect(next);}
+        node.connect(next);
         return node;
     };
-    const filter = (type: BiquadFilterType, frequency: number, q: number, to: AudioNode): BiquadFilterNode =>
+    const bus = gain(from.level, to);
+    const reverb = new ConvolverNode(context, { buffer: room(context, from.roomSeconds) });
+    reverb.connect(bus);
+    const [echoSteps, feedback] = from.echo ?? [1, 0];
+    const delay = new DelayNode(context, { delayTime: echoSteps * from.stepTime, maxDelayTime: 2 });
+    const dark = new BiquadFilterNode(context, { type: "lowpass", frequency: 2600, Q: 0.5 });
+    delay.connect(dark);
+    dark.connect(bus);
+    dark.connect(gain(feedback, delay));
+    let leadRoom: GainNode | null = null;
+    const stems = from.tracks.map((track, index) =>
     {
-        const node = new BiquadFilterNode(context, { type, frequency, Q: q });
-        node.connect(to);
-        return node;
-    };
-    const osc = (type: OscillatorType, frequency: number, to: AudioNode): OscillatorNode =>
-    {
-        const node = new OscillatorNode(context, { type, frequency });
-        node.connect(to);
-        node.start();
-        return node;
-    };
-    const pan = (value: number, to: AudioNode): StereoPannerNode =>
-    {
-        const node = new StereoPannerNode(context, { pan: value });
-        node.connect(to);
-        return node;
-    };
-    const loop = (buffer: AudioBuffer, ...to: AudioNode[]): void =>
-    {
-        const node = new AudioBufferSourceNode(context, { buffer, loop: true });
-        for (const next of to) {node.connect(next);}
-        node.start();
-    };
-
-    const tone = filter("lowpass", toneOpen, 0.5, bus);
-    const stem = (send: number): GainNode => gain(0, tone, gain(send, reverb));
-    const melodySend = gain(0.45, reverb);
-    const stems = { keys: stem(0.16), bass: stem(0), kick: stem(0), rim: stem(0.12), hats: stem(0.04), shaker: stem(0.08), melody: gain(0, tone, melodySend) };
-
-    // Electric piano: four FM notes, each a sine carrier with a sine modulator at the same pitch,
-    // through a slow stereo tremolo; a slower oscillator leans on every pitch by a few cents.
-    const tremolo = pan(0, stems.keys);
-    const sway = gain(0.45);
-    sway.connect(tremolo.pan);
-    osc("sine", 1.7, sway);
-    const keysAmp = gain(0, tremolo);
-    const wobble = new OscillatorNode(context, { frequency: 0.31 });
-    wobble.start();
-    const keys = [0, 1, 2, 3].map(() =>
-    {
-        const carrier = osc("sine", 220, gain(0.25, keysAmp));
-        const index = gain(0);
-        index.connect(carrier.frequency);
-        const modulator = osc("sine", 220, index);
-        const lean = wobble.connect(gain(4));
-        lean.connect(carrier.detune);
-        lean.connect(modulator.detune);
-        return { carrier, modulator, index };
+        const pan = new StereoPannerNode(context, { pan: track.pan ?? 0 });
+        pan.connect(bus);
+        const stem = gain(0, pan);
+        if (track.room)
+        {
+            const send = gain(track.room, reverb);
+            stem.connect(send);
+            if (index === 0) {leadRoom = send;}
+        }
+        if (track.echo) {stem.connect(gain(track.echo, delay));}
+        return stem;
     });
+    return { stems, leadRoom };
+}
 
-    // Bass: a sine with a little low-passed triangle over it.
-    const bassAmp = gain(0, stems.bass);
-    const bass = [osc("sine", 87, bassAmp), osc("triangle", 87, filter("lowpass", 420, 0.7, gain(0.45, bassAmp)))];
+function stemLevels(of: Tune): Partial<Record<Stem, number>>
+{
+    return of.levels(night, rain);
+}
 
-    // Drums: a sine kick; rim, hats and shaker cut from one noise source.
-    const kickAmp = gain(0, stems.kick);
-    const kick = osc("sine", 46, kickAmp);
-    const rimAmp = gain(0, pan(-0.15, stems.rim));
-    const hatAmp = gain(0, pan(0.25, stems.hats));
-    const shakerAmp = gain(0, pan(-0.25, stems.shaker));
-    loop(
-        noiseBuffer(context, 2, () => Math.random() * 2 - 1),
-        filter("bandpass", 1900, 3, rimAmp),
-        filter("highpass", 7000, 0.7, hatAmp),
-        filter("bandpass", 4600, 1.2, shakerAmp),
-    );
-
-    // Vibraphone: two voices taking turns so notes ring over each other, each a sine with a soft
-    // partial two octaves up that dies sooner.
-    const vibes = [-0.3, 0.3].map(side =>
+// Sets every stem, the leads' room and the lowpass for the eased hour and weather.
+function applyScene(voices: Rig, glide: number): void
+{
+    const now = voices.context.currentTime;
+    for (const each of [mothlight, logBridge])
     {
-        const amp = gain(0, pan(side, stems.melody));
-        const partialAmp = gain(0, amp);
-        return { tone: osc("sine", 440, amp), partial: osc("sine", 1760, partialAmp), amp, partialAmp };
+        const levels = stemLevels(each);
+        const { stems, leadRoom } = voices.bands[each.name];
+        for (const [index, track] of each.tracks.entries()) {stems[index]?.gain.setTargetAtTime(levels[track.stem] ?? 1, now, glide);}
+        leadRoom?.gain.setTargetAtTime((each.tracks[0]?.room ?? 0) * (1 + night), now, glide);
+    }
+    voices.tone.frequency.setTargetAtTime(toneOpen * (1 - (1 - toneWet) * rain), now, glide);
+}
+
+// Starts a stretch of the current tune: fresh inputs into its stems.
+function startRun(voices: Rig): void
+{
+    run = voices.bands[tune.name].stems.map(stem =>
+    {
+        const input = new GainNode(voices.context, { gain: 1 });
+        input.connect(stem);
+        return input;
     });
-
-    // The vinyl bed: quiet noise with the odd crackle, rounded off, under everything.
-    loop(
-        noiseBuffer(context, 5, () => Math.random() < 0.000_05 ? Math.sign(Math.random() - 0.5) : (Math.random() * 2 - 1) * 0.2),
-        filter("highpass", 250, 0.5, filter("lowpass", 2600, 0.5, gain(bedLevel, tone))),
-    );
-
-    return { context, tone, stems, melodySend, keys, keysAmp, bass, bassAmp, kick, kickAmp, rimAmp, hatAmp, shakerAmp, vibes };
 }
 
-// Re-triggers a voice: its level heads for `peak` at `time`, then dies away after `hold`. Targets
-// start from wherever the level is, so a note cutting the last one off doesn't click.
-function strike(amp: GainNode, time: number, peak: number, hold: number, decay: number, attack = 0.003): void
+// Fades the stretch now playing from an audio time on; the room and the echo ring on.
+function endRun(at: number): void
 {
-    amp.gain.setTargetAtTime(peak, time, attack);
-    amp.gain.setTargetAtTime(0, time + hold, decay);
+    const ended = run;
+    for (const input of ended) {input.gain.setTargetAtTime(0, at, 0.06);}
+    setTimeout(() => { for (const input of ended) {input.disconnect();} }, 5000);
 }
 
-// Strikes a chord on the piano: the index flashes for the tine's bell and falls back, and the
-// level sinks slowly while held, then lets go.
-function strikeKeys(voices: Rig, time: number, chord: Chord, velocity: number, seconds: number): void
+// Plays notes on a track of the current tune, for a number of seconds.
+function play(voices: Rig, track: number, time: number, notes: readonly number[], seconds: number, velocity: number): void
 {
-    const index = keysIndex * (1 - 0.5 * night) * (0.6 + 0.4 * velocity);
-    for (const [i, key] of voices.keys.entries())
-    {
-        const pitch = hertz(chord.keys[i] ?? chord.root);
-        key.carrier.frequency.setValueAtTime(pitch, time);
-        key.modulator.frequency.setValueAtTime(pitch, time);
-        key.index.gain.setTargetAtTime(pitch * index, time, 0.002);
-        key.index.gain.setTargetAtTime(pitch * index * 0.12, time + 0.012, 0.14);
-    }
-    const peak = keysLevel * velocity;
-    voices.keysAmp.gain.setTargetAtTime(peak, time, 0.004);
-    voices.keysAmp.gain.setTargetAtTime(peak * 0.45, time + 0.03, 0.5);
-    voices.keysAmp.gain.setTargetAtTime(0, time + seconds, 0.08);
+    const out = run[track];
+    const { voice, gate = 0.9 } = required(tune.tracks[track], "a track");
+    if (!out) {return;}
+    for (const note of notes) {voice(voices.context, out, time, note, seconds * gate, velocity * (0.9 + 0.2 * chance(played++)));}
 }
 
-function pluckBass(voices: Rig, time: number, note: number, velocity: number, seconds: number, slide: boolean): void
-{
-    for (const voice of voices.bass)
-    {
-        if (slide) {voice.frequency.setTargetAtTime(hertz(note), time, 0.03);}
-        else {voice.frequency.setValueAtTime(hertz(note), time);}
-    }
-    strike(voices.bassAmp, time, bassLevel * velocity, seconds * 0.9, 0.05, 0.008);
-}
-
-function strikeVibe(voices: Rig, time: number, note: number, velocity: number): void
-{
-    const vibe = voices.vibes[vibeTurn++ % voices.vibes.length];
-    if (!vibe) {return;}
-    vibe.tone.frequency.setValueAtTime(hertz(note), time);
-    vibe.partial.frequency.setValueAtTime(hertz(note + 24), time);
-    strike(vibe.amp, time, vibeLevel * velocity, 0.04, 0.5, 0.004);
-    strike(vibe.partialAmp, time, 0.22, 0.01, 0.09, 0.002);
-}
-
-// A hat, or in the rain a shaker with a softer front; `n` varies the velocity from step to step.
-function tick(voices: Rig, time: number, n: number, velocity: number, open: boolean): void
-{
-    const level = velocity * (0.75 + 0.5 * chance(n));
-    const levels = stemLevels();
-    if (levels.hats > 0) {strike(voices.hatAmp, time, hatLevel * level, 0.006, open ? 0.08 : 0.016, 0.001);}
-    if (levels.shaker > 0) {strike(voices.shakerAmp, time, shakerLevel * level, 0.02, 0.035, 0.012);}
-}
-
-// The chord sounding at a step of a bar (bars wrap round the loop).
-function chordAt(barIndex: number, beat: number): Chord
-{
-    const [first, second] = bars[barIndex % bars.length] ?? [fMaj9];
-    return beat >= stepsPerBar / 2 && second ? second : first;
-}
-
-// A step before the landing: the held chord (struck on the first step, then changed four steps
-// out), ticks, a run on the vibraphone and, at a stage join, a rim pickup.
-function schedulePickup(voices: Rig, turn: { ending: boolean; struck: boolean }, n: number, time: number): void
-{
-    const late = n >= -4;
-    if (!turn.struck || n === -4)
-    {
-        const chord = turn.ending ? late ? gb13 : gm9 : late ? c13 : c13sus;
-        const seconds = -n * stepTime;
-        strikeKeys(voices, time, chord, turn.struck ? 0.6 : 0.85, seconds);
-        pluckBass(voices, time, chord.root, 0.8, seconds, turn.struck);
-        turn.struck = true;
-    }
-    tick(voices, time, n, 0.6 * (hatLine[n & 15] ?? 0), false);
-    const note = (turn.ending ? endingRun : joinRun).find(([at]) => at === n);
-    if (note) {strikeVibe(voices, time, note[1], 1);}
-    const rim = turn.ending ? 0 : joinRim[n + joinRim.length] ?? 0;
-    if (rim) {strike(voices.rimAmp, time, rimLevel * rim, 0.012, 0.03, 0.001);}
-}
-
-// The piano's stab and the bass's note on a step of the loop, if any.
-function scheduleHarmony(voices: Rig, barIndex: number, beat: number, varied: number, time: number): void
-{
-    const stab = comping[barIndex]?.find(([at]) => at === beat);
-    if (stab)
-    {
-        const chord = stab[3] ? chordAt(barIndex + 1, 0) : chordAt(barIndex, beat);
-        strikeKeys(voices, time, chord, stab[2] * (0.85 + 0.25 * chance(varied)), stab[1] * stepTime);
-    }
-    const pluck = bassLines[barIndex % bassLines.length]?.find(([at]) => at === beat);
-    if (pluck)
-    {
-        const note = pluck[1] === approach ? chordAt(barIndex + 1, 0).root - 1 : chordAt(barIndex, beat).root + pluck[1];
-        pluckBass(voices, time, note, pluck[3], pluck[2] * stepTime, beat === 0);
-    }
-}
-
-function scheduleDrums(voices: Rig, barIndex: number, beat: number, varied: number, time: number): void
-{
-    const kick = night < 1 ? kickLines[barIndex % kickLines.length]?.[beat] ?? 0 : 0;
-    if (kick)
-    {
-        voices.kick.frequency.setValueAtTime(105, time);
-        voices.kick.frequency.exponentialRampToValueAtTime(46, time + 0.1);
-        strike(voices.kickAmp, time, kickLevel * kick, 0.08, 0.06, 0.004);
-    }
-    const rim = (barIndex % 8 === 7 ? rimFill : barIndex % 4 === 3 ? rimPickup : rimLine)[beat] ?? 0;
-    if (rim) {strike(voices.rimAmp, time, rimLevel * rim, 0.012, 0.03, 0.001);}
-    // Now and then a hat is left out; the open one closes every second bar.
-    if (chance(varied + 0.5) > 0.06) {tick(voices, time, varied, hatLine[beat] ?? 0, beat === openHatStep && barIndex % 2 === 1);}
-}
-
-// Schedules everything that sounds on one 16th step, at its audio time.
+// Schedules everything that starts on one 16th step, at its audio time.
 function scheduleStep(voices: Rig, n: number, time: number): void
 {
-    if (n < landStep)
+    const sinceLanding = n - landStep;
+    if (sinceLanding >= stepsPerBar) {tagDue = false;}
+    const levels = stemLevels(tune);
+    for (const note of scores[tune.name][n % loopSteps] ?? [])
     {
-        if (pickup) {schedulePickup(voices, pickup, n - landStep, time);}
-        return;
+        const stem = tune.tracks[note.track]?.stem;
+        // A silent stem's notes are left out, and the tag takes the lead's place.
+        if (tagDue && note.track === 0 || stem && (levels[stem] ?? 1) <= 0) {continue;}
+        play(voices, note.track, time, note.notes, note.length * tune.stepTime, note.velocity);
     }
-    pickup = null;
-    if (n >= landStep + stepsPerBar) {tagDue = false;}
-    const barIndex = Math.floor(n / stepsPerBar) % bars.length;
-    const beat = n % stepsPerBar;
-    const round = pass + Math.floor(n / loopSteps);
-    const varied = n + round * 37;
-    scheduleHarmony(voices, barIndex, beat, varied, time);
-    scheduleDrums(voices, barIndex, beat, varied, time);
-
-    const tagged = tagDue && n < stepsPerBar;
-    const density = melodyDensity[0] + (melodyDensity[1] - melodyDensity[0]) * night;
-    if (tagged || chance(round * bars.length + barIndex + 0.25) < density)
-    {
-        const note = (tagged ? tag : melody[barIndex] ?? []).find(([at]) => at === beat);
-        if (note) {strikeVibe(voices, time, note[1], 0.8 + 0.2 * chance(varied + 0.75));}
-    }
+    const tagged = tagDue ? tune.tag.find(([at]) => at === sinceLanding) : undefined;
+    if (tagged) {play(voices, 0, time, [midi(tagged[1])], 4 * tune.stepTime, 1);}
 }
 
-// The audio time of a step: pairs of steps on an even grid, the second of each pair swung late.
-function timeOf(n: number): number
-{
-    return origin + Math.floor(n / 2) * pairTime + (n & 1 ? swing * pairTime : 0);
-}
+const timeOf = (n: number): number => origin + n * tune.stepTime;
 
-// The first on-beat step at or after an audio time.
-function stepFrom(time: number): number
+// Leaves the stretch now playing and puts a tune's step `at` on an audio time.
+function turnTo(voices: Rig, next: Tune, from: number, at: number, landing: number): void
 {
-    return 2 * Math.ceil((time - origin) / pairTime);
+    endRun(from);
+    tune = next;
+    startRun(voices);
+    landStep = at;
+    origin = landing - at * tune.stepTime;
+    nextStep = at;
 }
 
 /**
- * Keeps the soundtrack scheduled a moment ahead of the audio clock; call it with every drawn frame.
- * It starts with the audio, on the first key or pointer press. After a stall it skips the missed
- * steps and carries on in time.
+ * Keeps the soundtrack scheduled a moment ahead of the audio clock; call it with every drawn frame,
+ * with the scene of the stage being played and whether a stage join is under way. It starts with
+ * the audio, on the first key or pointer press, in the scene's tune, and changes tune when the
+ * scene does without a join (a fresh run). After a stall it skips the missed steps and carries on
+ * in time.
  */
-export function scheduleMusic(): void
+export function scheduleMusic(scene: SceneName, joining: boolean): void
 {
     if (!rig)
     {
         const output = audioOutput();
         if (!output) {return;}
-        rig = build(output.context, output.music, output.reverb);
+        const { context } = output;
+        const tone = new BiquadFilterNode(context, { type: "lowpass", frequency: toneOpen, Q: 0.5 });
+        tone.connect(output.music);
+        rig = { context, tone, bands: { mothlight: band(context, mothlight, tone), logBridge: band(context, logBridge, tone) } };
         night = clock.nightfall;
         rain = weather();
         applyScene(rig, 0.01);
-        origin = output.context.currentTime + lead;
+        tune = tuneFor(scene);
+        startRun(rig);
+        origin = context.currentTime + lead;
     }
     const now = rig.context.currentTime;
-    if (timeOf(nextStep) < now) {nextStep = stepFrom(now);}
+    if (!joining && tuneFor(scene) !== tune)
+    {
+        joins = 0;
+        tagDue = false;
+        const from = Math.max(now + lead, scheduledUntil + 0.02);
+        turnTo(rig, tuneFor(scene), from, 0, from);
+    }
+    if (timeOf(nextStep) < now) {nextStep = Math.max(nextStep, Math.ceil((now - origin) / tune.stepTime));}
     while (timeOf(nextStep) < now + lookAhead)
     {
         scheduledUntil = timeOf(nextStep);
@@ -500,31 +446,33 @@ export function followScene(dt: number): void
 
 /**
  * Leaves the loop for a pickup that lands on a downbeat `seconds` from now, as the next stage
- * opens. A stage join holds a dominant and lands on the first bar of the B and the A section in
- * turn, so that stages shorter than the loop still hear both; the chapter's end plays a resolving
- * turn and lands on bar 1 under a tag.
+ * opens, in the tune of that stage's scene: a held chord under a short run on the lead. A stage
+ * join lands on the first bar of the B and the A section in turn, so that stages shorter than the
+ * loop still hear both; a change of tune and the chapter's end land on bar 1, the end under a tag.
  */
-export function playTurnaround(seconds: number, ending: boolean): void
+export function playTurnaround(seconds: number, ending: boolean, scene: SceneName): void
 {
     if (!rig) {return;}
     const now = rig.context.currentTime;
-    const from = Math.max(now + lead, scheduledUntil + stepTime / 2);
-    // Releases already scheduled past the pickup's start would cut its held chord short.
-    rig.keysAmp.gain.cancelScheduledValues(from);
-    rig.bassAmp.gain.cancelScheduledValues(from);
-    pass += 1 + Math.max(0, Math.floor(nextStep / loopSteps));
-    joins = ending ? 0 : joins + 1;
-    landStep = joins % 2 ? sectionSteps : 0;
-    origin = now + seconds - landStep * stepTime;
-    nextStep = stepFrom(from);
-    pickup = { ending, struck: false };
+    const from = Math.max(now + lead, scheduledUntil + 0.02);
+    const landing = Math.max(now + seconds, from + 0.2);
+    const next = tuneFor(scene);
+    joins = ending || next !== tune ? 0 : joins + 1;
     tagDue = ending;
+    turnTo(rig, next, from, joins % 2 ? sectionSteps : 0, landing);
+    const pickup = ending ? tune.ending : tune.join;
+    for (const [track, notes] of pickup.held) {play(rig, track, from, chord(notes), landing - from, 0.85);}
+    for (const [before, note] of pickup.run)
+    {
+        const time = landing - before * tune.stepTime;
+        if (time >= from) {play(rig, 0, time, [midi(note)], 2 * tune.stepTime, 0.9);}
+    }
 }
 
-/** The loop bar now sounding, the 16th step the loop has reached since it last landed (on step 0 or a section's first), and each stem's level. */
-export function musicState(): { bar: number; step: number; stems: Readonly<Record<Stem, number>> }
+/** The tune playing, the loop bar now sounding, the 16th step the loop has reached since it last landed (on step 0 or a section's first), and each of the tune's stems' levels. */
+export function musicState(): { tune: TuneName; bar: number; step: number; stems: Readonly<Partial<Record<Stem, number>>> }
 {
-    const since = rig ? Math.max(0, rig.context.currentTime - origin) : 0;
-    const step = Math.max(landStep, 2 * Math.floor(since / pairTime) + (since % pairTime >= swing * pairTime ? 1 : 0));
-    return { bar: Math.floor(step / stepsPerBar) % bars.length, step, stems: stemLevels() };
+    const since = rig ? rig.context.currentTime - origin : 0;
+    const step = Math.max(landStep, Math.floor(since / tune.stepTime));
+    return { tune: tune.name, bar: Math.floor(step / stepsPerBar) % loopBars, step, stems: stemLevels(tune) };
 }

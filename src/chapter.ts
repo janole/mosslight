@@ -2,6 +2,7 @@ import { required } from "./assert.ts";
 import { tally } from "./creatures.ts";
 import { chapterTitle, level } from "./level.ts";
 import { playTurnaround } from "./music.ts";
+import type { SceneName } from "./types.ts";
 
 // Finishing a stage: a moment's rest on the finish, a fade to dusk, then the next stage (or a fresh
 // run after the last) fades in under its card. Times are seconds of play; the scene clock runs on.
@@ -35,11 +36,11 @@ export function showCard(stage: number | "complete"): void
     cardLeft = cardTime;
 }
 
-/** Begins the join after a stage's finish (the chapter's last or not); the music turns round to land as the next stage opens. */
-export function beginJoin(last: boolean): void
+/** Begins the join after a stage's finish (the chapter's last or not); the music turns round to land as the next stage opens, in the tune of that stage's scene. */
+export function beginJoin(last: boolean, next: SceneName): void
 {
     join = { time: 0, entered: false };
-    playTurnaround(rest + fadeOut, last);
+    playTurnaround(rest + fadeOut, last, next);
 }
 
 /** Drops any join under way, as when a fresh run starts by keyboard. */
