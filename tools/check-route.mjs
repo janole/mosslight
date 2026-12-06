@@ -21,8 +21,8 @@ import { gamePage } from "./baseline/browser.mjs";
 // little below its top. Then Space just after running off a ledge (coyote time) and just before
 // landing (the jump buffer) must still jump, and later or earlier presses must not, and a tap of
 // Space must hop clearly lower than a held jump. Keyboard play holds Space until each rise slows.
-// The first key must start the soundtrack, whose clock then advances, and its stems must follow a
-// forced evening, night and shower.
+// The first key must start the soundtrack, whose clock then advances: the folk tune in the town and
+// the music-box waltz elsewhere, with stems that follow a forced evening, night and shower.
 
 const browser = await chromium.launch();
 try {
@@ -346,8 +346,10 @@ try {
             });
             assert.equal(vy < 0, jumps, `Space ${frames} frames before landing ${jumps ? "jumps on landing" : "is forgotten"}`);
         }
-        // The stems follow the hour and the weather, eased over a few seconds of play: the kick
-        // leaves and the piano softens at night, and a shower swaps the hats for the shaker.
+        // The walled town plays the folk tune and every other scene the music-box waltz. The
+        // stems follow the hour and the weather, eased over a few seconds of play: night thins the
+        // accompaniment under the lead, and a shower hushes the waltz's low comb and stops the
+        // folk tune's tambourine.
         const stemsAt = time =>
             page.evaluate(time => {
                 window.mosslight.setClock(time);
@@ -358,11 +360,18 @@ try {
         const evening = await stemsAt({ play: 10, weather: 30 });
         const night = await stemsAt({ play: 120, weather: 30 });
         const shower = await stemsAt({ play: 10, weather: 11 });
-        assert.equal(evening.kick, 1, "the evening plays the full groove");
-        assert.ok(evening.hats > 0.99 && evening.shaker < 0.01, "a dry evening plays the hats");
-        assert.ok(night.kick < 0.01 && night.keys < evening.keys, "night thins the drums and softens the piano");
-        assert.ok(night.rim > 0.5 && night.hats > 0.5 && night.melody > 0.5, "night keeps the rim, the hats and the melody");
-        assert.ok(shower.shaker > 0.9 && shower.hats < 0.1, "a shower swaps the hats for the shaker");
+        const town = stages[await page.evaluate(() => window.mosslight.stage)].scene === "city";
+        assert.equal((await music()).tune, town ? "logBridge" : "mothlight", "the town plays the folk tune, the rest the waltz");
+        assert.ok(Object.values(evening).every(level => level > 0.99), "a dry evening plays every stem in full");
+        if (town) {
+            assert.ok(night.drum < 0.01 && night.tambourine < evening.tambourine, "night takes the frame drum away and softens the tambourine");
+            assert.ok(night.flute > 0.5 && night.lute > 0.99 && night.drone > 0.99, "night keeps the flute, the lute and the drone");
+            assert.ok(shower.tambourine < 0.1 && shower.flute > 0.99, "a shower stops the tambourine");
+        } else {
+            assert.ok(night.boxLow < 0.6 && night.bass < evening.bass, "night thins the low comb and the bass");
+            assert.ok(night.box > 0.5 && night.pad > 0.99, "night keeps the music box and the pad");
+            assert.ok(shower.boxLow < 0.7 && shower.box > 0.99, "a shower hushes the low comb");
+        }
         console.log(
             `${query || "chapter"}: ${stages.length} stage(s), demo loop and keyboard reached every finish at ` +
                 stages.map(stage => stage.finish.x).join(", ")

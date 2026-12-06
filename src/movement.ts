@@ -361,7 +361,7 @@ function checkFinish(t: Traveler): void
     const finish = required(level.stages[stage], "the stage").finish;
     if (joining() || !t.grounded || t.x < finish.x) {return;}
     const last = stage === level.stages.length - 1;
-    beginJoin(last);
+    beginJoin(last, required(level.stages[(stage + 1) % level.stages.length], "the next stage").scene);
     if (last) {showCard("complete");}
 }
 
