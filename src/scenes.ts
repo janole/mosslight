@@ -17,6 +17,8 @@ import { woodland } from "./woodland.ts";
 // banks and its weather. Each stage builds its own layers, over the stretch its views can show,
 // and the stage under the middle of the view decides which layers and palette are drawn. In play
 // the view only moves from one stage to the next while the fade between them is dark.
+// To add a scene: its name in SceneName (types.ts), its entry here and a palette pair for each
+// hour in palette.ts.
 
 /** A layer's scroll rate and the passes it paints, built across the whole level's width at that rate. */
 interface LayerPlan {

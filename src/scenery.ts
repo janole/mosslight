@@ -7,6 +7,10 @@ import { level } from "./level.ts";
 import { blendedImage, keyedCanvas, type KeyedImage, type Paint, paintKeyed, type ScenePalettes } from "./palette.ts";
 import type { Color, Facing, SeededRect } from "./types.ts";
 
+// The forest's terrain and vegetation, and what other scenes reuse of it: the sky's gradient and
+// cloud strips, ridges, woods and towers, conifers and big trees, banks with their lips, and the
+// foreground in front of the traveler.
+
 /** How fast the sky and its clouds scroll with the camera. */
 export const skyRate = 0.04;
 

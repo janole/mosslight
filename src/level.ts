@@ -1,6 +1,11 @@
 import { required } from "./assert.ts";
 import type { Creature, Glowworm, Landing, Level, Point, Rect, SeededRect, Segment, StagePlan } from "./types.ts";
 
+// The stages, built from segments: each holds its geometry, checkpoints, jump edges, climb zones,
+// creatures, glowworms and seeded art. Assembly lays them end to end, each entry aligned with the
+// previous exit, and the demo follows the jump edges and climb zones. A rope is a climb zone
+// hung from an anchor, with no ledge.
+//
 // Coordinates in a segment are relative to its left edge. Entry and exit are ground heights there.
 //
 // Each piece of art draws from its own seed. The crossing was once painted from one random stream

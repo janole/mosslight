@@ -2,6 +2,8 @@ import { camera, ctx } from "./canvas.ts";
 import { color, type Role } from "./palette.ts";
 import type { Point } from "./types.ts";
 
+// The sparkles a catch bursts into, shared by moths and glowworms.
+
 function pixel(x: number, y: number, role: Role): void
 {
     ctx.fillStyle = color(role);

@@ -1,5 +1,8 @@
 import type { Color, Point } from "./types.ts";
 
+// The 480 × 270 game canvas and the camera, scaled to the window by whole pixels where that fits,
+// plus offscreen pictures and the seeded random streams art draws from.
+
 /** A 2D context the drawing code can rely on; every browser the game targets provides one. */
 export function context2d(
     surface: HTMLCanvasElement,

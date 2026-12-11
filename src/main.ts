@@ -25,6 +25,10 @@ import { spatialRects } from "./spatial.ts";
 import { drawTraveler } from "./traveler.ts";
 import type { Level, Point, Traveler } from "./types.ts";
 
+// Boot and the frame loop: steps the simulation at a fixed 60 Hz (the open journal pauses it), then
+// draws the scene back to front, sky to foreground, and prepares the next scenery tile. Modules share
+// nothing through globals; window.mosslight, below, exists only for the checks in tools/.
+
 const banks = spatialRects(level.banks);
 
 function draw(): void
