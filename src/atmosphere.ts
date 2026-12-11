@@ -8,6 +8,9 @@ import { riverLights } from "./sky.ts";
 import { spatial, spatialRects } from "./spatial.ts";
 import type { Point, Rect, SceneName, Solid } from "./types.ts";
 
+// Water and waterfalls, motes, gnat swarms, fireflies and the passing shower: when it falls, its
+// rain in three depths and the splashes where it lands.
+//
 // Motes fill the air in stretches as wide as the original crossing, 42 to a stretch, and only the
 // stretches in view are drawn. The first keeps the original seed, so its motes stay put.
 interface Mote extends Point {

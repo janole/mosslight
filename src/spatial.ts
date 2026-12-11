@@ -1,6 +1,8 @@
 import { required } from "./assert.ts";
 import type { Rect } from "./types.ts";
 
+// A coarse index along x, so drawing, splashes, collision and the demo only look at what is near.
+
 /** Finds the items overlapping a stretch of x without scanning the whole level. */
 export interface Spatial<T> {
     // Items whose extent meets [left, right], both ends included, in their original order.

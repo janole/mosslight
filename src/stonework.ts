@@ -5,6 +5,9 @@ import { level } from "./level.ts";
 import type { Paint } from "./palette.ts";
 import type { Deck, Landing, Ruin, SeededRect } from "./types.ts";
 
+// Structures every scene can use, cut stone by stone: bridges and landings, arches, ruins, the
+// aqueduct's channel and the ruined tower, with the handholds that make walls climbable.
+
 // Top and bottom of one column of a stone, counted from its left edge.
 type StoneBounds = (column: number) => [top: number, bottom: number];
 

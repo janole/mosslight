@@ -10,6 +10,11 @@ import { spatial, spatialRects } from "./spatial.ts";
 import { netInFront, swingDuration } from "./traveler.ts";
 import type { ClimbZone, Rect, Traveler } from "./types.ts";
 
+// The traveler's play: keyboard input, running, the held jump and the cape's glide, climbing
+// handholds, ladders and ropes, the dash, the net's three strokes (forehand, serve and low sweep)
+// with their catch boxes, checkpoints and respawns, stage joins, and the demo that plays the
+// chapter until the first key press.
+
 // Collision, climbing and the demo only look at the level near the traveler.
 const solids = spatialRects(level.solids);
 const climbZones = spatialRects(level.climbZones);

@@ -6,6 +6,9 @@ import { color, drawKeyed, forestPalettes, type KeyedImage, type Paint, paintKey
 import { drawScarf } from "./scarf.ts";
 import type { Point, Pose, Stroke, Traveler } from "./types.ts";
 
+// The red-cloaked traveler's poses (idle, run, jump, climb and rope), the cape eased toward each
+// pose by cloth.ts, and the net with the arm that holds it.
+
 // Pattern letters for the palette's cloth roles: hood, red, mid, shadow, dark, kit (boots and
 // belt), face, brown and tan.
 type ClothRole = "h" | "r" | "m" | "s" | "d" | "k" | "f" | "b" | "t";
