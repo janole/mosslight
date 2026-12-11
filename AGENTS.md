@@ -37,7 +37,8 @@ For documentation-only changes, do not run the full gate by default.
 
 Mosslight is one browser game in a single root package, not a workspace:
 
-- `src/` - strict TypeScript modules (see `README.md` for where things live).
+- `src/` - strict TypeScript modules (see `docs/ARCHITECTURE.md` for the
+  module map).
 - `index.html`, `style.css` - the source page; it only runs through Vite.
 - `tools/` - Node scripts for the route, chunk and canvas checks and the
   (parked) pixel baseline.
@@ -112,6 +113,39 @@ Mosslight is one browser game in a single root package, not a workspace:
 
 ## Documentation
 
-- Keep committed docs self-contained. A reader should not need private plans,
-  local notes, or another repository to understand the rationale.
-- When controls, commands or checks change, update `README.md`.
+Each doc has one audience and one job. Put a fact in exactly one place:
+
+- `README.md` - the front door for players and visitors: hero clip, pitch,
+  Play and stage links, controls table, short feature list, how to run it,
+  links. Keep it to about one screen of prose plus the controls table. Never
+  describe modules in it.
+- `CONTRIBUTING.md` - setup, scripts, the quality gate, the browser checks,
+  the test stages, the parked baseline and the PR flow.
+- `docs/ARCHITECTURE.md` - one line per `src/` module, the frame loop and
+  the invariants.
+- `docs/STAGES.md` - the world for curious players: the chapter and its
+  stages, scenes, hours and weather, moths and glowworms, what restarts when,
+  with screenshots.
+- The code - rationale and per-module detail live in the module's header
+  comment and the one-line JSDoc on its exports, not in a doc.
+
+Per change, update only what it touches (create the file if it doesn't exist
+yet):
+
+- A new or changed control: one row in the README controls table, key to a
+  short action of a few words.
+- A new or changed command or check: `CONTRIBUTING.md`.
+- A module added, removed or given a new job: its one line in
+  `docs/ARCHITECTURE.md`.
+- A new stage, scene, moth or glowworm rule: `docs/STAGES.md`, plus a new
+  screenshot when a stage or scene is new or its look changed a lot.
+
+Rewrite instead of appending. When a section grows past its budget, tighten
+it rather than adding another paragraph.
+
+`docs/media/` holds documentation screenshots and clips. It is not game art:
+it is allowed despite the no-image-assets rule above, and `src/` and
+`index.html` never import from it, so it never reaches `dist/index.html`.
+
+Keep committed docs self-contained. A reader should not need private plans,
+local notes, or another repository to understand the rationale.
