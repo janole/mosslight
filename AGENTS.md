@@ -40,8 +40,8 @@ Mosslight is one browser game in a single root package, not a workspace:
 - `src/` - strict TypeScript modules (see `docs/ARCHITECTURE.md` for the
   module map).
 - `index.html`, `style.css` - the source page; it only runs through Vite.
-- `tools/` - Node scripts for the route, chunk and canvas checks and the
-  (parked) pixel baseline.
+- `tools/` - Node scripts for the route, chunk and canvas checks, the
+  (parked) pixel baseline and the documentation media.
 - `baseline/reference/` - committed reference captures (parked).
 
 ## Ground Rules
