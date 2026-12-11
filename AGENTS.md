@@ -9,27 +9,14 @@ change, run:
 pnpm run ok  # => build + typecheck + lint:fix
 ```
 
-`pnpm run qa` is the same without `--fix`; CI runs it as `pnpm run qa:ci`.
-
-The checks against the built game in headless Chromium are **manual**, not
-part of the gate: they draw in software and heat the machine. Run them only
-when a change touches what they cover, one at a time, once near the end
-rather than while iterating, and not in parallel with other sessions' checks:
-
-- `pnpm run test:browser` - the route, chunk and canvas checks together.
-- `route:check` - when a change touches movement, jumps, the level's
-  geometry, the demo, creatures, the catch, joins or audio.
-- `chunks:check` - when it touches scenery tiles, layers or how pictures are
-  cached.
-- `canvases:check` - when it touches what is painted or cached per frame.
-
-They need Chromium once: `pnpm exec playwright install chromium`. For a look,
-prefer a screenshot of the built `dist/index.html` in a real browser.
-
-The **pixel baseline** (`baseline:compare`, `baseline:update`) is parked
-until after a real release: nothing is released yet and the look changes with
-nearly every change. Don't run or update it for now; we may bring it back
-then to freeze the look.
+`CONTRIBUTING.md` has the setup, the scripts, the test stages and when to
+run each browser check. For agents on top of that: the browser checks
+(`route:check`, `chunks:check`, `canvases:check`) are **manual**, not part
+of the gate. Run only the ones a change touches, once near the end rather
+than while iterating, and never in parallel with other sessions' checks.
+For a look, prefer a screenshot of the built `dist/index.html` in a real
+browser. The **pixel baseline** is parked until after a real release: don't
+run or update it.
 
 For documentation-only changes, do not run the full gate by default.
 
