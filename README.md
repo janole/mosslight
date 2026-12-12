@@ -92,6 +92,18 @@ Setup, scripts, checks and the pull request flow are in [CONTRIBUTING.md](CONTRI
   what restarts when
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the module map, frame loop and invariants
 
+## How it was made
+
+Mosslight is written by AI coding agents in [BotBandit](https://botbandit.dev), a software factory.
+I write the plans: what a stage, a moth or a tune should do and look like, split into small work
+items. Each item goes to an agent session in its own git worktree, which builds it, runs the checks,
+opens a pull request and usually merges it too. I play the result, judge the look and feel, and
+answer the questions the agents leave for me when a decision is mine to make.
+
+The checks are the safety net that makes this work: strict TypeScript, lint, and headless browser
+runs that play every stage, catch moths, and make sure the scenery tiles paint the same pixels as
+whole pictures (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+
 ## License
 
 Mosslight is licensed under the [Functional Source License, Version 1.1, ALv2 Future
