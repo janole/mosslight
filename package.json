@@ -2,7 +2,7 @@
   "name": "mosslight",
   "private": true,
   "version": "0.1.0",
-  "description": "A pixel-art platformer crossing at sunset, built into one self-contained HTML file.",
+  "description": "A pixel-art platformer about a red-cloaked traveler catching moths at nightfall. Art, font and music all made in code.",
   "license": "FSL-1.1-ALv2",
   "author": "Jan Ole Suhr",
   "type": "module",
