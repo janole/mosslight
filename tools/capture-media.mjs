@@ -11,7 +11,7 @@
 //   uploaded to GitHub by hand.
 //
 // The game's frame loop is driven here one fixed 60 Hz step at a time (requestAnimationFrame is
-// taken over), so every run gives the same frames whatever the machine, with no GPU needed. The
+// taken over), so every run gives the same frames whatever the machine's speed. The
 // clip's sound comes from a second run in real time whose steps follow the audio clock, so the
 // sound lines up with the stepped frames. Needs ffmpeg with libx264 and libsvtav1 on the PATH.
 import { execFileSync, spawn } from "node:child_process";
@@ -303,7 +303,9 @@ async function captureGameplay(browser)
 }
 
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+// A visible window, which draws on the GPU; a headless one would take every core. The recorded sound
+// is tapped before the speakers, so muting them keeps the run quiet without silencing the clip.
+const browser = await chromium.launch({ headless: false, args: ["--autoplay-policy=no-user-gesture-required", "--mute-audio"] });
 try
 {
     if (wanted("stills")) {await captureStills(browser);}

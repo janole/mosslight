@@ -9,15 +9,24 @@ change, run:
 pnpm run ok  # => build + typecheck + lint:fix
 ```
 
-`CONTRIBUTING.md` has the setup, the scripts, the test stages and when to
-run each browser check. For agents on top of that: the browser checks
-(`route:check`, `chunks:check`, `canvases:check`) run in CI on every PR and
-aren't part of the local gate. Locally, run only the ones a change touches,
-once near the end rather than while iterating, and never in parallel with
-other sessions' checks.
-For a look, prefer a screenshot of the built `dist/index.html` in a real
-browser. The **pixel baseline** is parked until after a real release: don't
-run or update it.
+`CONTRIBUTING.md` has the setup, the scripts, the test stages and what each
+browser check covers.
+
+**No headless browser locally.** The browser checks (`route:check`,
+`chunks:check`, `canvases:check`) and the pixel baseline open the built game
+in a headless browser, which draws on the CPU, takes every core for minutes
+and makes the machine unusable. They refuse to start anywhere but on GitHub's
+runners, a change to a check included: try that in its PR's CI run. Don't work
+around that, and don't start a headless browser of your own, with Playwright
+or otherwise. CI runs the three checks on every PR; don't wait for it, but if
+it goes red after a merge, fix it in a follow-up straight away.
+
+For a look, open the built `dist/index.html` in a normal, visible browser,
+pose the scene with the `window.mosslight` hooks and take a screenshot. Close
+the page when done, as a page left open goes on drawing. Only `pnpm run media`
+opens a browser window of its own, for the documentation media and nothing
+else. The **pixel baseline** is parked until after a real release: don't run
+or update it.
 
 For documentation-only changes, do not run the full gate by default.
 
@@ -41,7 +50,7 @@ Mosslight is one browser game in a single root package, not a workspace:
 - **No game engine.** The hand-built pixel renderer is part of the project's
   character.
 - Modules share nothing through globals; `window.mosslight` exists only for
-  the checks in `tools/`.
+  the scripts in `tools/` and for looking at the built game by hand.
 
 ## Working Agreement
 
@@ -66,8 +75,8 @@ Mosslight is one browser game in a single root package, not a workspace:
   pushed branch, never force-push, never push to `main` directly.
 - Keep mechanical reformatting in its own PR, apart from hand-written changes.
 - Check each change in the built game in a browser, not just with the gate.
-- Run `pnpm run ok` before every PR, plus the manual browser checks the
-  change calls for (see Quality Gate), and say in the PR which ones ran.
+- Run `pnpm run ok` before every PR, and say in the PR what you looked at in
+  the built game. The browser checks run only in CI (see Quality Gate).
 
 ## Architecture Guardrails
 

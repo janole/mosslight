@@ -5,9 +5,12 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { capture, comparePngs, openGame } from "./browser.mjs";
 import { scenesByQuery } from "./scenes.mjs";
+import { requireRunner } from "../launch-browser.mjs";
 
 const dir = name => fileURLToPath(new URL(`../../baseline/${name}/`, import.meta.url));
 const [reference, current, diffs] = ["reference", "current", "diff"].map(dir);
+// Before the last captures are cleared, not after.
+requireRunner();
 await rm(current, { recursive: true, force: true });
 await rm(diffs, { recursive: true, force: true });
 await mkdir(current, { recursive: true });

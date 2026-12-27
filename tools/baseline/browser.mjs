@@ -1,5 +1,5 @@
-import { chromium } from "playwright";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { launchBrowser } from "../launch-browser.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 // The built single-file game, so captures check what players open. Run `vite build` first.
@@ -7,9 +7,10 @@ export const gamePage = pathToFileURL(root + "dist/index.html").href;
 
 // Opens the game from a file with networking off, the way a player double-clicks it, and
 // freezes the frame loop so only the harness advances the scene.
+// Starts on GitHub's runners only (see launch-browser.mjs).
 // Query selects a test stage, e.g. "?stage=long".
 export async function openGame(query = "") {
-    const browser = await chromium.launch();
+    const browser = await launchBrowser();
     const context = await browser.newContext({ offline: true, viewport: { width: 960, height: 540 } });
     await context.route(url => !url.href.startsWith("file:"), route => route.abort());
     const page = await context.newPage();
