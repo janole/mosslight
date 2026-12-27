@@ -11,9 +11,10 @@ pnpm run ok  # => build + typecheck + lint:fix
 
 `CONTRIBUTING.md` has the setup, the scripts, the test stages and when to
 run each browser check. For agents on top of that: the browser checks
-(`route:check`, `chunks:check`, `canvases:check`) are **manual**, not part
-of the gate. Run only the ones a change touches, once near the end rather
-than while iterating, and never in parallel with other sessions' checks.
+(`route:check`, `chunks:check`, `canvases:check`) run in CI on every PR and
+aren't part of the local gate. Locally, run only the ones a change touches,
+once near the end rather than while iterating, and never in parallel with
+other sessions' checks.
 For a look, prefer a screenshot of the built `dist/index.html` in a real
 browser. The **pixel baseline** is parked until after a real release: don't
 run or update it.
