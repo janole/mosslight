@@ -100,19 +100,21 @@ fade between stages. Finally it prepares one more scenery tile ahead of the came
   jar); the only state is what this run caught and disturbed.
 - Nothing is repainted while the weather or hour turns: cached pictures are painted once per key
   and crossfaded.
-- Modules share nothing through globals; `window.mosslight` exists only for the checks in `tools/`.
+- Modules share nothing through globals; `window.mosslight` exists only for the scripts in
+  `tools/` and for looking at the built game by hand.
 - One self-contained `dist/index.html` that runs offline from a file.
 - No image or audio assets in the game: art, font and music are made in code. `docs/media/` is
   documentation and never imported.
 
 ## Checks
 
-Manual headless-Chromium checks against the built game; their full lists are in each tool's
-header comment.
+Headless-Chromium checks against the built game, run only in CI; their full lists are in each
+tool's header comment.
 
 - `tools/check-route.mjs`: the demo and keyboard play cross every stage, respawn, join, catch,
   open the journal, and start the music.
 - `tools/check-chunks.mjs`: tiles match single full-width pictures, and tile memory and frame time
   don't grow with the level.
 - `tools/check-canvases.mjs`: playing makes no new canvases once the view is painted.
+- `tools/launch-browser.mjs`: starts the browser for all of these, and refuses to outside CI.
 - `tools/baseline/`: the pixel baseline, parked until after a release.

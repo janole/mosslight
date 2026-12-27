@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
 import { gamePage } from "./baseline/browser.mjs";
+import { launchBrowser } from "./launch-browser.mjs";
 
 // Plays the built game offline on the chapter (three different stages), on ?stage=double, on
 // ?stage=grove and ?stage=fallen (the second and third stages alone), on ?stage=mountains (the
@@ -24,7 +24,7 @@ import { gamePage } from "./baseline/browser.mjs";
 // The first key must start the soundtrack, whose clock then advances: the folk tune in the town and
 // the music-box waltz elsewhere, with stems that follow a forced evening, night and shower.
 
-const browser = await chromium.launch();
+const browser = await launchBrowser();
 try {
     const page = await browser.newPage({ offline: true });
     const errors = [];
