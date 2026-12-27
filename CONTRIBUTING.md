@@ -43,7 +43,7 @@ GitHub Pages.
 | `route:check` | Plays the chapter and each stage alone offline: the demo through every stage and its loop, then keyboard play with a deliberate miss, jumps, ropes, a catch, the journal, a glowworm, rare moths, weather across joins and respawns, and the soundtrack. |
 | `chunks:check` | Pans every stage in dry weather, rain and the clearing, at evening and between dusk and night: the 256 px scenery tiles must paint the same pixels as whole pictures, and frame time and tile memory must not grow with the stage's length. |
 | `canvases:check` | Runs, jumps and falls through both hours and weathers: playing must make no new canvases once the scene in view is painted. |
-| `test:browser` | The three browser checks in a row. |
+| `test:browser` | The three browser checks in a row. CI runs it. |
 | `media` | Documentation media, see below. |
 | `baseline:compare`, `baseline:update` | The pixel baseline, parked (see below). |
 
@@ -64,7 +64,8 @@ the end of a change and only the ones it touches:
 - `chunks:check` when it touches scenery tiles, layers or how pictures are cached.
 - `canvases:check` when it touches what is painted or cached per frame.
 
-CI runs `qa:ci` on every push and pull request. For a change to the look, open the built
+CI runs two jobs side by side on every pull request and every push to `main`: `qa` (`qa:ci`) and
+`browser` (`test:browser`, all three browser checks). For a change to the look, open the built
 `dist/index.html` in a real browser and look at it: the checks don't judge pixels.
 
 ### Test stages
